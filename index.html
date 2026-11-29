@@ -6196,7 +6196,16 @@ function reliefSuggest(d) {
     const tn = (() => { const h1 = to3([edge[0] + t2[0], edge[1] + t2[1]]); const v = h1 ? v3.sub(h1.point, E) : [1, 0, 0]; return v3.mul(v, 1 / (v3.len(v) || 1)); })(), w = 0;
     return { E, Eface: pts[0].face, pts, tan: tn, st: pk.st, len: clen, kind, peak: pk.c, rad: sep * 0.8, vee, mouth, theta, big: thetaRaw > 25, w, uv: [edge, [edge[0] + n2[0] * clen, edge[1] + n2[1] * clen]] };
   }).filter(Boolean);
-  if (reliefCache.map.size > 40) reliefCache.map.clear(); reliefCache.map.set(ck, out); return out;
+  // one line per place: several hot spots often lead to the same bit of edge, and a line over a cut that's already there
+  // only tears the piece (the stretch at the tip of a cut is what the cut leaves, not a new spot to cut)
+  const h2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const crosses = (a, b, c, e) => cr(a, b, c) * cr(a, b, e) < 0 && cr(c, e, a) * cr(c, e, b) < 0;
+  const cutPts = (d.darts || []).flat().filter(q => Array.isArray(q) && q.length === 3), keep = [];
+  for (const c of out) { // strongest spot first
+    if (keep.some(k => h2(k.uv[0], c.uv[0]) < Math.max(4, Math.min(k.len, c.len) * 0.35) || crosses(k.uv[0], k.uv[1], c.uv[0], c.uv[1]))) continue;
+    if (cutPts.length && c.pts.some(h => cutPts.some(q => dist3(h.point, q) < Math.max(4, sep * 0.25)))) continue;
+    keep.push(c); }
+  if (reliefCache.map.size > 40) reliefCache.map.clear(); reliefCache.map.set(ck, keep); return keep;
 }
 const reliefTargets = () => S.decals.filter(d => d.closed && !d.holeOf && !d.partOf && d.liveOf == null && !d.stale && isShown(d) && (S.showStretch || d === S.active || S.mode === 'knife'));
 let reliefObj = null, reliefKey = '';
@@ -6327,7 +6336,7 @@ function applyRelief(d, only) {
   let cuts = reliefSuggest(d); if (only) cuts = cuts.filter((c, i) => only.includes(i));
   const saddles = cuts.filter(c => c.kind !== 'notch').length; cuts = cuts.filter(c => c.kind === 'notch');
   if (!cuts.length) { flash(saddles ? tr('The stretch left is at saddle-shaped spots: there the edge comes out a little short and is stretched into place (red), a cut wouldn\'t help. If it\'s more than your film can take, split the decal there with the Knife.') : tr('{0} lies flat enough; no relief cuts needed.').replace('{0}', d.name)); return; }
-  const before = snapshot(), start = d.res?.stretchMax || 0; let target = d, made = 0, dropped = 0, failed = 0;
+  const before = snapshot(), start = d.res?.stretchMax || 0, startMean = d.res?.stretchMean || 0; let target = d, made = 0, dropped = 0, failed = 0;
   setBusy(tr('Cutting…'));
   setTimeout(() => {
     const piece = S.model.topo.piece[d.ctrl[0].face], onS = q => Core.closestPoint(S.model.mesh, S.model.grid, q, 80, f => S.model.topo.piece[f] === piece);
@@ -6354,13 +6363,19 @@ function applyRelief(d, only) {
     }
     for (const c of cuts) {
       if (!S.decals.includes(target)) break;
-      const snap = snapshot(), keepId = target.id, was = target.res && !target.res.error ? spotStretch(target.res, c.peak, c.rad) : 0, wasMean = target.res?.stretchMean || 0;
+      const snap = snapshot(), keepId = target.id, was = target.res && !target.res.error ? spotStretch(target.res, c.peak, c.rad) : 0, wasMean = target.res?.stretchMean || 0, wasMax = target.res?.stretchMax || 0;
       { // a cut along the line: on a bulge the sheet opens into a V, on a saddle it stays a slit
         const poly = [c.E, ...c.pts.slice(1).map(h => h.point)].map(p => p.map(v => +v.toFixed(4)));
         addDarts(target, pair(poly).map(q => [q, c.theta])); target.stale = false; solveNow(target);
         const ok = target.res && !target.res.error && target.res.darts?.[target.darts.length - 1];
         const now = ok ? spotStretch(target.res, c.peak, c.rad) : 1;
-        if (ok && now < was * (c.kind === 'notch' ? 0.9 : 0.97) && target.res.stretchMean <= wasMean * 1.05) {
+        // keep it when it clearly eases its spot, or eases the piece as a whole without making the worst place worse;
+        // a cut picked by hand (one click) only has to help a little
+        const mean = target.res?.stretchMean || 0, mx = target.res?.stretchMax || 0, hand = !!only;
+        const peakOk = mx <= Math.min(wasMax * 1.02, start * (hand ? 1.02 : 1)); // never make the worst place on the piece worse
+        const spotOk = now < was * (hand ? 0.97 : c.kind === 'notch' ? 0.9 : 0.97) && mean <= wasMean * 1.05 && peakOk;
+        const wholeOk = mean < wasMean * (hand ? 0.97 : 0.92) && peakOk && now <= was * 1.02;
+        if (ok && (spotOk || wholeOk)) {
           target = holeAt(target, poly, c); made++;
         } else { applySnapshot(snap); target = S.decals.find(x => x.id === keepId) || target; dropped++; }
         continue;
@@ -6368,7 +6383,8 @@ function applyRelief(d, only) {
     }
     setBusy(false);
     if (made) { histPush(before, 'Relief cuts'); S.active = target; reliefCache.map.clear(); renderHandles(); updateUI();
-      flash(tr('Added {0} relief cut(s). Stretch {1}% → {2}%.').replace('{0}', made).replace('{1}', (start * 100).toFixed(1)).replace('{2}', ((target.res?.stretchMax || 0) * 100).toFixed(1)) + (dropped ? ' ' + tr('{0} suggested cut(s) left out: they didn’t help.').replace('{0}', dropped) : '')); }
+      flash(tr('Added {0} relief cut(s). Stretch {1}% → {2}%.').replace('{0}', made).replace('{1}', (start * 100).toFixed(1)).replace('{2}', ((target.res?.stretchMax || 0) * 100).toFixed(1)) + ' ' + tr('Average {0}% → {1}%.').replace('{0}', (startMean * 100).toFixed(1)).replace('{1}', ((target.res?.stretchMean || 0) * 100).toFixed(1)) + (dropped ? ' ' + tr('{0} suggested cut(s) left out: they didn’t help.').replace('{0}', dropped) : '')); }
+    else if (only) { updateUI(); flash(tr('This cut wouldn’t lower the stretch, so it was left out. Try another suggestion, or split the decal with the Knife here.')); }
     else { updateUI(); flash(tr('No cut lowered the stretch here. Try splitting the decal with the Knife where it changes from tube to lug.')); }
   }, 20);
 }
@@ -7111,14 +7127,20 @@ function renderSheet() {
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none">${esc(info.name)}</text>`; }
   }
   svg.innerHTML = s + sugg; sheetVB(); renderNotches3D();
-  svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); if (S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); }));
+  // suggestions sit close together and their click strips overlap: the dashed line nearest to the pointer is the one meant
+  const ssugAt = e => { const q = sheetPt(e.clientX, e.clientY); if (!q) return null; let best = null, bd = 6;
+    svg.querySelectorAll('.ssug').forEach(g => { const l = g.querySelector('line'), [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a)), dx = x2 - x1, dy = y2 - y1;
+      const t = Math.max(0, Math.min(1, ((q.x - x1) * dx + (q.y - y1) * dy) / (dx * dx + dy * dy || 1))), dd = Math.hypot(q.x - x1 - dx * t, q.y - y1 - dy * t); if (dd < bd) { bd = dd; best = g; } });
+    return best; };
+  const ssugGo = g => { if (!g || S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); };
+  svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); ssugGo(ssugAt(e) || g); }));
   svg.querySelectorAll('.vh circle').forEach(cEl => { const g = cEl.parentNode;
     cEl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const [tx, ty, ux, uy, L] = g.dataset.t.split(',').map(Number); S.vDrag = { g, d: +g.dataset.d, k: +g.dataset.k, tx, ty, ux, uy, L, th: null }; try { cEl.setPointerCapture(e.pointerId); } catch (er) {} g.querySelector('.vpre').setAttribute('opacity', '1'); });
     cEl.addEventListener('pointermove', e => { const V = S.vDrag; if (!V || V.g !== g) return; const q = sheetPt(e.clientX, e.clientY); if (!q) return;
       const rx = q.x - V.tx, ry = q.y - V.ty, al = Math.atan2(V.ux * ry - V.uy * rx, V.ux * rx + V.uy * ry); let th = Math.min(60, Math.abs(al) * 360 / Math.PI); if (th < 1.5) th = 0; V.th = th;
       const h = Math.sign(al || 1) * th * Math.PI / 360, c = Math.cos(h), sn = Math.sin(h), hx = V.tx + (V.ux * c - V.uy * sn) * V.L, hy = V.ty + (V.ux * sn + V.uy * c) * V.L;
       cEl.setAttribute('cx', hx); cEl.setAttribute('cy', hy); const ln = g.querySelector('.vpre'); ln.setAttribute('x2', hx); ln.setAttribute('y2', hy); g.querySelector('text').textContent = th < 0.5 ? tr('slit') : 'V ' + (2 * V.L * Math.sin(th * Math.PI / 360)).toFixed(1) + ' mm'; });
-    cEl.addEventListener('pointerup', () => { const V = S.vDrag; S.vDrag = null; if (!V || V.g !== g || V.th === null) return; setDartV(S.decals.find(x => x.id === V.d), V.k, V.th); }); });
+    cEl.addEventListener('pointerup', e => { const V = S.vDrag; S.vDrag = null; if (!V || V.g !== g) return; if (V.th === null) { ssugGo(ssugAt(e)); return; } /* a plain click, no drag: meant for a suggested cut under the handle */ setDartV(S.decals.find(x => x.id === V.d), V.k, V.th); }); });
   svg.querySelectorAll('path[data-id]').forEach(el => el.addEventListener('click', () => { if (S.notch.on) { if (S.notch.add || S.notch.ate) return; S.notch.sel = null; renderNotchBar(); } setActive(S.decals.find(d => d.id === +el.dataset.id)); }));
   renderPieceBar();
   const filmM2 = sh.w * (n * SH) / 1e6, use = filmM2 ? area / 1e6 / filmM2 * 100 : 0;
@@ -9616,6 +9638,8 @@ const DE = {
   "Changed seams": "Nähte geändert",
   "Cut on the sheet: drag from the edge of a piece into it. The cut is wrapped back onto the frame": "Auf dem Bogen schneiden: vom Rand eines Teils hineinziehen. Der Schnitt wird auf den Rahmen zurückübertragen",
   "Cut on the sheet: drag from the edge of a piece into it, or click a dashed suggestion. FitFlat cuts it on the frame and unwraps again.": "Auf dem Bogen schneiden: vom Rand eines Teils hineinziehen oder einen gestrichelten Vorschlag anklicken. FitFlat schneidet am Rahmen und wickelt neu ab.",
+  "Average {0}% → {1}%.": "Durchschnitt {0} % → {1} %.",
+  "This cut wouldn’t lower the stretch, so it was left out. Try another suggestion, or split the decal with the Knife here.": "Dieser Schnitt würde die Dehnung nicht senken und wurde daher weggelassen. Probiere einen anderen Vorschlag oder teile das Decal hier mit dem Messer.",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
