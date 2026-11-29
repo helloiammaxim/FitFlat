@@ -1036,13 +1036,13 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       </div>
       <details class="notchbar sec fold" id="notchBar" hidden open>
         <summary><h2>Notches</h2><span class="sum" id="notchSum"></span></summary>
-        <div class="nrow"><div class="seg" id="notchMode" role="group" aria-label="Notch tool"><button id="ntSelM" aria-pressed="true" title="Click a notch to select it, then drag it or use the arrow keys. Clicking a piece selects its decal (A switches)">Select</button><button id="ntAddM" aria-pressed="false" title="Click a piece's edge to cut a new notch there. Shift-click to keep adding (A switches)">Add notch</button></div><span class="spacer"></span><button class="btn tog" id="notchHelp" aria-pressed="true" title="Show the spots where a notch would ease the stretch (blue dashed lines). Click one to place a notch there (H)">Suggested spots</button><button class="btn" id="notchBig" title="Sheet edit: the cut sheet over the whole window, to place notches comfortably (E; Esc goes back)">Sheet edit</button></div>
+        <div class="nrow"><div class="seg" id="notchMode" role="group" aria-label="Notch tool"><button id="ntSelM" aria-pressed="true" title="Click a notch to select it, then drag it or use the arrow keys. Clicking a piece selects its decal (A switches)">Select</button><button id="ntAddM" aria-pressed="false" title="Click a piece's edge to cut a new notch there. Shift-click to keep adding (A switches)">Add notch</button></div><span class="spacer"></span><button class="btn primary" id="notchApply" hidden title="Unwrap with the notch changes (Enter). Done by itself when you let go of the notch">Apply</button><button class="btn tog" id="notchHelp" aria-pressed="true" title="Show the spots where a notch would ease the stretch (blue dashed lines). Click one to place a notch there (H)">Suggested spots</button><button class="btn" id="notchBig" title="Sheet edit: the cut sheet over the whole window, to place notches comfortably (E; Esc goes back)">Sheet edit</button></div>
         <div class="grid2">
           <label class="field span3"><span id="notchHead">New notches</span><select id="notchTpl" aria-label="Notch template"></select></label>
           <label class="field" title="Width of the V at the edge of the piece">Width (mm)<input type="number" id="notchW" min="0.5" max="80" step="0.5"></label>
           <label class="field" title="How far the V reaches into the piece">Length (mm)<input type="number" id="notchL" min="1" max="150" step="0.5"></label>
           <label class="field" title="Radius of the rounded tip, so the film does not tear there">Tip r (mm)<input type="number" id="notchR" min="0" max="20" step="0.25"></label>
-          <label class="field" title="Makes the V longer past its length, or past the slit when it counts in stretch">Tail (mm)<input type="number" id="notchX" min="0" max="100" step="0.5"></label>
+          <label class="field" title="How far the V runs on out past the edge of the piece, widening like the V, so the cut clears the edge (0: a little, by the width). Or drag the blue diamond below the selected notch">Tail (mm)<input type="number" id="notchX" min="0" max="100" step="0.5"></label>
           <label class="field" title="Turns the notch away from square to the edge (counter-clockwise on the sheet). Or drag the yellow knob past the tip of the selected notch">Turn (°)<input type="number" id="notchA" min="-80" max="80" step="0.5"></label>
         </div>
         <div class="nrow"><button class="btn" id="notchSave" title="Keep these numbers as a template you can pick again (stays in this browser)">Save as template</button><button class="btn" id="notchDelTpl" title="Delete the picked template">Delete template</button><button class="btn" id="notchDel" title="Take the selected notch out (Delete)" hidden>Remove notch</button><button class="btn tog" id="notchRelief" aria-pressed="true" title="On: the unwrap treats the notch as a slit, so the film may open or close there as the frame needs, and the stretch colours and numbers count it. Off: the notch is only cut out of the finished flat piece">Count in stretch</button></div>
@@ -5755,7 +5755,7 @@ function solveNow(d) {
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
     const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(mc || d.ctrl, d.flip, dir, dts0);
     if (r0 && !r0.error && (!d.res || d.res.error || r0.stretchMax < d.res.stretchMax - 1e-4)) { d.res = r0; nd = []; dts = dts0; d.notchNoHelp = true; } }
-  const ndx = dts ? dts.map((p, i) => p.ni != null ? { i, ni: p.ni, mir: p.mir } : null).filter(Boolean) : []; // which cut of the unwrap is which notch's slit
+  const ndx = dts ? dts.map((p, i) => p.ni != null ? { i, ni: p.ni, mir: p.mir, L: d.notches[p.ni]?.L, a: d.notches[p.ni]?.a || 0, m: d.notches[p.ni]?.m.join(',') } : null).filter(Boolean) : []; // as it was unwrapped // which cut of the unwrap is which notch's slit
   if (d.res) d.res.ndx = ndx;
   d.ringHoles = mc?.holes?.length ? mc.holes.map(h => ({ ctrl: h, res: solveOne(h, false), virtual: true })) : null;
   if (mc) d.twin = null;
@@ -5797,7 +5797,7 @@ function unwrapEach(list, each, done, ready) {
   step();
 }
 // everything still waiting for an unwrap, one decal at a time; then goes on with what needs the flat shapes
-function flushStaleThen(then) { const L = staleDecals(); if (!L.length) { then(); return; } unwrapEach(L, d => { d.stale = false; solveNow(d); }, () => { updateUI(); then(); }); }
+function flushStaleThen(then) { if (typeof notchApply === 'function') notchApply(true); const L = staleDecals(); if (!L.length) { then(); return; } unwrapEach(L, d => { d.stale = false; solveNow(d); }, () => { updateUI(); then(); }); }
 function unwrapNow() {
   const a = S.active; // a selected decal that waits: only that one (and its holes); the others wait until Unwrap with nothing selected, or export
   if (a && a.stale) { const L = [a, ...S.decals.filter(x => x.holeOf === a.id && x.stale)];
@@ -6917,7 +6917,7 @@ function notchDown(e) {
   if (hk && selNotch()) { e.preventDefault(); const sel = selNotch(), g = $('#ntTurnG'), pt = k => g.dataset[k].split(',').map(Number), M = pt('m'), Tp = pt('tip'), A1 = pt('a1'); // resize the selected notch
     const l = Math.hypot(Tp[0] - M[0], Tp[1] - M[1]) || 1, U = [(Tp[0] - M[0]) / l, (Tp[1] - M[1]) / l], sd = Math.sign((A1[0] - M[0]) * -U[1] + (A1[1] - M[1]) * U[0]) || 1;
     const pc = (S.packing?.placed || []).find(x => x.id === g.dataset.p), qd = pc && notchUV(sel.d, sel.n, false, false);
-    S.notch.size = { k: hk.dataset.k, el: hk, U, N: [-U[1] * sd, U[0] * sd], q0: [q.x, q.y], v0: { w: sel.n.w, L: sel.n.L, x: sel.n.x || 0 }, v: null, pc, qd }; return true; }
+    S.notch.size = { k: hk.dataset.k, el: hk, U, N: [-U[1] * sd, U[0] * sd], q0: [q.x, q.y], v0: { w: sel.n.w, L: sel.n.L, x: notchTail(sel.n) }, v: null, pc, qd }; return true; }
   const th = e.target.closest?.('.ntturn');
   if (th && selNotch()) { e.preventDefault(); const sel = selNotch(), M = th.dataset.m.split(',').map(Number); // turn the selected notch about its mouth
     S.notch.turn = { M, a0: Math.atan2(q.y - M[1], q.x - M[0]), base: sel.n.a || 0, p: th.dataset.p, da: 0 }; return true; }
@@ -6927,7 +6927,7 @@ function notchDown(e) {
   e.preventDefault();
   if (el) { // an existing notch: select it, and drag it along the edge
     if (S.notch.add) setNotchAdd(false);
-    S.notch.sel = { d: +el.dataset.d, i: +el.dataset.i }; const sel = selNotch(); S.notch.drag = { n: { w: sel.n.w, L: sel.n.L, r: sel.n.r }, x: q.x, y: q.y, moved: false };
+    const was = S.notch.sel; S.notch.sel = { d: +el.dataset.d, i: +el.dataset.i }; if (was && (was.d !== S.notch.sel.d || was.i !== S.notch.sel.i)) notchApply(); const sel = selNotch(); S.notch.drag = { n: { w: sel.n.w, L: sel.n.L, r: sel.n.r }, x: q.x, y: q.y, moved: false };
     renderSheet(); renderNotchBar(); return true; }
   const c = notchAtSheet(q); if (!c) { S.notch.sel = null; renderSheet(); renderNotchBar(); flash('Click on a piece, near the edge where the notch should go.'); return true; }
   pushHistory('Added notch'); const nn = { m: c.m, t: c.t, w: S.notch.w, L: S.notch.L, r: S.notch.r, ...(S.notch.x > 0 ? { x: S.notch.x } : {}), ...(c.hole ? { hole: true } : S.notch.relief ? { relief: true } : {}) }; (c.d.notches ||= []).push(nn);
@@ -6938,23 +6938,25 @@ function notchUp(e) {
   const D = S.notch.drag; S.notch.drag = null; notchGhost(null); const q = sheetPt(e.clientX, e.clientY), sel = selNotch(); if (!q || !sel) return;
   if (Math.hypot(q.x - D.x, q.y - D.y) < 1.5) return; // a click: only selected
   const c = notchAtSheet(q); if (!c || c.d !== sel.d) { flash('Drag the notch along the edge of its own piece.'); renderSheet(); return; }
-  pushHistory('Moved notch'); { const a = sel.n.a || 0; sel.n.m = c.m; sel.n.t = c.t; delete sel.n.a; if (a) notchSetTurn(sel.d, sel.n, a); } if (c.hole) { sel.n.hole = true; delete sel.n.relief; } else delete sel.n.hole; if (sel.n.relief) notchResolve(sel.d); else { renderSheet(); renderNotchBar(); } notchSplitWarn(sel.d);
+  pushHistory('Moved notch'); { const a = sel.n.a || 0; sel.n.m = c.m; sel.n.t = c.t; delete sel.n.a; if (a) notchSetTurn(sel.d, sel.n, a); } if (c.hole) { sel.n.hole = true; delete sel.n.relief; } else delete sel.n.hole; if (sel.n.relief) notchEdited(sel.d); else { renderSheet(); renderNotchBar(); } notchSplitWarn(sel.d);
 }
 // the turn knob keeps its size on screen whatever the zoom: 14 px past the tip, 7 px round
 function placeTurnKnob() {
   const g = $('#ntTurnG'), svg = $('#sheet'); if (!g || !svg) return; const v = S.sheetView || S.sheetFull; if (!v) return;
   const r = svg.getBoundingClientRect(), sc = Math.min(r.width / v.w, r.height / v.h) || 1, u = 1 / sc;
   const M = g.dataset.m.split(',').map(Number), T = g.dataset.tip.split(',').map(Number), dx = T[0] - M[0], dy = T[1] - M[1], l = Math.hypot(dx, dy) || 1;
-  // the size handles: length (square) where the V ends, tail (diamond) at the very tip — without a tail it waits just past the tip —
-  // width (round) at one corner of the mouth; the turn knob sits beyond them all
-  const ux = dx / l, uy = dy / l, X0 = !(+g.dataset.x > 0), Lp = g.dataset.lp.split(',').map(Number), A1 = g.dataset.a1.split(',').map(Number);
-  const Xh = X0 ? [T[0] + ux * 13 * u, T[1] + uy * 13 * u] : T, kOff = X0 ? 28 : 15;
-  const hL = g.querySelector('.nth[data-k="L"]'), hX = g.querySelector('.nth[data-k="x"]'), hW = g.querySelector('.nth[data-k="w"]'), xl = g.querySelector('.ntxline');
-  if (hL) { const r2 = 4.5 * u, c = X0 ? T : Lp; hL.setAttribute('x', c[0] - r2); hL.setAttribute('y', c[1] - r2); hL.setAttribute('width', 2 * r2); hL.setAttribute('height', 2 * r2); }
+  // the size handles: length (square) on top at the tip, width (round) beside the mouth, tail (diamond) at the bottom, as far
+  // out past the edge as the tail reaches (at least a little, so it can be grabbed); the turn knob sits past the tip
+  const ux = dx / l, uy = dy / l, Xo = g.dataset.xo.split(',').map(Number), A1 = g.dataset.a1.split(',').map(Number);
+  const xd = Math.max(Math.hypot(Xo[0] - M[0], Xo[1] - M[1]), 12 * u), Xh = [M[0] - ux * xd, M[1] - uy * xd];
+  const sl = Math.hypot(A1[0] - M[0], A1[1] - M[1]) || 1, Wh = [A1[0] + (A1[0] - M[0]) / sl * 12 * u, A1[1] + (A1[1] - M[1]) / sl * 12 * u];
+  const hL = g.querySelector('.nth[data-k="L"]'), hX = g.querySelector('.nth[data-k="x"]'), hW = g.querySelector('.nth[data-k="w"]'), xl = g.querySelector('.ntxline'), wl = g.querySelector('.ntwline');
+  if (hL) { const r2 = 4.5 * u; hL.setAttribute('x', T[0] - r2); hL.setAttribute('y', T[1] - r2); hL.setAttribute('width', 2 * r2); hL.setAttribute('height', 2 * r2); }
   if (hX) { const r2 = 6 * u; hX.setAttribute('d', `M${Xh[0] + ux * r2} ${Xh[1] + uy * r2}L${Xh[0] - uy * r2} ${Xh[1] + ux * r2}L${Xh[0] - ux * r2} ${Xh[1] - uy * r2}L${Xh[0] + uy * r2} ${Xh[1] - ux * r2}Z`); }
-  if (xl) { xl.setAttribute('x1', T[0]); xl.setAttribute('y1', T[1]); xl.setAttribute('x2', Xh[0]); xl.setAttribute('y2', Xh[1]); }
-  if (hW) { hW.setAttribute('cx', A1[0]); hW.setAttribute('cy', A1[1]); hW.setAttribute('r', 4.5 * u); }
-  const K = [T[0] + ux * kOff * u, T[1] + uy * kOff * u], R = Math.hypot(K[0] - M[0], K[1] - M[1]), kn = g.querySelector('.ntturn'), ln = g.querySelector('.ntline');
+  if (xl) { xl.setAttribute('x1', M[0]); xl.setAttribute('y1', M[1]); xl.setAttribute('x2', Xh[0]); xl.setAttribute('y2', Xh[1]); }
+  if (hW) { hW.setAttribute('cx', Wh[0]); hW.setAttribute('cy', Wh[1]); hW.setAttribute('r', 4.5 * u); }
+  if (wl) { wl.setAttribute('x1', A1[0]); wl.setAttribute('y1', A1[1]); wl.setAttribute('x2', Wh[0]); wl.setAttribute('y2', Wh[1]); }
+  const K = [T[0] + ux * 15 * u, T[1] + uy * 15 * u], R = Math.hypot(K[0] - M[0], K[1] - M[1]), kn = g.querySelector('.ntturn'), ln = g.querySelector('.ntline');
   kn.setAttribute('cx', K[0]); kn.setAttribute('cy', K[1]); kn.setAttribute('r', 7 * u);
   ln.setAttribute('x1', M[0]); ln.setAttribute('y1', M[1]); ln.setAttribute('x2', K[0]); ln.setAttribute('y2', K[1]);
   const dial = $('#ntDial'); if (dial) { dial.setAttribute('cx', M[0]); dial.setAttribute('cy', M[1]); dial.setAttribute('r', R); }
@@ -6973,8 +6975,8 @@ function notchTurnMove(e) {
 function notchSizeMove(e) {
   const Z = S.notch.size, q = sheetPt(e.clientX, e.clientY), sel = selNotch(); if (!q || !sel) return;
   const dx = q.x - Z.q0[0], dy = q.y - Z.q0[1], a = dx * Z.U[0] + dy * Z.U[1], b = dx * Z.N[0] + dy * Z.N[1], st = e.shiftKey ? 1 : 0.5, rd = v => Math.round(v / st) * st, v = { ...Z.v0 };
-  if (Z.k === 'L') v.L = Math.max(1, Math.min(150, rd(Z.v0.L + a))); else if (Z.k === 'x') v.x = Math.max(0, Math.min(100, rd(Z.v0.x + a))); else v.w = Math.max(0.5, Math.min(80, rd(Z.v0.w + 2 * b)));
-  Z.v = v; const mv = Z.k === 'w' ? [(v.w - Z.v0.w) / 2 * Z.N[0], (v.w - Z.v0.w) / 2 * Z.N[1]] : [((Z.k === 'L' ? v.L - Z.v0.L : v.x - Z.v0.x)) * Z.U[0], ((Z.k === 'L' ? v.L - Z.v0.L : v.x - Z.v0.x)) * Z.U[1]];
+  if (Z.k === 'L') v.L = Math.max(1, Math.min(150, rd(Z.v0.L + a))); else if (Z.k === 'x') v.x = Math.max(0.5, Math.min(100, rd(Z.v0.x - a))); /* the tail runs outward */ else v.w = Math.max(0.5, Math.min(80, rd(Z.v0.w + 2 * b)));
+  Z.v = v; const mv = Z.k === 'w' ? [(v.w - Z.v0.w) / 2 * Z.N[0], (v.w - Z.v0.w) / 2 * Z.N[1]] : [(Z.k === 'L' ? v.L - Z.v0.L : Z.v0.x - v.x) * Z.U[0], (Z.k === 'L' ? v.L - Z.v0.L : Z.v0.x - v.x) * Z.U[1]];
   Z.el.setAttribute('transform', `translate(${mv[0].toFixed(3)} ${mv[1].toFixed(3)})`);
   if (Z.qd && Z.pc) { const nd = { ...sel.n, ...v, L: (Z.qd.L || Z.v0.L) + (v.L - Z.v0.L) }, el = $('#ntTurnG path.nt'); if (el) el.setAttribute('d', notchSheetPath(Z.pc, notchRing(Z.qd.M, Z.qd.T, nd))); }
   const lb = $('#ntTurnLbl'); if (lb) lb.textContent = Z.k === 'L' ? tr('Length') + ' ' + v.L + ' mm' : Z.k === 'x' ? tr('Tail') + ' ' + v.x + ' mm' : tr('Width') + ' ' + v.w + ' mm';
@@ -6986,7 +6988,7 @@ function notchSizeEnd() {
 }
 function notchTurnEnd() {
   const T = S.notch.turn; S.notch.turn = null; const sel = selNotch(); if (!sel || !T.da) { renderSheet(); return; }
-  pushHistory('Turned notch'); notchSetTurn(sel.d, sel.n, T.base + T.da); if (sel.n.relief) notchResolve(sel.d); else { renderSheet(); renderNotchBar(); } notchSplitWarn(sel.d);
+  pushHistory('Turned notch'); notchSetTurn(sel.d, sel.n, T.base + T.da); if (sel.n.relief) notchEdited(sel.d); else { renderSheet(); renderNotchBar(); } notchSplitWarn(sel.d);
 }
 function sheetCutStart(e) {
   const q = sheetPt(e.clientX, e.clientY); if (!q) return; const hit = sheetToPiece(q.x, q.y); // may start just outside a piece: the piece is then the one the drag ends in
@@ -7036,12 +7038,14 @@ function notchUV(d, n, twin, mir) {
   const res = twin ? d.twin?.res : d.res; if (!res?.uvOf || !S.model) return null;
   if (n.relief && res.ndx) { // a notch that counts: centred in its slit as the unwrap opened it, pointing at the slit's tip
     const ni = d.notches.indexOf(n), e = res.ndx.find(x => x.ni === ni && x.mir === !!(mir && !twin)), V = e && res.darts?.[e.i]?.uvV;
-    if (V) { const [tip, m1, m2] = V, M = [(m1[0] + m2[0]) / 2, (m1[1] + m2[1]) / 2], l = Math.hypot(tip[0] - M[0], tip[1] - M[1]);
+    const moved = e && e.m != null && e.m !== n.m.join(','); // slid along the edge since the last unwrap: drawn where it is now, not in its old slit
+    if (V && !moved) { const [tip, m1, m2] = V, M = [(m1[0] + m2[0]) / 2, (m1[1] + m2[1]) / 2], l = Math.hypot(tip[0] - M[0], tip[1] - M[1]);
       if (l > 1e-6) { // the V's round end reaches the slit's tip: no hairline cut left past it (a narrow V's round end sits well short of its point)
         let Lr = l; for (let k = 0; k < 4; k++) { const al = Math.atan2(Math.max(0.1, n.w / 2), Lr), r2 = Math.max(0, Math.min(n.r || 0, Lr * Math.sin(al) * 0.95, n.w / 2 * 0.95)); Lr = l + (r2 > 0.01 ? r2 / Math.sin(al) - r2 : 0); }
         // the unwrap cuts the slit along the mesh, a few degrees off; the V keeps the notch's own direction (its turn), mapped onto the flat piece at its mouth
         const P = twin !== !!mir ? [reflect(n.m), reflect(n.t)] : [n.m, n.t], J = flatDirAt(res, P[0], [0, 1, 2].map(k => P[1][k] - P[0][k]));
-        let u = [(tip[0] - M[0]) / l, (tip[1] - M[1]) / l]; if (J) { const c = u[0] * J[0] + u[1] * J[1]; if (c > 0.7) u = J; } // far off: the slit wins
+        let u = [(tip[0] - M[0]) / l, (tip[1] - M[1]) / l]; if (J) { const c = u[0] * J[0] + u[1] * J[1]; if (c > 0.7 || (e.a ?? 0) !== (n.a || 0)) u = J; } // far off: the slit wins (unless it was turned since)
+        if (e.L != null) Lr = Math.max(0.5, Lr + (n.L - e.L)); // a new length waiting for Apply
         return { M, T: [M[0] + u[0], M[1] + u[1]], L: Lr }; } } }
   const at = p => { const P = (twin !== !!mir) ? reflect(p) : p, h = Core.closestPoint(S.model.mesh, S.model.grid, P, 40); return h ? uvAt(res, h.point, h.face) : null; };
   const M = at(n.m), T = at(n.t); return M && T && Math.hypot(T[0] - M[0], T[1] - M[1]) > 1e-6 ? { M, T } : null;
@@ -7061,9 +7065,10 @@ function flatDirAt(res, P, v) {
 // the V as a closed ring in flat coordinates: from just outside the edge, down to the rounded tip and back out
 function notchRing(M, T, n) {
   let ux = T[0] - M[0], uy = T[1] - M[1]; const l = Math.hypot(ux, uy); ux /= l; uy /= l;
-  const nx = -uy, ny = ux, hw = Math.max(0.1, n.w / 2), L = Math.max(0.5, n.L + Math.max(0, n.x || 0)), e = Math.max(1.5, hw * 0.6); // x: the tail, past the length (or past the slit)
+  const nx = -uy, ny = ux, hw = Math.max(0.1, n.w / 2), L = Math.max(0.5, n.L), e = notchTail(n); // e: the tail, how far the V reaches out past the edge
   const tip = [M[0] + ux * L, M[1] + uy * L], A1 = [M[0] + nx * hw, M[1] + ny * hw], A2 = [M[0] - nx * hw, M[1] - ny * hw];
-  const al = Math.atan2(hw, L), rr = Math.max(0, Math.min(n.r || 0, L * Math.sin(al) * 0.95, hw * 0.95)), out = [[A1[0] - ux * e, A1[1] - uy * e], A1];
+  // past the edge the V's sides run straight on, widening, so the cut clears the edge cleanly even where it meets it at a slant
+  const al = Math.atan2(hw, L), rr = Math.max(0, Math.min(n.r || 0, L * Math.sin(al) * 0.95, hw * 0.95)), go = (A, f) => [A[0] + (A[0] - tip[0]) * f, A[1] + (A[1] - tip[1]) * f], out = [go(A1, e / L), A1];
   if (rr > 0.01) {
     const dc = rr / Math.sin(al), C = [tip[0] - ux * dc, tip[1] - uy * dc];
     const foot = A => { const sx = tip[0] - A[0], sy = tip[1] - A[1], t = ((C[0] - A[0]) * sx + (C[1] - A[1]) * sy) / (sx * sx + sy * sy); return [A[0] + sx * t, A[1] + sy * t]; };
@@ -7072,8 +7077,10 @@ function notchRing(M, T, n) {
     let da = wrap(a2 - a1); const dm = wrap(am - a1); if (Math.sign(dm) !== Math.sign(da) || Math.abs(dm) > Math.abs(da)) da = da > 0 ? da - 2 * Math.PI : da + 2 * Math.PI;
     const k = Math.max(6, Math.ceil(Math.abs(da) / 0.12)); for (let i = 0; i <= k; i++) { const a = a1 + da * i / k; out.push([C[0] + rr * Math.cos(a), C[1] + rr * Math.sin(a)]); }
   } else out.push(tip);
-  out.push(A2, [A2[0] - ux * e, A2[1] - uy * e]); return out;
+  out.push(A2, go(A2, e / L)); return out;
 }
+// the tail: how far past the edge the cut reaches (its own number, or a little, by the V's width)
+function notchTail(n) { return n.x > 0 ? n.x : Math.max(1.5, Math.max(0.1, n.w / 2) * 0.6); }
 function notchRings(d, twin) { // all notches of this piece, in flat coordinates; a joined mirrored piece gets each notch on both sides
   const out = []; for (const n of d.notches || []) for (const mir of d.mirror && d.mergedMap ? [false, true] : [false]) { const q = notchUV(d, n, twin, mir); if (q) out.push(notchRing(q.M, q.T, q.L ? { ...n, L: q.L } : n)); }
   return out;
@@ -7194,12 +7201,12 @@ $('#pcV').addEventListener('click', () => setPieceRot(90));
 $('#pcAng').addEventListener('change', e => { const v = parseFloat(e.target.value); setPieceRot(Number.isFinite(v) ? v : null); });
 $('#pcAng').addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); const v = (parseFloat(e.target.value) || 0) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 15 : 1); e.target.value = v; setPieceRot(v); });
 function setNotchMode(on) {
-  S.notch.on = on; if (!on) { S.notch.sel = null; S.notch.drag = null; } setNotchAdd(on && !S.decals.some(d => d.notches?.length)); // nothing to select yet: start by adding
+  S.notch.on = on; if (!on) { S.notch.sel = null; S.notch.drag = null; notchApply(); } setNotchAdd(on && !S.decals.some(d => d.notches?.length)); // nothing to select yet: start by adding
   $('#shNotch').setAttribute('aria-pressed', String(on)); $('#sheet').classList.toggle('notching', on); $('#sheet').classList.toggle('nhelp', !!S.notch.help); $('#notchHelp').setAttribute('aria-pressed', String(!!S.notch.help)); $('#notchBar').hidden = !on; renderPieceBar();
   if (on) { S.sheetCut = false; $('#shCut').setAttribute('aria-pressed', 'false'); $('#sheet').classList.remove('cutting'); renderNotchBar(); flash(S.notch.add ? 'Notch tool: click a piece\'s edge on the sheet to cut a V-notch there.' : 'Notch tool: click a notch to select it, or press Add notch.'); }
   renderSheet();
 }
-function deselectNotch() { if (!S.notch.sel) return; S.notch.sel = null; renderSheet(); renderNotchBar(); }
+function deselectNotch() { if (!S.notch.sel) return; S.notch.sel = null; if (!notchApply()) { renderSheet(); renderNotchBar(); } }
 // a click on the empty sheet (not a drag) lets go of the selected notch
 { let down = null; const sh = $('#sheet');
   sh.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
@@ -7214,6 +7221,7 @@ $('#ntSelM').addEventListener('click', () => setNotchAdd(false));
 function setNotchHelp(on) { S.notch.help = !!on; try { localStorage.setItem('fitflat-notch-help', on ? '1' : '0'); } catch (e) {}
   $('#notchHelp').setAttribute('aria-pressed', String(!!on)); $('#sheet').classList.toggle('nhelp', !!on); renderSheet(); }
 $('#notchHelp').addEventListener('click', () => setNotchHelp(!S.notch.help));
+$('#notchApply').addEventListener('click', () => notchApply());
 // a click on a suggested spot with the notch tool: a notch along that line, as long as the line, as wide as the V it needs
 function placeHelperNotch(g) {
   const d = S.decals.find(x => x.id === +g.dataset.d), c = d && reliefSuggest(d)[+g.dataset.i]; if (!c?.uv) return false;
@@ -7230,7 +7238,7 @@ function renderNotchBar() {
   const cur = all.findIndex(t => t.w === v.w && t.L === v.L && t.r === v.r && (t.x || 0) === (v.x || 0));
   $('#notchTpl').innerHTML = (cur < 0 ? `<option value="-1">${esc(tr('Custom'))}</option>` : '') + all.map((t, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(t.builtin ? tr(t.name) : t.name)} · ${t.w} × ${t.L}, r ${t.r}</option>`).join('');
   $('#notchW').value = v.w; $('#notchL').value = v.L; $('#notchR').value = v.r; $('#notchX').value = v.x || 0; $('#notchA').value = v.a || 0;
-  $('#notchDelTpl').disabled = !(cur >= NOTCH_BUILTIN.length); $('#notchDel').hidden = !sel; $('#notchRelief').setAttribute('aria-pressed', String(!!(sel ? sel.n.relief : S.notch.relief))); $('#notchRelief').disabled = !!sel?.n.hole;
+  $('#notchApply').hidden = !S.notch.pend?.size; $('#notchDelTpl').disabled = !(cur >= NOTCH_BUILTIN.length); $('#notchDel').hidden = !sel; $('#notchRelief').setAttribute('aria-pressed', String(!!(sel ? sel.n.relief : S.notch.relief))); $('#notchRelief').disabled = !!sel?.n.hole;
   $('#notchHead').textContent = tr(sel ? 'Selected notch' : 'New notches');
   { const n = S.decals.reduce((a, d) => a + (d.notches?.length || 0), 0); $('#notchSum').textContent = (n === 1 ? tr('1 notch') : tr('{0} notches').replace('{0}', n)) + ' · ' + tr(S.notch.add ? 'Add notch' : 'Select'); }
 }
@@ -7239,10 +7247,10 @@ $('#notchA').addEventListener('change', e => { const v = parseFloat(e.target.val
 function turnSelNotch(a, abs) {
   const sel = selNotch(); if (!sel) { S.notch.a = Math.max(-80, Math.min(80, abs ? a : (S.notch.a || 0) + a)); renderNotchBar(); return true; }
   pushHistory('Turned notch'); if (!notchSetTurn(sel.d, sel.n, abs ? a : (sel.n.a || 0) + a)) return true;
-  if (sel.n.relief) { clearTimeout(turnSelNotch.t); renderSheet(); turnSelNotch.t = setTimeout(() => notchResolve(sel.d), 350); } else { renderSheet(); renderNotchBar(); } return true;
+  if (sel.n.relief) notchEdited(sel.d); else { renderSheet(); renderNotchBar(); } return true;
 }
 function setNotchVals(o) { // the numbers go to the selected notch, or to the next new one
-  const sel = selNotch(); if (sel) { pushHistory('Notch size'); Object.assign(sel.n, o); if ('x' in o && !(o.x > 0)) delete sel.n.x; if (sel.n.relief && 'L' in o) notchResolve(sel.d); else renderSheet(); notchSplitWarn(sel.d); } else Object.assign(S.notch, o);
+  const sel = selNotch(); if (sel) { pushHistory('Notch size'); Object.assign(sel.n, o); if ('x' in o && !(o.x > 0)) delete sel.n.x; if (sel.n.relief && 'L' in o) notchEdited(sel.d); else renderSheet(); notchSplitWarn(sel.d); } else Object.assign(S.notch, o);
   renderNotchBar();
 }
 function notchSplitWarn(d) { // a notch reaching through the piece would cut it in two: only the bigger part is kept, so say so
@@ -7263,24 +7271,38 @@ function nudgeSelNotch(step) {
   const holes = cutsOf(sel.d).map(k => holeRings(sel.d.res, k, false)).filter(Boolean).map(r => r.map(([x, y]) => [x, -y]));
   const E = nearestEdge(O, q.M, holes); if (!E) return false;
   const c = notchAtUV(sel.d, false, [E.P[0] - E.out[1] * step, E.P[1] + E.out[0] * step]); if (!c) return false;
-  pushHistory('Moved notch'); { const a = sel.n.a || 0; sel.n.m = c.m; sel.n.t = c.t; delete sel.n.a; if (a) notchSetTurn(sel.d, sel.n, a); } if (c.hole) { sel.n.hole = true; delete sel.n.relief; } else delete sel.n.hole; if (sel.n.relief) { clearTimeout(nudgeSelNotch.t); renderSheet(); nudgeSelNotch.t = setTimeout(() => notchResolve(sel.d), 350); } else { renderSheet(); renderNotchBar(); } return true;
+  pushHistory('Moved notch'); { const a = sel.n.a || 0; sel.n.m = c.m; sel.n.t = c.t; delete sel.n.a; if (a) notchSetTurn(sel.d, sel.n, a); } if (c.hole) { sel.n.hole = true; delete sel.n.relief; } else delete sel.n.hole; if (sel.n.relief) notchEdited(sel.d); else { renderSheet(); renderNotchBar(); } return true;
 }
 addEventListener('keydown', e => { if (!S.notch.on || e.target.closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'a' || e.key === 'A') { setNotchAdd(!S.notch.add); e.preventDefault(); e.stopPropagation(); return; }
   if (e.key === 'h' || e.key === 'H') { setNotchHelp(!S.notch.help); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.key === 'Enter' && S.notch.pend?.size) { notchApply(); e.preventDefault(); e.stopPropagation(); return; }
   if (!S.notch.sel) return;
   const tk = { '[': 1, ']': -1, '{': 1, '}': -1 }[e.key]; if (tk) { turnSelNotch(tk * (e.shiftKey ? 5 : 1)); e.preventDefault(); e.stopPropagation(); return; } // [ ]: turn 1° (Shift: 5°)
   const k = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!k) return;
   if (nudgeSelNotch(k * (e.shiftKey ? 5 : 1))) { e.preventDefault(); e.stopPropagation(); } }, true);
 // a notch that counts in stretch: unwrap its decal again with the notch as a free slit, and tell what that did
+// notch edits (size, turn, sliding, counting in stretch) are drawn at once but unwrapped only on Apply (Enter), when the
+// notch is let go, when the tool closes, or before Unwrap and export: one unwrap when you're done, not one per change
+function notchEdited(d) { (S.notch.pend ||= new Map()); if (!S.notch.pend.has(d.id)) S.notch.pend.set(d.id, d.res?.stretchMax || 0); renderSheet(); renderNotchBar(); }
+function notchApply(quiet) {
+  const P = S.notch.pend; if (!P?.size) return false; const list = [...P].map(([id, was]) => [S.decals.find(d => d.id === id), was]).filter(x => x[0]); P.clear();
+  if (!list.length) { renderNotchBar(); return false; }
+  const run = () => { for (const [d] of list) { d.stale = false; solveNow(d); } };
+  if (quiet) { run(); renderSheet(); renderNotchBar(); return true; }
+  setBusy(tr('Unwrapping…')); setTimeout(() => { run(); setBusy(false); renderSheet(); renderNotchBar(); updateUI(); const [d, was] = list[0];
+    flash(tr('Stretch {0}% → {1}%.').replace('{0}', (was * 100).toFixed(1)).replace('{1}', ((d.res?.stretchMax || 0) * 100).toFixed(1)) + (d.notchNoHelp ? ' ' + tr('The notches do not lower the stretch here, so the unwrap keeps the film closed at them.') : '')); for (const [x] of list) notchSplitWarn(x); }, 20);
+  return true;
+}
 function notchResolve(d, was) {
+  S.notch.pend?.delete(d.id);
   setBusy(tr('Unwrapping…')); setTimeout(() => { d.stale = false; solveNow(d); setBusy(false); renderSheet(); renderNotchBar(); updateUI();
     if (was != null) flash(tr('Stretch {0}% → {1}%.').replace('{0}', (was * 100).toFixed(1)).replace('{1}', ((d.res?.stretchMax || 0) * 100).toFixed(1)) + (d.notchNoHelp ? ' ' + tr('The notches do not lower the stretch here, so the unwrap keeps the film closed at them.') : '')); }, 20);
 }
 $('#notchRelief').addEventListener('click', () => { const sel = selNotch();
   if (sel?.n.hole) { flash('A notch in a hole\'s edge is cut out of the flat piece only, so it does not count in the stretch.'); return; }
   if (!sel) { S.notch.relief = !S.notch.relief; renderNotchBar(); return; }
-  pushHistory(sel.n.relief ? 'Notch out of stretch' : 'Notch counted in stretch'); if (sel.n.relief) delete sel.n.relief; else sel.n.relief = true; notchResolve(sel.d, sel.d.res?.stretchMax || 0); });
+  pushHistory(sel.n.relief ? 'Notch out of stretch' : 'Notch counted in stretch'); if (sel.n.relief) delete sel.n.relief; else sel.n.relief = true; notchEdited(sel.d); });
 // the notch outline drawn over the sheet: for selecting and dragging, and as the preview where a click would put one
 function notchSheetPath(p, ring) {
   const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : q => q;
@@ -7352,11 +7374,11 @@ function renderSheet() {
       const ring = notchRing(q.M, q.T, q.L ? { ...n, L: q.L } : n), path = `<path class="nt" data-d="${d.id}" data-i="${i}" data-p="${p.id}" d="${notchSheetPath(p, ring)}" fill="${on ? 'rgba(255,214,10,.3)' : 'rgba(255,255,255,.08)'}" stroke="${on ? '#FFD60A' : 'rgba(255,255,255,.7)'}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
       if (on && !tw && !sugg.includes('id="ntTurnG"')) { // the turn handle: a knob a little past the tip, on a dial round the mouth (sized for the zoom in placeTurnKnob)
         const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : z => z, sp = u => { const z = mf(p.tf([u[0], -u[1]])); return [z[0], z[1] + oy]; };
-        const dir = [q.T[0] - q.M[0], q.T[1] - q.M[1]], dl = Math.hypot(...dir) || 1, Le = q.L || n.L, Lt = Le + (n.x || 0), M = sp(q.M), Tp = sp([q.M[0] + dir[0] / dl * Lt, q.M[1] + dir[1] / dl * Lt]), a = n.a || 0;
-        const Lp = sp([q.M[0] + dir[0] / dl * Le, q.M[1] + dir[1] / dl * Le]), A1 = sp([q.M[0] - dir[1] / dl * n.w / 2, q.M[1] + dir[0] / dl * n.w / 2]);
-        const hT = k => esc(tr(k === 'L' ? 'Drag to make the notch longer or shorter (Shift: whole mm)' : k === 'x' ? 'Drag to lengthen the tail: the V runs on past its length to a finer point (Shift: whole mm)' : 'Drag to make the notch wider or narrower (Shift: whole mm)'));
-        sugg += `<g id="ntTurnG" data-m="${M[0].toFixed(3)},${M[1].toFixed(3)}" data-tip="${Tp[0].toFixed(3)},${Tp[1].toFixed(3)}" data-lp="${Lp[0].toFixed(3)},${Lp[1].toFixed(3)}" data-a1="${A1[0].toFixed(3)},${A1[1].toFixed(3)}" data-x="${n.x || 0}" data-p="${p.id}">${path}<line class="ntline" stroke="#FFD60A" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
-          + `<line class="ntxline" stroke="#5AC8FA" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+        const dir = [q.T[0] - q.M[0], q.T[1] - q.M[1]], dl = Math.hypot(...dir) || 1, Le = q.L || n.L, Lt = Le, M = sp(q.M), Tp = sp([q.M[0] + dir[0] / dl * Lt, q.M[1] + dir[1] / dl * Lt]), a = n.a || 0;
+        const tl = notchTail(n), Xo = sp([q.M[0] - dir[0] / dl * tl, q.M[1] - dir[1] / dl * tl]), A1 = sp([q.M[0] - dir[1] / dl * n.w / 2, q.M[1] + dir[0] / dl * n.w / 2]);
+        const hT = k => esc(tr(k === 'L' ? 'Drag to make the notch longer or shorter (Shift: whole mm)' : k === 'x' ? 'Drag to set the tail: how far the V runs on out past the edge, widening, so the cut clears it (Shift: whole mm)' : 'Drag to make the notch wider or narrower (Shift: whole mm)'));
+        sugg += `<g id="ntTurnG" data-m="${M[0].toFixed(3)},${M[1].toFixed(3)}" data-tip="${Tp[0].toFixed(3)},${Tp[1].toFixed(3)}" data-xo="${Xo[0].toFixed(3)},${Xo[1].toFixed(3)}" data-a1="${A1[0].toFixed(3)},${A1[1].toFixed(3)}" data-p="${p.id}">${path}<line class="ntline" stroke="#FFD60A" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+          + `<line class="ntxline" stroke="#5AC8FA" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" pointer-events="none"/><line class="ntwline" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
           + `<rect class="nth" data-k="L" fill="#FFFFFF" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:move"><title>${hT('L')}</title></rect>`
           + `<path class="nth" data-k="x" fill="#5AC8FA" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:move"><title>${hT('x')}</title></path>`
           + `<circle class="nth" data-k="w" fill="#FFFFFF" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:ew-resize"><title>${hT('w')}</title></circle>`
@@ -9917,6 +9939,9 @@ const DE = {
   "Apply": "Anwenden",
   "(Settings › After a boolean changes this.)": "(Einstellungen › Nach einer Boolean-Operation ändert das.)",
   "You can change this later in Settings › After a boolean": "Das kannst du später unter Einstellungen › Nach einer Boolean-Operation ändern",
+  "Drag to set the tail: how far the V runs on out past the edge, widening, so the cut clears it (Shift: whole mm)": "Ziehen, um die Verlängerung einzustellen: wie weit das V über den Rand hinaus weiterläuft, breiter werdend, damit der Schnitt den Rand sauber trennt (Umschalt: ganze mm)",
+  "How far the V runs on out past the edge of the piece, widening like the V, so the cut clears the edge (0: a little, by the width). Or drag the blue diamond below the selected notch": "Wie weit das V über den Rand des Teils hinaus weiterläuft, breiter werdend wie das V, damit der Schnitt den Rand sauber trennt (0: ein wenig, je nach Breite). Oder die blaue Raute unter der ausgewählten Kerbe ziehen",
+  "Unwrap with the notch changes (Enter). Done by itself when you let go of the notch": "Mit den Kerbenänderungen abwickeln (Enter). Geschieht von selbst, wenn du die Kerbe loslässt",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
