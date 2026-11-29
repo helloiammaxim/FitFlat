@@ -291,7 +291,8 @@ body.nohints [data-tip]:is(h2){ cursor:help; }
 .mat svg.panning{ cursor:grabbing; }
 .mat svg.cutting{ cursor:crosshair; }
 #sheet .ssug{ cursor:pointer; }
-#sheet.notching .ssug{ pointer-events:none; } /* the notch tool: a click near a suggested cut places a notch, it does not make that cut */
+#sheet.notching .ssug{ cursor:copy; } /* the notch tool: a suggested spot places a notch there, it does not make the cut */
+#sheet.notching:not(.nhelp) .ssug{ display:none; }
 #sheet .ssug:hover line:first-child{ stroke:#E5007E; }
 #sheet path, #sheet rect, #sheet line, #sheet circle, #sheet polyline, #sheet polygon{ vector-effect:non-scaling-stroke; }
 .mat{ position:relative; }
@@ -513,10 +514,14 @@ dialog.splash form{ height:100%; display:flex; flex-direction:column; align-item
 #licGate .lgkey{ background:none; border:0; padding:0; border-radius:0; } #licGate .lgkey summary{ cursor:pointer; color:var(--muted); font-size:13px; margin:6px 0; } #licGate .lgnone{ margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); } #licGate .lgnone a{ color:var(--accent); }
 .reqdlg{ width:min(560px, 94vw); } .reqdlg textarea{ box-sizing:border-box; width:100%; border:0; background:var(--fill); border-radius:8px; padding:8px 9px; color:var(--ink); font:inherit; font-size:13px; resize:vertical; }
 .reqdlg .chk{ margin:10px 0 6px; } .reqdlg .ok{ text-align:center; padding:18px 6px; } .reqdlg .ok b{ display:block; font-size:16px; margin-bottom:6px; color:var(--ink); }
-#keysBody{ max-height:min(70vh, 720px); overflow:auto; font-size:13px; display:grid !important; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:0 32px; align-items:start; }
-#keysBody section{ break-inside:avoid; margin:0 0 14px; } #keysBody h3{ font-size:13.5px; margin:0 0 6px; }
+#keysBody{ max-height:min(70vh, 720px); overflow:auto; font-size:13px; display:block !important; } #keysBody .kcols{ columns:320px 2; column-gap:32px; }
+#keysBody section{ break-inside:avoid; margin:0 0 14px; display:inline-block; width:100%; } #keysBody h3{ font-size:13.5px; margin:0 0 6px; }
 #keysBody .kr{ display:flex; gap:12px; justify-content:space-between; padding:3px 0; border-bottom:1px solid var(--line); } #keysBody .kr span:first-child{ color:var(--ink); }
 #keysBody kbd{ font:inherit; font-size:11.5px; font-weight:600; white-space:nowrap; padding:1px 6px; border-radius:5px; background:var(--fill); color:var(--ink); }
+#keysBody .kintro{ margin:0 0 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; } #keysBody .kmsg{ margin:0 0 10px; }
+#keysBody .kk{ display:flex; align-items:center; gap:4px; } #keysBody .kedit{ border:0; background:none; padding:0; cursor:pointer; border-radius:6px; }
+#keysBody .kedit:hover kbd, #keysBody .kedit:focus-visible kbd{ outline:1.5px solid var(--accent); } #keysBody .kedit.rec kbd{ background:var(--accent); color:#fff; }
+#keysBody .kr.own kbd{ background:color-mix(in srgb, var(--accent) 18%, var(--fill)); } #keysBody .kreset{ border:0; background:none; color:var(--muted); cursor:pointer; font-size:13px; padding:0 3px; } #keysBody .kreset:hover{ color:var(--ink); }
 #privBody{ max-height:min(62vh, 620px); overflow:auto; font-size:13.5px; line-height:1.55; }
 #privBody h3{ font-size:14px; margin:16px 0 4px; } #privBody h3:first-child{ margin-top:0; }
 #privBody p, #privBody ul{ margin:0 0 6px; color:var(--ink); } #privBody ul{ padding-left:18px; }
@@ -776,6 +781,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, Ctrl + middle or scroll zooms; Alt + left emulates the middle button">Blender</button></div></div>
       <div class="trow"><span>Trackpad</span><label class="tsw" title="On by default: on a trackpad two fingers turn the view, Shift + two fingers slide it, pinch zooms (like Blender on a Mac); a mouse wheel still zooms, FitFlat tells them apart. Off: two fingers zoom too"><input type="checkbox" id="padSw" role="switch" aria-label="Two-finger swipe turns the view"><i></i></label></div>
       <div class="trow"><span>Gizmo</span><label class="tsw" title="The move, turn and size handles on the selected decal (Ctrl+` toggles)"><input type="checkbox" id="gizmoSw" role="switch" checked aria-label="Show the gizmo on the selected decal"><i></i></label></div>
+      <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="What happens after Union, Subtract or Intersect: ask each time, keep the originals editable, or apply it for good"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
+      <div class="trow"><span>Shortcuts</span><button type="button" class="btn" id="keysSet" title="See every keyboard shortcut and set your own">Change…</button></div>
       <div class="trow"><span>Hints</span><label class="tsw" title="On: the explanations in the panels and the tips at the bottom of the view are shown. Off: hover a panel's heading to read its explanation, and click the (i) at the bottom left for the tip"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
       <div class="trow"><span>Model units</span><select class="btn" id="units" aria-label="Model units" title="Model units">
         <option value="auto" id="unitsAuto">Auto</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">inch</option>
@@ -1029,7 +1036,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       </div>
       <details class="notchbar sec fold" id="notchBar" hidden open>
         <summary><h2>Notches</h2><span class="sum" id="notchSum"></span></summary>
-        <div class="nrow"><div class="seg" id="notchMode" role="group" aria-label="Notch tool"><button id="ntSelM" aria-pressed="true" title="Click a notch to select it, then drag it or use the arrow keys. Clicking a piece selects its decal (A switches)">Select</button><button id="ntAddM" aria-pressed="false" title="Click a piece's edge to cut a new notch there. Shift-click to keep adding (A switches)">Add notch</button></div><span class="spacer"></span><button class="btn" id="notchBig" title="Sheet edit: the cut sheet over the whole window, to place notches comfortably (E; Esc goes back)">Sheet edit</button></div>
+        <div class="nrow"><div class="seg" id="notchMode" role="group" aria-label="Notch tool"><button id="ntSelM" aria-pressed="true" title="Click a notch to select it, then drag it or use the arrow keys. Clicking a piece selects its decal (A switches)">Select</button><button id="ntAddM" aria-pressed="false" title="Click a piece's edge to cut a new notch there. Shift-click to keep adding (A switches)">Add notch</button></div><span class="spacer"></span><button class="btn tog" id="notchHelp" aria-pressed="true" title="Show the spots where a notch would ease the stretch (blue dashed lines). Click one to place a notch there (H)">Suggested spots</button><button class="btn" id="notchBig" title="Sheet edit: the cut sheet over the whole window, to place notches comfortably (E; Esc goes back)">Sheet edit</button></div>
         <div class="grid2">
           <label class="field span3"><span id="notchHead">New notches</span><select id="notchTpl" aria-label="Notch template"></select></label>
           <label class="field" title="Width of the V at the edge of the piece">Width (mm)<input type="number" id="notchW" min="0.5" max="80" step="0.5"></label>
@@ -1174,7 +1181,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <p id="boolWhat"></p></header>
     <div class="body">
       <p class="note">Editable keeps the original decals inside the result: select the combined piece, pick one of them in the list and change it, and the result follows. Apply turns the result into one ordinary outline.</p>
-      <label class="chk"><input type="checkbox" id="boolRemember"> Don't ask again</label>
+      <label class="chk" title="You can change this later in Settings › After a boolean"><input type="checkbox" id="boolRemember"> Don't ask again</label>
     </div>
     <footer><span class="spacer"></span>
       <button type="button" class="btn" id="boolApply">Apply</button>
@@ -1805,6 +1812,75 @@ const Core = (() => {
     return it;
   }
 
+  // ---------- direct solver: sparse Cholesky ----------
+  // The unwrap solves the same matrix again and again (only the right-hand side changes from round to round), so it is
+  // factored once and each solve is then two cheap triangular passes. The unknowns are put in nested-dissection order
+  // first (split the piece in two, number the line between the halves last, and repeat): that keeps the factor small.
+  // order of the mesh vertices: recursive splits along the longest side, the vertices on the split line last
+  function ndOrder(n, adjS, adj, X) {
+    const out = new Int32Array(n), tag = new Int32Array(n).fill(-1); let o = 0, id = 0;
+    const go = list => {
+      if (list.length <= 48) { for (const v of list) out[o++] = v; return; }
+      let lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30];
+      for (const v of list) for (let k = 0; k < 3; k++) { const c = X[3*v+k]; if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
+      let ax = 0; for (let k = 1; k < 3; k++) if (hi[k] - lo[k] > hi[ax] - lo[ax]) ax = k;
+      const s = Array.from(list).sort((a, b) => X[3*a+ax] - X[3*b+ax]), h = s.length >> 1, me = 2 * (id++);
+      for (let i = 0; i < s.length; i++) tag[s[i]] = me + (i < h ? 0 : 1);
+      const A = [], B = s.slice(h), sep = [];
+      for (let i = 0; i < h; i++) { const v = s[i]; let cut = false; for (let q = adjS[v]; q < adjS[v+1]; q++) if (tag[adj[q]] === me + 1) { cut = true; break; } (cut ? sep : A).push(v); }
+      go(A); go(B); for (const v of sep) out[o++] = v;
+    };
+    go(Array.from({ length: n }, (_, i) => i)); return out;
+  }
+  // adjacency (CSR) from an edge list [i, j, w, i, j, w, …]
+  function edgeAdj(n, E) {
+    const adjS = new Int32Array(n + 1); for (let q = 0; q < E.length; q += 3) { adjS[E[q] + 1]++; adjS[E[q+1] + 1]++; }
+    for (let i = 0; i < n; i++) adjS[i+1] += adjS[i];
+    const adj = new Int32Array(adjS[n]), c = adjS.slice(0, n); for (let q = 0; q < E.length; q += 3) { adj[c[E[q]]++] = E[q+1]; adj[c[E[q+1]]++] = E[q]; }
+    return { adjS, adj };
+  }
+  // factor a symmetric positive definite matrix given as its diagonal D and off-diagonal entries (Ei[k], Ej[k], Ev[k]),
+  // each listed once; unknowns with free[q] = 0 are held at their value in x. Returns solve(b, x) (x: in and out), or null
+  // when the matrix isn't positive definite or the factor would be too big, so the caller can fall back to CG
+  function cholFactor(N, D, Ei, Ej, Ev, free, order, maxNnz) {
+    const map = new Int32Array(N).fill(-1), inv = []; for (const q of order) if (free[q] && map[q] < 0) { map[q] = inv.length; inv.push(q); }
+    const m = inv.length; if (!m) return null;
+    const cnt = new Int32Array(m + 1), cpl = []; // couplings to held unknowns: they move to the right-hand side
+    for (let k = 0; k < Ei.length; k++) { const a = map[Ei[k]], b = map[Ej[k]];
+      if (a >= 0 && b >= 0) cnt[Math.max(a, b) + 1]++; else if (a >= 0) cpl.push(a, Ej[k], Ev[k]); else if (b >= 0) cpl.push(b, Ei[k], Ev[k]); }
+    for (let j = 0; j < m; j++) cnt[j+1] += cnt[j] + 1;
+    const Ap = cnt, Ai = new Int32Array(Ap[m]), Ax = new Float64Array(Ap[m]), c0 = Ap.slice(0, m);
+    for (let j = 0; j < m; j++) { const q = c0[j]++; Ai[q] = j; Ax[q] = D[inv[j]]; }
+    for (let k = 0; k < Ei.length; k++) { const a = map[Ei[k]], b = map[Ej[k]]; if (a < 0 || b < 0) continue; const j = Math.max(a, b), q = c0[j]++; Ai[q] = Math.min(a, b); Ax[q] = Ev[k]; }
+    // elimination tree
+    const par = new Int32Array(m).fill(-1), anc = new Int32Array(m).fill(-1);
+    for (let k = 0; k < m; k++) for (let p = Ap[k]; p < Ap[k+1]; p++) { let i = Ai[p]; while (i !== -1 && i < k) { const nx = anc[i]; anc[i] = k; if (nx === -1) par[i] = k; i = nx; } }
+    const mark = new Int32Array(m).fill(-1), st = new Int32Array(m), stk = new Int32Array(m);
+    const reach = k => { let top = m; mark[k] = k; for (let p = Ap[k]; p < Ap[k+1]; p++) { let i = Ai[p], len = 0; if (i > k) continue;
+      while (mark[i] !== k) { st[len++] = i; mark[i] = k; i = par[i]; } while (len > 0) stk[--top] = st[--len]; } return top; };
+    // how long each column of the factor gets
+    const Lp = new Int32Array(m + 1); for (let i = 0; i < m; i++) Lp[i+1] = 1;
+    for (let k = 0; k < m; k++) { const top = reach(k); for (let t = top; t < m; t++) Lp[stk[t] + 1]++; }
+    for (let i = 0; i < m; i++) Lp[i+1] += Lp[i]; if (Lp[m] > (maxNnz || 1.2e7)) return null;
+    const Li = new Int32Array(Lp[m]), Lx = new Float64Array(Lp[m]), c = Lp.slice(0, m), x = new Float64Array(m); mark.fill(-1);
+    for (let k = 0; k < m; k++) { const top = reach(k);
+      for (let p = Ap[k]; p < Ap[k+1]; p++) x[Ai[p]] += Ax[p];
+      let d = x[k]; x[k] = 0;
+      for (let t = top; t < m; t++) { const i = stk[t], lki = x[i] / Lx[Lp[i]]; x[i] = 0;
+        for (let q = Lp[i] + 1; q < c[i]; q++) x[Li[q]] -= Lx[q] * lki;
+        d -= lki * lki; const q = c[i]++; Li[q] = k; Lx[q] = lki; }
+      if (!(d > 1e-14 * Math.abs(Ax[Ap[k]]) && isFinite(d))) return null;
+      const q = c[k]++; Li[q] = k; Lx[q] = Math.sqrt(d); }
+    const y = new Float64Array(m);
+    return (b, X) => {
+      for (let j = 0; j < m; j++) y[j] = b[inv[j]];
+      for (let k = 0; k < cpl.length; k += 3) y[cpl[k]] -= cpl[k+2] * X[cpl[k+1]];
+      for (let j = 0; j < m; j++) { y[j] /= Lx[Lp[j]]; const yj = y[j]; for (let p = Lp[j] + 1; p < Lp[j+1]; p++) y[Li[p]] -= Lx[p] * yj; }
+      for (let j = m - 1; j >= 0; j--) { let s = y[j]; for (let p = Lp[j] + 1; p < Lp[j+1]; p++) s -= Lx[p] * y[Li[p]]; y[j] = s / Lx[Lp[j]]; }
+      for (let j = 0; j < m; j++) X[inv[j]] = y[j];
+    };
+  }
+
   // A region that wraps all the way around a tube (a band) cannot lie flat. Open it along a seam: the shortest way
   // from one edge loop to the next, following the hint line where there is one, otherwise along the underside.
   // The mesh is cut along those edges (their vertices are doubled), which leaves one flat-able sheet.
@@ -2005,7 +2081,16 @@ const Core = (() => {
     const free = new Uint8Array(N2).fill(1); free[pa]=0; free[n+pa]=0; free[pb]=0; free[n+pb]=0;
     x[pa]=0; x[n+pa]=0; x[pb]=Math.sqrt(best); x[n+pb]=0;
     const zero = new Float64Array(N2);
-    cgSolve(applyQ, diag, zero, x, free, 1e-9, Math.min(8000, 200 + 4*n));
+    // one order of the vertices for both solves: the piece split in halves again and again (see cholFactor)
+    const vX = new Float64Array(3 * n); for (let i = 0; i < n; i++) { const g = gv[i] * 3; vX[3*i] = P[g]; vX[3*i+1] = P[g+1]; vX[3*i+2] = P[g+2]; }
+    const { adjS, adj } = edgeAdj(n, E0), vOrd = ndOrder(n, adjS, adj, vX);
+    let lscmF = null; {
+      const ne = E0.length / 3, Ei = new Int32Array(2 * ne + 2 * bnd.length), Ej = new Int32Array(Ei.length), Ev = new Float64Array(Ei.length); let q = 0;
+      for (let e = 0; e < E0.length; e += 3) { const i = E0[e], j = E0[e+1], w = E0[e+2]; Ei[q] = i; Ej[q] = j; Ev[q++] = -w; Ei[q] = n + i; Ej[q] = n + j; Ev[q++] = -w; }
+      for (const [i, j] of bnd) { Ei[q] = i; Ej[q] = n + j; Ev[q++] = -0.5; Ei[q] = j; Ej[q] = n + i; Ev[q++] = 0.5; }
+      const ord2 = new Int32Array(2 * n); for (let k = 0; k < n; k++) { ord2[2*k] = vOrd[k]; ord2[2*k+1] = n + vOrd[k]; }
+      lscmF = cholFactor(N2, diag, Ei, Ej, Ev, free, ord2); }
+    if (lscmF) lscmF(zero, x); else cgSolve(applyQ, diag, zero, x, free, 1e-9, Math.min(8000, 200 + 4*n));
     // orientation & scale normalize
     let sa = 0, a3 = 0;
     for (let f = 0; f < m; f++) { const [i,j,k] = lf[f]; sa += ((x[j]-x[i])*(x[n+k]-x[n+i]) - (x[k]-x[i])*(x[n+j]-x[n+i]))/2; a3 += X[f*6+2]*X[f*6+5]/2; }
@@ -2015,7 +2100,10 @@ const Core = (() => {
     // --- ARAP ---
     let E1 = buildEdges(true);
     const dg = new Float64Array(n);
-    const setDg = () => { dg.fill(0); for (let q = 0; q < E1.length; q += 3) { dg[E1[q]] += E1[q+2]; dg[E1[q+1]] += E1[q+2]; } for (let i = 0; i < n; i++) if (!(dg[i] > 1e-12)) dg[i] = 1; };
+    let arapF = null, arapStale = true; // the factor of the matrix below, made again whenever its weights change
+    const arapFactor = () => { const ne = E1.length / 3, Ei = new Int32Array(ne), Ej = new Int32Array(ne), Ev = new Float64Array(ne);
+      for (let e = 0, q = 0; e < E1.length; e += 3, q++) { Ei[q] = E1[e]; Ej[q] = E1[e+1]; Ev[q] = -E1[e+2]; } return cholFactor(n, dg, Ei, Ej, Ev, freeA, vOrd); };
+    const setDg = () => { arapStale = true; dg.fill(0); for (let q = 0; q < E1.length; q += 3) { dg[E1[q]] += E1[q+2]; dg[E1[q+1]] += E1[q+2]; } for (let i = 0; i < n; i++) if (!(dg[i] > 1e-12)) dg[i] = 1; };
     setDg();
     // the held edges, with their length on the frame: checked each round once the film is pulled tight
     const edgeR = new Map(), heldE = []; { const seen = new Set(); for (let f = 0; f < m; f++) if (faceB[f]) for (let k = 0; k < 3; k++) { const i = lf[f][k], j = lf[f][(k+1)%3]; if (!(vB[i] && vB[j])) continue; const key = i < j ? K(i, j) : K(j, i); if (seen.has(key)) continue; seen.add(key);
@@ -2096,8 +2184,9 @@ const Core = (() => {
         cgSolve(applyLD, dgD, rD, xD, freeD, 1e-7, 1200);
         expandD(xD); for (let i = 0; i < n; i++) { u[i] = xD[i]; v[i] = xD[n + i]; }
       } else {
-      cgSolve(applyL, dg, bu, u, freeA, 1e-7, 600);
-      cgSolve(applyL, dg, bv, v, freeA, 1e-7, 600);
+      if (arapStale) { arapF = arapFactor(); arapStale = false; }
+      if (arapF) { arapF(bu, u); arapF(bv, v); }
+      else { cgSolve(applyL, dg, bu, u, freeA, 1e-7, 600); cgSolve(applyL, dg, bv, v, freeA, 1e-7, 600); }
       }
     }
     };
@@ -2767,6 +2856,75 @@ if (typeof module !== 'undefined') module.exports = Core;
 <script>
 (() => {
 const $ = s => document.querySelector(s);
+// ---------- your own keyboard shortcuts ----------
+// Every handler in the app listens for the built-in keys. A key you set yourself is translated here, before any handler
+// sees it, into the built-in key of its action; the built-in key of an action you moved stops doing that action. Keys that
+// only work in one place (placing artwork, the knife, the notch tool) are translated only there.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const KEYMAP = [ // id, group, label, built-in keys, where it works
+  ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Knife', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
+  ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
+  ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['Q']],
+  ['vFront', 'View', 'Front view', ['1']], ['vSide', 'View', 'Side view', ['3']], ['vTop', 'View', 'Top view', ['7']],
+  ['vBack', 'View', 'Back view', ['Ctrl+1']], ['vSide2', 'View', 'Other side view', ['Ctrl+3']], ['vBottom', 'View', 'Bottom view', ['Ctrl+7']],
+  ['turnL', 'View', 'Turn the view left by 45°', ['4']], ['turnR', 'View', 'Turn the view right by 45°', ['6']], ['tiltU', 'View', 'Tilt the view up by 45°', ['8']], ['tiltD', 'View', 'Tilt the view down by 45°', ['2']],
+  ['ortho', 'View', 'Perspective or flat (orthographic)', ['5']], ['fit', 'View', 'Show everything', ['0', 'Home']], ['zoomSel', 'View', 'Zoom to the selection', ['F', '.']],
+  ['gizmo', 'View', 'Gizmo on or off', ['Ctrl+`']], ['grid', 'View', 'Grid on or off', ['G']], ['xray', 'View', 'See through the model (X-ray)', ['Alt+Z']],
+  ['dup', 'Decals and points', 'Duplicate the decal', ['Ctrl+D']], ['selAll', 'Decals and points', 'Select all its points', ['Ctrl+A']], ['merge', 'Decals and points', 'Merge the selected points', ['M']],
+  ['snapDec', 'Decals and points', 'Snap to decals on or off (points and decals snap to other decals)', ['N']],
+  ['pTurn', 'Placing artwork', 'Turn it (Shift: back)', ['R'], 'place'], ['pSmall', 'Placing artwork', 'Smaller', ['['], 'place'], ['pBig', 'Placing artwork', 'Bigger', [']'], 'place'],
+  ['kThrough', 'Knife', 'Cut through every surface', ['T'], 'knife'],
+  ['nAdd', 'Sheet and notches', 'Add notch or Select', ['A'], 'notch'], ['nHelp', 'Sheet and notches', 'Suggested spots on or off', ['H'], 'notch'],
+  ['nTurnL', 'Sheet and notches', 'Turn the selected notch counter-clockwise (Shift: 5°)', ['['], 'notch'], ['nTurnR', 'Sheet and notches', 'Turn the selected notch clockwise (Shift: 5°)', [']'], 'notch'],
+].map(([id, grp, label, def, ctx]) => ({ id, grp, label, def, ctx: ctx || '' }));
+const KEY_STORE = 'fitflat-keys';
+let USER_KEYS = {}; try { const o = JSON.parse(localStorage.getItem(KEY_STORE) || '{}'); if (o && typeof o === 'object') USER_KEYS = o; } catch (e) {}
+const keysOf = a => USER_KEYS[a.id] ? [USER_KEYS[a.id]] : a.def; // the keys an action answers to now
+// where a context applies right now (filled in once the app state exists)
+const KEY_CTX = { '': () => true, place: () => false, knife: () => false, notch: () => false };
+const ctxOverlap = (a, b) => !a || !b || a === b; // the plain keys work everywhere, so they clash with every context
+// a key press as text: modifiers (Ctrl stands for ⌘ on a Mac) then the key, e.g. Ctrl+Shift+Z, Alt+Z, [, Space, Numpad1
+const PUNCT = { Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`', Minus: '-', Equal: '=', Backslash: '\\' };
+function comboOf(e) {
+  let k = e.key; if (!k || ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'Unidentified'].includes(k)) return null;
+  if (e.code === 'Space') k = 'Space';
+  else if (/^Digit\d$/.test(e.code)) k = e.code.slice(5);
+  else if (/^Numpad/.test(e.code) && e.code !== 'NumpadEnter') k = e.code === 'NumpadDecimal' ? '.' : e.code;
+  else if (/^Key[A-Z]$/.test(e.code) && (e.altKey || !/^[a-z]$/i.test(k))) k = e.code.slice(3); // Alt (on a Mac) or a non-Latin layout changes the letter
+  else if (e.shiftKey && PUNCT[e.code]) k = PUNCT[e.code]; // Shift changes , into < and so on: the key itself counts
+  else if (k.length === 1) { k = { '{': '[', '}': ']', '~': '`' }[k] || k; k = k.toUpperCase(); }
+  return ((e.ctrlKey || e.metaKey) ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+}
+const comboText = c => c.split('+').map(p => p === 'Ctrl' ? (IS_MAC ? '⌘' : 'Ctrl') : p === 'Alt' ? (IS_MAC ? '⌥' : 'Alt') : p === 'Shift' ? (IS_MAC ? '⇧' : 'Shift') : p.replace(/^Numpad/, 'Num ')).join(IS_MAC ? '' : ' ');
+const SYN_KEYS = new WeakSet();
+// press the built-in key of an action, as if typed (Shift added when the key you set was pressed with Shift)
+function fireCombo(target, combo, addShift) {
+  const parts = combo.split('+'), k = parts.pop(), m = new Set(parts); if (addShift) m.add('Shift');
+  const sh = m.has('Shift'), SYM = { '[': ['BracketLeft', '{'], ']': ['BracketRight', '}'], '`': ['Backquote', '~'], '.': ['Period', '>'] };
+  let key = k, code = k;
+  if (/^[A-Z]$/.test(k)) { key = sh ? k : k.toLowerCase(); code = 'Key' + k; }
+  else if (/^\d$/.test(k)) code = 'Digit' + k;
+  else if (k === 'Space') { key = ' '; code = 'Space'; }
+  else if (SYM[k]) { code = SYM[k][0]; key = sh ? SYM[k][1] : k; }
+  else if (/^Numpad\d$/.test(k)) key = k.slice(6);
+  const o = { key, code, bubbles: true, cancelable: true, ctrlKey: m.has('Ctrl') && !IS_MAC, metaKey: m.has('Ctrl') && IS_MAC, altKey: m.has('Alt'), shiftKey: sh };
+  for (const type of ['keydown', 'keyup']) { const ev = new KeyboardEvent(type, o); SYN_KEYS.add(ev); (target || document.body).dispatchEvent(ev); }
+}
+let KEY_REC = null; // set while the shortcut editor waits for a key
+addEventListener('keydown', e => {
+  if (SYN_KEYS.has(e)) return;
+  if (KEY_REC) { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape') KEY_REC(null); else { const c = comboOf(e); if (c) KEY_REC(c); } return; }
+  if (!Object.keys(USER_KEYS).length || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  const c = comboOf(e); if (!c) return;
+  const live = a => KEY_CTX[a.ctx] ? KEY_CTX[a.ctx]() : true, noShift = c.replace('Shift+', '');
+  // a key you set: becomes the action's built-in key (with Shift kept for actions that use it, like R / Shift R)
+  let hit = KEYMAP.find(a => USER_KEYS[a.id] === c && live(a)), add = false;
+  if (!hit && noShift !== c) { hit = KEYMAP.find(a => USER_KEYS[a.id] === noShift && !a.def[0].includes('Shift+') && live(a)); add = !!hit; }
+  if (hit) { e.preventDefault(); e.stopImmediatePropagation(); fireCombo(e.target, hit.def[0], add); return; }
+  // the built-in key of an action you moved: does nothing now (unless another action took it over, handled above)
+  const old = KEYMAP.find(a => USER_KEYS[a.id] && live(a) && (a.def.includes(c) || (noShift !== c && a.def.includes(noShift) && !a.def[0].includes('Shift+'))));
+  if (old) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 const PALETTE = ['#E5007E','#1F8A70','#2F6FDE','#E07A00','#7A4FD0','#0097A7','#B5452B','#5B7F12'];
 const SWATCHES = [...PALETTE, '#D2413A', '#F2B705', '#00B37E', '#FF6FB5', '#5AC8FA', '#8E8E93', '#1C1C1E', '#F5F5F7'];
 // new decals take the chosen colour, or the next one of the palette
@@ -3839,23 +3997,51 @@ de: [
 ['9. Weiteres', `<p>Die Angabe deiner Daten ist freiwillig. Ohne die für eine Lizenz nötigen Angaben können wir keine ausstellen, und ohne E-Mail-Adresse können wir auf eine Anfrage nicht antworten. Wir treffen keine automatisierten Entscheidungen und betreiben kein Profiling; ein KI-Entwurf ist nur ein Vorschlag, den wir prüfen. Verbindungen zu fitflat.app, GitHub und dem Anfrage-Relais sind verschlüsselt (TLS); Lizenzen sind signiert, damit sie nicht gefälscht werden können.</p><p>Wir passen diese Erklärung an, wenn sich FitFlat oder das Recht ändert. Stand: {D}.</p>`],
 ],
 };
-// Help > Keyboard shortcuts: the same keys the app listens for
+$('#keysSet').addEventListener('click', () => openKeys());
+// Settings › After a boolean: the choice "Don't ask again" stored, and the way back to being asked
+try { $('#boolPref').value = localStorage.getItem('decal-studio-boolkeep') || ''; } catch (e) {}
+$('#boolPref').addEventListener('change', e => { try { if (e.target.value) localStorage.setItem('decal-studio-boolkeep', e.target.value); else localStorage.removeItem('decal-studio-boolkeep'); } catch (er) {} });
+if (Object.keys(USER_KEYS).length) setTimeout(applyKeyLabels, 0);
+KEY_CTX.place = () => !!S.placing; KEY_CTX.knife = () => S.mode === 'knife'; KEY_CTX.notch = () => !!S.notch?.on;
+// the keys shown in menus and on buttons follow your own shortcuts
+function applyKeyLabels() {
+  const t = id => comboText(keysOf(KEYMAP.find(a => a.id === id))[0]);
+  document.querySelectorAll('[data-m="save"] kbd').forEach(k => k.textContent = t('save')); document.querySelectorAll('[data-m="lib"] kbd').forEach(k => k.textContent = t('open'));
+  const tip = (sel, id, base) => { const el = $(sel); if (el) el.title = tr(base) + ' (' + t(id) + ')'; };
+  tip('#modeEdit', 'edit', 'Move, add and delete points'); tip('#modeDraw', 'draw', 'Draw new outlines'); tip('#modeKnife', 'knife', 'Draw a cut line across decals, then apply it'); tip('#undo', 'undo', 'Undo'); tip('#redo', 'redo', 'Redo');
+}
+// Help > Keyboard shortcuts: the same keys the app listens for. Click a key to set your own (Settings > Keyboard shortcuts opens the same page)
 function openKeys() {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform), C = mac ? '⌘' : 'Ctrl', A = mac ? '⌥' : 'Alt';
+  const mac = IS_MAC, C = mac ? '⌘' : 'Ctrl', A = mac ? '⌥' : 'Alt';
   const K = s => s.split(' / ').map(x => `<kbd>${x.replace(/Ctrl/g, C).replace(/Alt/g, A)}</kbd>`).join(' ');
-  const G = [
-    ['Tools', [['Draw', 'D'], ['Edit (select and move)', 'V'], ['Knife', 'K'], ['Sheet edit: the cut sheet over the whole window', 'E']]],
-    ['Project', [['Save', 'Ctrl S'], ['Open a saved project', 'Ctrl O'], ['Undo', 'Ctrl Z'], ['Redo', 'Ctrl Shift Z / Ctrl Y']]],
-    ['Unwrap', [['Unwrap what changed', 'U'], ['Unwrap now', 'Shift Space'], ['Live unwrap on or off', 'L'], ['Seam snap on or off', 'Q']]],
-    ['View', [['Front, side, top', '1 / 3 / 7'], ['The opposite side', 'Ctrl 1 / Ctrl 3 / Ctrl 7'], ['Turn the view by 45°', '4 / 6 / 8 / 2'], ['Perspective or flat (orthographic)', '5'], ['Show everything', '0 / Home'], ['Zoom to the selection', 'F / Numpad .'], ['Gizmo on or off', 'Ctrl `'], ['Grid on or off', 'G'], ['See through the model (X-ray)', 'Alt Z'], ['Turn the view (hold Space to turn it over a decal)', 'drag / Space drag'], ['Slide the view', 'right-drag'], ['Zoom (Alt: finer)', 'scroll']]],
-    ['Blender navigation (Settings)', [['Turn the view', 'middle drag / Alt drag'], ['Slide the view', 'Shift middle drag'], ['Zoom', 'Ctrl middle drag / scroll'], ['Trackpad: turn, slide, zoom', 'two fingers / Shift two fingers / pinch']]],
-    ['Decals and points', [['Duplicate the decal', 'Ctrl D'], ['Select all its points', 'Ctrl A'], ['Select several points', 'Shift drag'], ['Add a point', 'Ctrl click'], ['Delete a point', 'Alt click'], ['Delete the selected points', 'Delete'], ['Merge the selected points', 'M'], ['Nudge the selection (Shift: 10×)', '← → ↑ ↓'], ['Turn the decal (Shift: bigger steps)', 'Ctrl scroll'], ['Size the decal (Shift: bigger steps)', 'Alt scroll'], ['Close a drawn outline / apply the knife', 'Enter'], ['Stop, cancel, let go', 'Esc']]],
-    ['Placing artwork', [['Turn it (Shift: back)', 'R'], ['Smaller, bigger', '[ / ]'], ['Place it', 'Enter']]],
-    ['Knife', [['Cut through every surface', 'T'], ['Take back the last point', 'Delete']]],
-    ['Sheet and notches', [['Add notch or Select', 'A'], ['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Turn the selected notch (Shift: 5°)', '[ ]'], ['Snap to decals on or off (points and decals snap to other decals)', 'N'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']]],
-  ];
-  $('#keysTitle').textContent = tr('Keyboard shortcuts');
-  $('#keysBody').innerHTML = G.map(([h, rows]) => `<section><h3>${tr(h)}</h3>${rows.map(([t, k]) => `<div class="kr"><span>${tr(t)}</span><span>${K(tr(k))}</span></div>`).join('')}</section>`).join('');
+  // the keys you can change come from KEYMAP; mouse gestures, arrows, Enter, Esc and Delete stay as they are
+  const fixed = {
+    'View': [['Turn the view (hold Space to turn it over a decal)', 'drag / Space drag'], ['Slide the view', 'right-drag'], ['Zoom (Alt: finer)', 'scroll']],
+    'Blender navigation (Settings)': [['Turn the view', 'middle drag / Alt drag'], ['Slide the view', 'Shift middle drag'], ['Zoom', 'Ctrl middle drag / scroll'], ['Trackpad: turn, slide, zoom', 'two fingers / Shift two fingers / pinch']],
+    'Decals and points': [['Select several points', 'Shift drag'], ['Add a point', 'Ctrl click'], ['Delete a point', 'Alt click'], ['Delete the selected points', 'Delete'], ['Nudge the selection (Shift: 10×)', '← → ↑ ↓'], ['Turn the decal (Shift: bigger steps)', 'Ctrl scroll'], ['Size the decal (Shift: bigger steps)', 'Alt scroll'], ['Close a drawn outline / apply the knife', 'Enter'], ['Stop, cancel, let go', 'Esc']],
+    'Placing artwork': [['Place it', 'Enter']], 'Knife': [['Take back the last point', 'Delete']],
+    'Sheet and notches': [['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']],
+  };
+  const groups = ['Tools', 'Project', 'Unwrap', 'View', 'Blender navigation (Settings)', 'Decals and points', 'Placing artwork', 'Knife', 'Sheet and notches'];
+  const row = a => { const own = !!USER_KEYS[a.id];
+    return `<div class="kr${own ? ' own' : ''}"><span>${tr(a.label)}</span><span class="kk"><button type="button" class="kedit" data-id="${a.id}" title="${esc(tr('Click, then press the key you want'))}">${keysOf(a).map(c => `<kbd>${esc(comboText(c))}</kbd>`).join(' ')}</button>${own ? `<button type="button" class="kreset" data-id="${a.id}" title="${esc(tr('Back to the built-in key'))}" aria-label="${esc(tr('Back to the built-in key'))}">↺</button>` : ''}</span></div>`; };
+  const draw = (msg) => {
+    $('#keysBody').innerHTML = `<p class="note kintro">${tr('Click a key to set your own: press the new key, or Esc to keep the old one. Your keys are kept in this browser.')}${Object.keys(USER_KEYS).length ? ` <button type="button" class="btn" id="keysResetAll">${tr('Reset all')}</button>` : ''}</p>` + (msg ? `<p class="note warn kmsg">${msg}</p>` : '')
+      + '<div class="kcols">' + groups.map(h => `<section><h3>${tr(h)}</h3>${KEYMAP.filter(a => a.grp === h).map(row).join('')}${(fixed[h] || []).map(([t, k]) => `<div class="kr"><span>${tr(t)}</span><span>${K(tr(k))}</span></div>`).join('')}</section>`).join('') + '</div>';
+    $('#keysBody').querySelectorAll('.kedit').forEach(b => b.addEventListener('click', () => {
+      const a = KEYMAP.find(x => x.id === b.dataset.id); b.innerHTML = `<kbd class="rec">${tr('Press a key…')}</kbd>`; b.classList.add('rec');
+      KEY_REC = c => { KEY_REC = null; if (!c) { draw(); return; }
+        if (['Enter', 'Escape', 'Tab', 'Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(c.replace(/^(Ctrl\+|Alt\+|Shift\+)+/, ''))) { draw(tr('{0} can\'t be used: it keeps its own job everywhere.').replace('{0}', comboText(c))); return; }
+        const clash = KEYMAP.find(x => x !== a && ctxOverlap(x.ctx, a.ctx) && keysOf(x).includes(c));
+        if (clash) { draw(tr('{0} is already used for “{1}”. Give that one another key first, or pick a different key.').replace('{0}', comboText(c)).replace('{1}', tr(clash.label))); return; }
+        if (a.def.includes(c)) delete USER_KEYS[a.id]; else USER_KEYS[a.id] = c;
+        try { localStorage.setItem(KEY_STORE, JSON.stringify(USER_KEYS)); } catch (e) {} applyKeyLabels(); draw(); };
+    }));
+    $('#keysBody').querySelectorAll('.kreset').forEach(b => b.addEventListener('click', () => { delete USER_KEYS[b.dataset.id]; try { localStorage.setItem(KEY_STORE, JSON.stringify(USER_KEYS)); } catch (e) {} applyKeyLabels(); draw(); }));
+    $('#keysResetAll')?.addEventListener('click', () => { USER_KEYS = {}; try { localStorage.removeItem(KEY_STORE); } catch (e) {} applyKeyLabels(); draw(); });
+  };
+  $('#keysTitle').textContent = tr('Keyboard shortcuts'); draw();
+  if (!$('#keysDlg').__ffk) { $('#keysDlg').__ffk = 1; $('#keysDlg').addEventListener('close', () => { KEY_REC = null; }); }
   $('#keysDlg').showModal();
 }
 // Help > Send a request: sent through FitFlat's relay (its address is in fitflat.app/support.json) into a private ticket list;
@@ -6159,7 +6345,7 @@ function walkOn(C, face, v, ok, step) {
 }
 function reliefSuggest(d) {
   const r = d.res; if (!r || r.error || !r.faceStretch || !(r.stretchMax >= reliefAt()) || !r.samples?.length) return [];
-  const ck = d.id + ':' + (r._v || 0) + ':' + S.film.max; if (reliefCache.map.has(ck)) return reliefCache.map.get(ck);
+  const ck = d.id + ':' + (r._v || 0) + ':' + S.film.max + ':' + (d.notches || []).map(n => n.m.join(',') + '/' + n.w + '/' + n.L).join('|'); if (reliefCache.map.has(ck)) return reliefCache.map.get(ck);
   const { mesh, topo } = S.model, T = mesh.tri, P = mesh.pos, cen = f => [0, 1, 2].map(k => (P[T[3*f]*3+k] + P[T[3*f+1]*3+k] + P[T[3*f+2]*3+k]) / 3);
   const inside = r.insideFaces.map(cen), mid = [0, 1, 2].map(k => inside.reduce((a, c) => a + c[k], 0) / inside.length);
   // a joined mirrored decal: plan on the drawn half only; every cut gets its mirror image
@@ -6204,6 +6390,7 @@ function reliefSuggest(d) {
   for (const c of out) { // strongest spot first
     if (keep.some(k => h2(k.uv[0], c.uv[0]) < Math.max(4, Math.min(k.len, c.len) * 0.35) || crosses(k.uv[0], k.uv[1], c.uv[0], c.uv[1]))) continue;
     if (cutPts.length && c.pts.some(h => cutPts.some(q => dist3(h.point, q) < Math.max(4, sep * 0.25)))) continue;
+    if ((d.notches || []).some(nt => dist3(nt.m, c.E) < Math.max(6, nt.w, c.len * 0.4) || (nt.relief && !nt.hole && (notchSlit(nt) || []).some(q => c.pts.some(h => dist3(h.point, q) < Math.max(4, sep * 0.25)))))) continue; // a notch is there already
     keep.push(c); }
   if (reliefCache.map.size > 40) reliefCache.map.clear(); reliefCache.map.set(ck, keep); return keep;
 }
@@ -6642,6 +6829,11 @@ function sheetVB() {
   // the V handles keep their size on screen
   svg.querySelectorAll('.vh circle').forEach(c => c.setAttribute('r', (mmPx * 8).toFixed(3))); svg.querySelectorAll('.vh text').forEach(t => t.setAttribute('font-size', (mmPx * 12).toFixed(3)));
 }
+// suggestions sit close together and their click strips overlap: the dashed line nearest to the pointer is the one meant
+function ssugAt(e) { const svg = $('#sheet'), q = sheetPt(e.clientX, e.clientY); if (!q) return null; let best = null, bd = 6;
+  svg.querySelectorAll('.ssug').forEach(g => { const l = g.querySelector('line'), [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a)), dx = x2 - x1, dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((q.x - x1) * dx + (q.y - y1) * dy) / (dx * dx + dy * dy || 1))), dd = Math.hypot(q.x - x1 - dx * t, q.y - y1 - dy * t); if (dd < bd) { bd = dd; best = g; } });
+  return best; }
 function sheetPt(cx, cy) { const svg = $('#sheet'), m = svg.getScreenCTM(); if (!m) return null; const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m.inverse()); }
 function sheetZoom(k, cx, cy) {
   const F = S.sheetFull; if (!F) return; const v = S.sheetView || { ...F }, r = $('#sheet').getBoundingClientRect();
@@ -6657,11 +6849,11 @@ function sheetZoom(k, cx, cy) {
     S.notch.ate = false; if (S.notch.on && notchDown(e)) { S.notch.ate = true; return; } // the click that follows must not select the piece under it
     if (S.sheetCut) { sheetCutStart(e); return; }
     pan = { x: e.clientX, y: e.clientY, v: { ...(S.sheetView || S.sheetFull) } }; moved = false; });
-  window.addEventListener('pointermove', e => { if (S.notch.turn) { notchTurnMove(e); return; } if (S.notch.on && S.notch.add && e.target.closest?.('#sheet') || S.notch.drag) { notchGhost(sheetPt(e.clientX, e.clientY)); if (S.notch.drag) return; } else if (S.notch.on) notchGhost(null);
+  window.addEventListener('pointermove', e => { if (S.notch.size) { notchSizeMove(e); return; } if (S.notch.turn) { notchTurnMove(e); return; } if (S.notch.on && S.notch.add && e.target.closest?.('#sheet') || S.notch.drag) { notchGhost(sheetPt(e.clientX, e.clientY)); if (S.notch.drag) return; } else if (S.notch.on) notchGhost(null);
     if (S.sheetCutDrag) { sheetCutMove(e); return; } if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!moved && Math.hypot(dx, dy) < 4) return;
     if (!moved) { moved = true; svg.classList.add('panning'); try { svg.setPointerCapture(e.pointerId); } catch (er) {} }
     const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pan.v.w, r.height / pan.v.h) || 1; S.sheetView = { ...pan.v, x: pan.v.x - dx / sc, y: pan.v.y - dy / sc }; sheetVB(); });
-  window.addEventListener('pointerup', e => { if (S.notch.turn) { notchTurnEnd(); return; } if (S.notch.drag) { notchUp(e); return; } if (S.sheetCutDrag) { sheetCutEnd(e); return; } if (pan) { pan = null; svg.classList.remove('panning'); } });
+  window.addEventListener('pointerup', e => { if (S.notch.size) { notchSizeEnd(); return; } if (S.notch.turn) { notchTurnEnd(); return; } if (S.notch.drag) { notchUp(e); return; } if (S.sheetCutDrag) { sheetCutEnd(e); return; } if (pan) { pan = null; svg.classList.remove('panning'); } });
   $('#shCut').addEventListener('click', () => { S.sheetCut = !S.sheetCut; $('#shCut').setAttribute('aria-pressed', String(S.sheetCut)); svg.classList.toggle('cutting', S.sheetCut);
     renderSheet(); if (S.sheetCut) flash(tr('Cut on the sheet: drag from the edge of a piece into it, or click a dashed suggestion. FitFlat cuts it on the frame and unwraps again.')); });
   svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
@@ -6719,6 +6911,13 @@ function sheetToPiece(sx, sy) {
 }
 function notchDown(e) {
   const q = sheetPt(e.clientX, e.clientY); if (!q) return false;
+  const sg = S.notch.help && !e.target.closest?.('.nth, .ntturn, .nt') && e.target.closest?.('.ssug');
+  if (sg) { e.preventDefault(); return placeHelperNotch(ssugAt(e) || sg); }
+  const hk = e.target.closest?.('.nth');
+  if (hk && selNotch()) { e.preventDefault(); const sel = selNotch(), g = $('#ntTurnG'), pt = k => g.dataset[k].split(',').map(Number), M = pt('m'), Tp = pt('tip'), A1 = pt('a1'); // resize the selected notch
+    const l = Math.hypot(Tp[0] - M[0], Tp[1] - M[1]) || 1, U = [(Tp[0] - M[0]) / l, (Tp[1] - M[1]) / l], sd = Math.sign((A1[0] - M[0]) * -U[1] + (A1[1] - M[1]) * U[0]) || 1;
+    const pc = (S.packing?.placed || []).find(x => x.id === g.dataset.p), qd = pc && notchUV(sel.d, sel.n, false, false);
+    S.notch.size = { k: hk.dataset.k, el: hk, U, N: [-U[1] * sd, U[0] * sd], q0: [q.x, q.y], v0: { w: sel.n.w, L: sel.n.L, x: sel.n.x || 0 }, v: null, pc, qd }; return true; }
   const th = e.target.closest?.('.ntturn');
   if (th && selNotch()) { e.preventDefault(); const sel = selNotch(), M = th.dataset.m.split(',').map(Number); // turn the selected notch about its mouth
     S.notch.turn = { M, a0: Math.atan2(q.y - M[1], q.x - M[0]), base: sel.n.a || 0, p: th.dataset.p, da: 0 }; return true; }
@@ -6746,7 +6945,16 @@ function placeTurnKnob() {
   const g = $('#ntTurnG'), svg = $('#sheet'); if (!g || !svg) return; const v = S.sheetView || S.sheetFull; if (!v) return;
   const r = svg.getBoundingClientRect(), sc = Math.min(r.width / v.w, r.height / v.h) || 1, u = 1 / sc;
   const M = g.dataset.m.split(',').map(Number), T = g.dataset.tip.split(',').map(Number), dx = T[0] - M[0], dy = T[1] - M[1], l = Math.hypot(dx, dy) || 1;
-  const K = [T[0] + dx / l * 14 * u, T[1] + dy / l * 14 * u], R = Math.hypot(K[0] - M[0], K[1] - M[1]), kn = g.querySelector('.ntturn'), ln = g.querySelector('.ntline');
+  // the size handles: length (square) where the V ends, tail (diamond) at the very tip — without a tail it waits just past the tip —
+  // width (round) at one corner of the mouth; the turn knob sits beyond them all
+  const ux = dx / l, uy = dy / l, X0 = !(+g.dataset.x > 0), Lp = g.dataset.lp.split(',').map(Number), A1 = g.dataset.a1.split(',').map(Number);
+  const Xh = X0 ? [T[0] + ux * 13 * u, T[1] + uy * 13 * u] : T, kOff = X0 ? 28 : 15;
+  const hL = g.querySelector('.nth[data-k="L"]'), hX = g.querySelector('.nth[data-k="x"]'), hW = g.querySelector('.nth[data-k="w"]'), xl = g.querySelector('.ntxline');
+  if (hL) { const r2 = 4.5 * u, c = X0 ? T : Lp; hL.setAttribute('x', c[0] - r2); hL.setAttribute('y', c[1] - r2); hL.setAttribute('width', 2 * r2); hL.setAttribute('height', 2 * r2); }
+  if (hX) { const r2 = 6 * u; hX.setAttribute('d', `M${Xh[0] + ux * r2} ${Xh[1] + uy * r2}L${Xh[0] - uy * r2} ${Xh[1] + ux * r2}L${Xh[0] - ux * r2} ${Xh[1] - uy * r2}L${Xh[0] + uy * r2} ${Xh[1] - ux * r2}Z`); }
+  if (xl) { xl.setAttribute('x1', T[0]); xl.setAttribute('y1', T[1]); xl.setAttribute('x2', Xh[0]); xl.setAttribute('y2', Xh[1]); }
+  if (hW) { hW.setAttribute('cx', A1[0]); hW.setAttribute('cy', A1[1]); hW.setAttribute('r', 4.5 * u); }
+  const K = [T[0] + ux * kOff * u, T[1] + uy * kOff * u], R = Math.hypot(K[0] - M[0], K[1] - M[1]), kn = g.querySelector('.ntturn'), ln = g.querySelector('.ntline');
   kn.setAttribute('cx', K[0]); kn.setAttribute('cy', K[1]); kn.setAttribute('r', 7 * u);
   ln.setAttribute('x1', M[0]); ln.setAttribute('y1', M[1]); ln.setAttribute('x2', K[0]); ln.setAttribute('y2', K[1]);
   const dial = $('#ntDial'); if (dial) { dial.setAttribute('cx', M[0]); dial.setAttribute('cy', M[1]); dial.setAttribute('r', R); }
@@ -6760,6 +6968,21 @@ function notchTurnMove(e) {
   T.da = a - T.base; const g = $('#ntTurnG'); if (g) g.setAttribute('transform', `rotate(${(-T.da).toFixed(2)} ${T.M[0]} ${T.M[1]})`);
   if (lb0) { lb0.textContent = `${a > 0 ? '+' : ''}${a}°`; const kn = $('#ntTurnG .ntturn'), ang = -T.da * Math.PI / 180, c = Math.cos(ang), sn = Math.sin(ang); // the label follows the knob
     if (kn) { const x = +kn.getAttribute('cx') - T.M[0], y = +kn.getAttribute('cy') - T.M[1], u = +kn.getAttribute('r') / 7; lb0.setAttribute('x', T.M[0] + x * c - y * sn + 11 * u); lb0.setAttribute('y', T.M[1] + x * sn + y * c + 4 * u); } }
+}
+// dragging a size handle: the V changes live on the sheet; the frame and the unwrap follow on release
+function notchSizeMove(e) {
+  const Z = S.notch.size, q = sheetPt(e.clientX, e.clientY), sel = selNotch(); if (!q || !sel) return;
+  const dx = q.x - Z.q0[0], dy = q.y - Z.q0[1], a = dx * Z.U[0] + dy * Z.U[1], b = dx * Z.N[0] + dy * Z.N[1], st = e.shiftKey ? 1 : 0.5, rd = v => Math.round(v / st) * st, v = { ...Z.v0 };
+  if (Z.k === 'L') v.L = Math.max(1, Math.min(150, rd(Z.v0.L + a))); else if (Z.k === 'x') v.x = Math.max(0, Math.min(100, rd(Z.v0.x + a))); else v.w = Math.max(0.5, Math.min(80, rd(Z.v0.w + 2 * b)));
+  Z.v = v; const mv = Z.k === 'w' ? [(v.w - Z.v0.w) / 2 * Z.N[0], (v.w - Z.v0.w) / 2 * Z.N[1]] : [((Z.k === 'L' ? v.L - Z.v0.L : v.x - Z.v0.x)) * Z.U[0], ((Z.k === 'L' ? v.L - Z.v0.L : v.x - Z.v0.x)) * Z.U[1]];
+  Z.el.setAttribute('transform', `translate(${mv[0].toFixed(3)} ${mv[1].toFixed(3)})`);
+  if (Z.qd && Z.pc) { const nd = { ...sel.n, ...v, L: (Z.qd.L || Z.v0.L) + (v.L - Z.v0.L) }, el = $('#ntTurnG path.nt'); if (el) el.setAttribute('d', notchSheetPath(Z.pc, notchRing(Z.qd.M, Z.qd.T, nd))); }
+  const lb = $('#ntTurnLbl'); if (lb) lb.textContent = Z.k === 'L' ? tr('Length') + ' ' + v.L + ' mm' : Z.k === 'x' ? tr('Tail') + ' ' + v.x + ' mm' : tr('Width') + ' ' + v.w + ' mm';
+}
+function notchSizeEnd() {
+  const Z = S.notch.size; S.notch.size = null; const v = Z.v; if (!v || !selNotch()) { renderSheet(); return; }
+  const o = {}; for (const k of ['w', 'L', 'x']) if (v[k] !== Z.v0[k]) o[k] = v[k]; if (!Object.keys(o).length) { renderSheet(); return; }
+  setNotchVals(o);
 }
 function notchTurnEnd() {
   const T = S.notch.turn; S.notch.turn = null; const sel = selNotch(); if (!sel || !T.da) { renderSheet(); return; }
@@ -6787,7 +7010,7 @@ function sheetCutEnd(e) {
 // ---------- notches: V cut-outs with a rounded tip, placed on the flat pieces; anchored on the frame so they survive a new unwrap ----------
 const NOTCH_BUILTIN = [{ name: 'Small V', w: 6, L: 12, r: 1 }, { name: 'Medium V', w: 10, L: 20, r: 1.5 }, { name: 'Long V', w: 8, L: 30, r: 1 }, { name: 'Wide V', w: 16, L: 20, r: 2 }, { name: 'Slit', w: 1.5, L: 20, r: 0.75 }];
 const NOTCH_KEY = 'fitflat-notch-templates';
-S.notch = { on: false, add: false, w: 10, L: 20, r: 1.5, x: 0, a: 0, relief: true, sel: null, drag: null, turn: null };
+S.notch = { on: false, add: false, w: 10, L: 20, r: 1.5, x: 0, a: 0, relief: true, sel: null, drag: null, turn: null, size: null, help: (() => { try { return localStorage.getItem('fitflat-notch-help') !== '0'; } catch (e) { return true; } })() };
 // turning a notch: its direction on the frame turns about the surface normal at its mouth. dUser in degrees, counter-clockwise
 // as seen on the sheet; the sign follows how the flat piece lies on the sheet (mirrored or not) and on the frame
 function notchSheetSign() { return S.sheet.mirror ? 1 : -1; } // flat (u, v) is drawn as (u, -v): mirrored once, twice with the sheet mirrored
@@ -6972,7 +7195,7 @@ $('#pcAng').addEventListener('change', e => { const v = parseFloat(e.target.valu
 $('#pcAng').addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); const v = (parseFloat(e.target.value) || 0) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 15 : 1); e.target.value = v; setPieceRot(v); });
 function setNotchMode(on) {
   S.notch.on = on; if (!on) { S.notch.sel = null; S.notch.drag = null; } setNotchAdd(on && !S.decals.some(d => d.notches?.length)); // nothing to select yet: start by adding
-  $('#shNotch').setAttribute('aria-pressed', String(on)); $('#sheet').classList.toggle('notching', on); $('#notchBar').hidden = !on; renderPieceBar();
+  $('#shNotch').setAttribute('aria-pressed', String(on)); $('#sheet').classList.toggle('notching', on); $('#sheet').classList.toggle('nhelp', !!S.notch.help); $('#notchHelp').setAttribute('aria-pressed', String(!!S.notch.help)); $('#notchBar').hidden = !on; renderPieceBar();
   if (on) { S.sheetCut = false; $('#shCut').setAttribute('aria-pressed', 'false'); $('#sheet').classList.remove('cutting'); renderNotchBar(); flash(S.notch.add ? 'Notch tool: click a piece\'s edge on the sheet to cut a V-notch there.' : 'Notch tool: click a notch to select it, or press Add notch.'); }
   renderSheet();
 }
@@ -6987,6 +7210,19 @@ function setNotchAdd(on) {
   $('#sheet').classList.toggle('adding', on && S.notch.on); if (!on) notchGhost(null); renderPieceBar();
 }
 $('#ntSelM').addEventListener('click', () => setNotchAdd(false));
+// the suggested spots, as helpers for placing notches: on or off (remembered)
+function setNotchHelp(on) { S.notch.help = !!on; try { localStorage.setItem('fitflat-notch-help', on ? '1' : '0'); } catch (e) {}
+  $('#notchHelp').setAttribute('aria-pressed', String(!!on)); $('#sheet').classList.toggle('nhelp', !!on); renderSheet(); }
+$('#notchHelp').addEventListener('click', () => setNotchHelp(!S.notch.help));
+// a click on a suggested spot with the notch tool: a notch along that line, as long as the line, as wide as the V it needs
+function placeHelperNotch(g) {
+  const d = S.decals.find(x => x.id === +g.dataset.d), c = d && reliefSuggest(d)[+g.dataset.i]; if (!c?.uv) return false;
+  const at = notchAtUV(d, false, c.uv[0]); if (!at) { flash(tr('No room for a notch there.')); return true; }
+  pushHistory('Added notch'); const half = v => Math.round(v * 2) / 2;
+  const nn = { m: at.m, t: at.t, w: Math.max(3, Math.min(40, half(c.mouth || 0))), L: Math.max(4, Math.min(150, half(c.len))), r: S.notch.r, ...(S.notch.x > 0 ? { x: S.notch.x } : {}), ...(at.hole ? { hole: true } : S.notch.relief ? { relief: true } : {}) };
+  (d.notches ||= []).push(nn); if (S.notch.add) setNotchAdd(false); S.notch.sel = { d: d.id, i: d.notches.length - 1 };
+  if (nn.relief) notchResolve(d, d.res?.stretchMax || 0); else { renderSheet(); renderNotchBar(); } notchSplitWarn(d); return true;
+}
 $('#ntAddM').addEventListener('click', () => setNotchAdd(true));
 function selNotch() { const s2 = S.notch.sel; if (!s2) return null; const d = S.decals.find(x => x.id === s2.d); const n = d?.notches?.[s2.i]; return n ? { d, n } : null; }
 function renderNotchBar() {
@@ -7031,6 +7267,7 @@ function nudgeSelNotch(step) {
 }
 addEventListener('keydown', e => { if (!S.notch.on || e.target.closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'a' || e.key === 'A') { setNotchAdd(!S.notch.add); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.key === 'h' || e.key === 'H') { setNotchHelp(!S.notch.help); e.preventDefault(); e.stopPropagation(); return; }
   if (!S.notch.sel) return;
   const tk = { '[': 1, ']': -1, '{': 1, '}': -1 }[e.key]; if (tk) { turnSelNotch(tk * (e.shiftKey ? 5 : 1)); e.preventDefault(); e.stopPropagation(); return; } // [ ]: turn 1° (Shift: 5°)
   const k = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!k) return;
@@ -7099,9 +7336,10 @@ function renderSheet() {
     const res = p.id[0] === 'm' ? d.twin?.res : d.res;
     const pImg = S.showStretch ? heatImage(res, p, mf, oy, 3, 1.2e6) : null;
     // suggested relief cuts, on the flat piece: click one to make it
-    if (p.id[0] === 'd' && p.tf && reliefTargets().includes(d) || (S.sheetCut && p.id[0] === 'd' && p.tf && d.closed && !d.holeOf && !d.stale)) {
+    const nHelp = S.notch.on && S.notch.help; // with the notch tool: the same spots, as places for a notch
+    if (p.id[0] === 'd' && p.tf && reliefTargets().includes(d) || ((S.sheetCut || nHelp) && p.id[0] === 'd' && p.tf && d.closed && !d.holeOf && !d.stale)) {
       reliefSuggest(d).forEach((c, ci) => { if (!c.uv || c.kind !== 'notch') return; /* saddles get no cut: the edge stretches into place there */ const [a0, b0] = c.uv.map(u => { const q = mf(p.tf([u[0], -u[1]])); return [q[0], q[1] + oy]; });
-        sugg += `<g class="ssug" data-d="${d.id}" data-i="${ci}"><line x1="${a0[0].toFixed(1)}" y1="${a0[1].toFixed(1)}" x2="${b0[0].toFixed(1)}" y2="${b0[1].toFixed(1)}" stroke="${c.kind === 'notch' ? '#FF3B30' : '#FF9500'}" stroke-width="2" stroke-dasharray="4 3"/><line x1="${a0[0].toFixed(1)}" y1="${a0[1].toFixed(1)}" x2="${b0[0].toFixed(1)}" y2="${b0[1].toFixed(1)}" stroke="transparent" stroke-width="12"><title>${esc(tr('Suggested cut: click to make it'))}</title></line></g>`; }); }
+        sugg += `<g class="ssug" data-d="${d.id}" data-i="${ci}"><line x1="${a0[0].toFixed(1)}" y1="${a0[1].toFixed(1)}" x2="${b0[0].toFixed(1)}" y2="${b0[1].toFixed(1)}" stroke="${nHelp ? '#5AC8FA' : c.kind === 'notch' ? '#FF3B30' : '#FF9500'}" stroke-width="2" stroke-dasharray="4 3"/><line x1="${a0[0].toFixed(1)}" y1="${a0[1].toFixed(1)}" x2="${b0[0].toFixed(1)}" y2="${b0[1].toFixed(1)}" stroke="transparent" stroke-width="12"><title>${esc(tr(nHelp ? 'Suggested notch: click to place one here' : 'Suggested cut: click to make it'))}</title></line></g>`; }); }
     // every cut's V: drag its corner to make it wider or narrower (to 0: a plain slit)
     if (p.tf && res?.darts && (S.sheetCut || act) && d.darts?.length) res.darts.forEach((di, k) => { if (k >= d.darts.length || !di?.uvV || (p.id[0] === 'd' && d.mirror && d.mergedMap && dartPartner(d, k) >= 0 && dartPartner(d, k) < k)) return;
       const [t, m1, m2] = di.uvV.map(u => { const q = mf(p.tf([u[0], -u[1]])); return [q[0], q[1] + oy]; }), th = typeof d.dartV?.[k] === 'number' ? d.dartV[k] : di.angle || 0;
@@ -7114,8 +7352,14 @@ function renderSheet() {
       const ring = notchRing(q.M, q.T, q.L ? { ...n, L: q.L } : n), path = `<path class="nt" data-d="${d.id}" data-i="${i}" data-p="${p.id}" d="${notchSheetPath(p, ring)}" fill="${on ? 'rgba(255,214,10,.3)' : 'rgba(255,255,255,.08)'}" stroke="${on ? '#FFD60A' : 'rgba(255,255,255,.7)'}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
       if (on && !tw && !sugg.includes('id="ntTurnG"')) { // the turn handle: a knob a little past the tip, on a dial round the mouth (sized for the zoom in placeTurnKnob)
         const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : z => z, sp = u => { const z = mf(p.tf([u[0], -u[1]])); return [z[0], z[1] + oy]; };
-        const dir = [q.T[0] - q.M[0], q.T[1] - q.M[1]], dl = Math.hypot(...dir) || 1, Lt = (q.L || n.L) + (n.x || 0), M = sp(q.M), Tp = sp([q.M[0] + dir[0] / dl * Lt, q.M[1] + dir[1] / dl * Lt]), a = n.a || 0;
-        sugg += `<g id="ntTurnG" data-m="${M[0].toFixed(3)},${M[1].toFixed(3)}" data-tip="${Tp[0].toFixed(3)},${Tp[1].toFixed(3)}">${path}<line class="ntline" stroke="#FFD60A" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+        const dir = [q.T[0] - q.M[0], q.T[1] - q.M[1]], dl = Math.hypot(...dir) || 1, Le = q.L || n.L, Lt = Le + (n.x || 0), M = sp(q.M), Tp = sp([q.M[0] + dir[0] / dl * Lt, q.M[1] + dir[1] / dl * Lt]), a = n.a || 0;
+        const Lp = sp([q.M[0] + dir[0] / dl * Le, q.M[1] + dir[1] / dl * Le]), A1 = sp([q.M[0] - dir[1] / dl * n.w / 2, q.M[1] + dir[0] / dl * n.w / 2]);
+        const hT = k => esc(tr(k === 'L' ? 'Drag to make the notch longer or shorter (Shift: whole mm)' : k === 'x' ? 'Drag to lengthen the tail: the V runs on past its length to a finer point (Shift: whole mm)' : 'Drag to make the notch wider or narrower (Shift: whole mm)'));
+        sugg += `<g id="ntTurnG" data-m="${M[0].toFixed(3)},${M[1].toFixed(3)}" data-tip="${Tp[0].toFixed(3)},${Tp[1].toFixed(3)}" data-lp="${Lp[0].toFixed(3)},${Lp[1].toFixed(3)}" data-a1="${A1[0].toFixed(3)},${A1[1].toFixed(3)}" data-x="${n.x || 0}" data-p="${p.id}">${path}<line class="ntline" stroke="#FFD60A" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+          + `<line class="ntxline" stroke="#5AC8FA" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+          + `<rect class="nth" data-k="L" fill="#FFFFFF" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:move"><title>${hT('L')}</title></rect>`
+          + `<path class="nth" data-k="x" fill="#5AC8FA" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:move"><title>${hT('x')}</title></path>`
+          + `<circle class="nth" data-k="w" fill="#FFFFFF" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:ew-resize"><title>${hT('w')}</title></circle>`
           + `<circle class="ntturn" data-m="${M[0].toFixed(3)},${M[1].toFixed(3)}" data-p="${p.id}" fill="#FFD60A" stroke="#111" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:grab"><title>${esc(tr('Drag to turn the notch (Shift: 5° steps). Keys [ and ]: 1° (Shift: 5°)'))}</title></circle></g>`
           + `<circle id="ntDial" fill="none" stroke="rgba(255,214,10,.35)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`
           + `<text id="ntTurnLbl" fill="#FFD60A" pointer-events="none">${a ? (a > 0 ? '+' : '') + a + '°' : ''}</text>`;
@@ -7127,11 +7371,6 @@ function renderSheet() {
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none">${esc(info.name)}</text>`; }
   }
   svg.innerHTML = s + sugg; sheetVB(); renderNotches3D();
-  // suggestions sit close together and their click strips overlap: the dashed line nearest to the pointer is the one meant
-  const ssugAt = e => { const q = sheetPt(e.clientX, e.clientY); if (!q) return null; let best = null, bd = 6;
-    svg.querySelectorAll('.ssug').forEach(g => { const l = g.querySelector('line'), [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a)), dx = x2 - x1, dy = y2 - y1;
-      const t = Math.max(0, Math.min(1, ((q.x - x1) * dx + (q.y - y1) * dy) / (dx * dx + dy * dy || 1))), dd = Math.hypot(q.x - x1 - dx * t, q.y - y1 - dy * t); if (dd < bd) { bd = dd; best = g; } });
-    return best; };
   const ssugGo = g => { if (!g || S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); };
   svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); ssugGo(ssugAt(e) || g); }));
   svg.querySelectorAll('.vh circle').forEach(cEl => { const g = cEl.parentNode;
@@ -8328,10 +8567,11 @@ const comboPieces = cid => S.decals.filter(d => d.liveOf === cid);
 // after a combination: keep the originals editable, or apply it for good
 function askKeepOrApply(cid, what) {
   let pref = null; try { pref = localStorage.getItem('decal-studio-boolkeep'); } catch (e) {}
-  if (pref === 'apply') { applyCombo(cid); flash(what); return; }
-  if (pref === 'keep') { flash(what + ' ' + tr('The originals stay editable.')); return; }
+  const how = ' ' + tr('(Settings › After a boolean changes this.)');
+  if (pref === 'apply') { applyCombo(cid); flash(what + how); return; }
+  if (pref === 'keep') { flash(what + ' ' + tr('The originals stay editable.') + how); return; }
   const dlg = $('#boolDlg'); $('#boolWhat').textContent = what; $('#boolRemember').checked = false;
-  const done = keep => { dlg.close(); try { if ($('#boolRemember').checked) localStorage.setItem('decal-studio-boolkeep', keep ? 'keep' : 'apply'); } catch (e) {}
+  const done = keep => { dlg.close(); try { if ($('#boolRemember').checked) localStorage.setItem('decal-studio-boolkeep', keep ? 'keep' : 'apply'); $('#boolPref').value = keep ? 'keep' : 'apply'; } catch (e) {}
     if (!keep) applyCombo(cid); else flash(tr('The originals stay editable: select the combined piece and pick one of them in the list.')); };
   $('#boolKeep').onclick = () => done(true); $('#boolApply').onclick = () => done(false);
   dlg.oncancel = e => { e.preventDefault(); done(true); };
@@ -9640,6 +9880,43 @@ const DE = {
   "Cut on the sheet: drag from the edge of a piece into it, or click a dashed suggestion. FitFlat cuts it on the frame and unwraps again.": "Auf dem Bogen schneiden: vom Rand eines Teils hineinziehen oder einen gestrichelten Vorschlag anklicken. FitFlat schneidet am Rahmen und wickelt neu ab.",
   "Average {0}% → {1}%.": "Durchschnitt {0} % → {1} %.",
   "This cut wouldn’t lower the stretch, so it was left out. Try another suggestion, or split the decal with the Knife here.": "Dieser Schnitt würde die Dehnung nicht senken und wurde daher weggelassen. Probiere einen anderen Vorschlag oder teile das Decal hier mit dem Messer.",
+  "Drag to make the notch longer or shorter (Shift: whole mm)": "Ziehen, um die Kerbe länger oder kürzer zu machen (Umschalt: ganze mm)",
+  "Drag to lengthen the tail: the V runs on past its length to a finer point (Shift: whole mm)": "Ziehen, um die Verlängerung zu ändern: das V läuft über seine Länge hinaus spitzer weiter (Umschalt: ganze mm)",
+  "Drag to make the notch wider or narrower (Shift: whole mm)": "Ziehen, um die Kerbe breiter oder schmaler zu machen (Umschalt: ganze mm)",
+  "Front view": "Vorderansicht",
+  "Side view": "Seitenansicht",
+  "Top view": "Draufsicht",
+  "Back view": "Rückansicht",
+  "Other side view": "Andere Seitenansicht",
+  "Bottom view": "Untersicht",
+  "Turn the view left by 45°": "Ansicht um 45° nach links drehen",
+  "Turn the view right by 45°": "Ansicht um 45° nach rechts drehen",
+  "Tilt the view up by 45°": "Ansicht um 45° nach oben kippen",
+  "Tilt the view down by 45°": "Ansicht um 45° nach unten kippen",
+  "Bigger": "Größer",
+  "Suggested spots on or off": "Vorgeschlagene Stellen ein oder aus",
+  "Turn the selected notch counter-clockwise (Shift: 5°)": "Ausgewählte Kerbe gegen den Uhrzeigersinn drehen (Umschalt: 5°)",
+  "Turn the selected notch clockwise (Shift: 5°)": "Ausgewählte Kerbe im Uhrzeigersinn drehen (Umschalt: 5°)",
+  "Click, then press the key you want": "Klicken, dann die gewünschte Taste drücken",
+  "Back to the built-in key": "Zurück zur eingebauten Taste",
+  "Click a key to set your own: press the new key, or Esc to keep the old one. Your keys are kept in this browser.": "Auf eine Taste klicken, um eine eigene festzulegen: die neue Taste drücken oder Esc, um die alte zu behalten. Deine Tasten bleiben in diesem Browser gespeichert.",
+  "Reset all": "Alle zurücksetzen",
+  "Press a key…": "Taste drücken…",
+  "{0} can't be used: it keeps its own job everywhere.": "{0} geht nicht: diese Taste behält überall ihre eigene Aufgabe.",
+  "{0} is already used for “{1}”. Give that one another key first, or pick a different key.": "{0} ist schon für „{1}“ vergeben. Gib dieser Aktion zuerst eine andere Taste oder wähle eine andere.",
+  "Shortcuts": "Tastenkürzel",
+  "Change…": "Ändern…",
+  "See every keyboard shortcut and set your own": "Alle Tastenkürzel ansehen und eigene festlegen",
+  "Suggested spots": "Vorgeschlagene Stellen",
+  "Show the spots where a notch would ease the stretch (blue dashed lines). Click one to place a notch there (H)": "Die Stellen zeigen, an denen eine Kerbe die Dehnung lindern würde (blaue gestrichelte Linien). Eine anklicken, um dort eine Kerbe zu setzen (H)",
+  "Suggested notch: click to place one here": "Vorgeschlagene Kerbe: anklicken, um hier eine zu setzen",
+  "No room for a notch there.": "Dort ist kein Platz für eine Kerbe.",
+  "After a boolean": "Nach einer Boolean-Operation",
+  "What happens after Union, Subtract or Intersect: ask each time, keep the originals editable, or apply it for good": "Was nach Vereinigen, Abziehen oder Schnittmenge passiert: jedes Mal fragen, die Originale bearbeitbar lassen oder endgültig anwenden",
+  "Ask every time": "Jedes Mal fragen",
+  "Apply": "Anwenden",
+  "(Settings › After a boolean changes this.)": "(Einstellungen › Nach einer Boolean-Operation ändert das.)",
+  "You can change this later in Settings › After a boolean": "Das kannst du später unter Einstellungen › Nach einer Boolean-Operation ändern",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
