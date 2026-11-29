@@ -781,7 +781,6 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="trow" id="storeRow"><span>Projects</span><button type="button" class="btn" id="storeBtn" title="Where your projects, starting points and decal templates are kept">This browser</button></div>
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, Ctrl + middle or scroll zooms; Alt + left emulates the middle button">Blender</button></div></div>
       <div class="trow"><span>Trackpad</span><label class="tsw" title="On by default: on a trackpad two fingers turn the view, Shift + two fingers slide it, pinch zooms (like Blender on a Mac); a mouse wheel still zooms, FitFlat tells them apart. Off: two fingers zoom too"><input type="checkbox" id="padSw" role="switch" aria-label="Two-finger swipe turns the view"><i></i></label></div>
-      <div class="trow"><span>Gizmo</span><label class="tsw" title="The move, turn and size handles on the selected decal (Ctrl+` toggles)"><input type="checkbox" id="gizmoSw" role="switch" checked aria-label="Show the gizmo on the selected decal"><i></i></label></div>
       <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="What happens after Union, Subtract or Intersect: ask each time, keep the originals editable, or apply it for good"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
       <div class="trow"><span>Shortcuts</span><button type="button" class="btn" id="keysSet" title="See every keyboard shortcut and set your own">Change…</button></div>
       <div class="trow"><span>Hints</span><label class="tsw" title="On: the explanations in the panels and the tips at the bottom of the view are shown. Off: hover a panel's heading to read its explanation, and click the (i) at the bottom left for the tip"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
@@ -5295,14 +5294,14 @@ const realMod = e => e.altKey || e.metaKey || (e.ctrlKey && ctrlHeld);
 // ---------- navigation: FitFlat (left-drag turns) or Blender (middle mouse), trackpad gestures, gizmo on/off ----------
 const NAV = { mode: 'fitflat', pad: true, v: 2 };
 try { const o = JSON.parse(localStorage.getItem('fitflat-nav') || 'null'); if (o) { if (o.v !== 2) delete o.pad; Object.assign(NAV, o, { v: 2 }); } } catch (e) {} // before v2 "off" was stored without being chosen
-try { S.gizmoOff = localStorage.getItem('fitflat-gizmo') === '0'; } catch (e) {}
+S.gizmoOff = false; try { localStorage.removeItem('fitflat-gizmo'); } catch (e) {} // always on at the start; Ctrl+` hides it for now
 function setNav(patch) { Object.assign(NAV, patch); try { localStorage.setItem('fitflat-nav', JSON.stringify(NAV)); } catch (e) {}
   document.querySelectorAll('#navMode [data-nav]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nav === NAV.mode))); $('#padSw').checked = !!NAV.pad; navButtons(); }
 const navButtons = () => { controls.mouseButtons = NAV.mode === 'blender' ? { LEFT: -1, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; };
-function setGizmo(on) { S.gizmoOff = !on; try { localStorage.setItem('fitflat-gizmo', on ? '1' : '0'); } catch (e) {} $('#gizmoSw').checked = on; gizmoKey = ''; drawGizmo(); }
+function setGizmo(on) { S.gizmoOff = !on; gizmoKey = ''; drawGizmo(); }
 document.querySelectorAll('#navMode [data-nav]').forEach(b => b.addEventListener('click', () => { setNav({ mode: b.dataset.nav }); flash(NAV.mode === 'blender' ? tr('Blender navigation: middle mouse turns, Shift + middle slides, Ctrl + middle or scroll zooms. No middle button? Alt + left drag.') : tr('FitFlat navigation: drag the background to turn, right-drag to slide, scroll to zoom.')); }));
 $('#padSw').addEventListener('change', e => setNav({ pad: e.target.checked }));
-$('#gizmoSw').addEventListener('change', e => setGizmo(e.target.checked));
+
 setNav({});
 // before the orbit controls see a press: Blender mode lets Alt + left (or Space + left) stand in for the middle button
 // (Shift with it slides), and Ctrl + middle zooms by dragging up and down
