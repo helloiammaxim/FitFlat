@@ -782,6 +782,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, Ctrl + middle or scroll zooms; Alt + left emulates the middle button">Blender</button></div></div>
       <div class="trow"><span>Trackpad</span><label class="tsw" title="On by default: on a trackpad two fingers turn the view, Shift + two fingers slide it, pinch zooms (like Blender on a Mac); a mouse wheel still zooms, FitFlat tells them apart. Off: two fingers zoom too"><input type="checkbox" id="padSw" role="switch" aria-label="Two-finger swipe turns the view"><i></i></label></div>
       <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="What happens after Union, Subtract or Intersect: ask each time, keep the originals editable, or apply it for good"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
+      <div class="trow"><span>Frame builder</span><label class="tsw" title="On by default: shows the Frame builder, which builds a frame from geometry numbers. Off if you only work with your own models or scans"><input type="checkbox" id="fbSw" role="switch" aria-label="Show the Frame builder"><i></i></label></div>
       <div class="trow"><span>Shortcuts</span><button type="button" class="btn" id="keysSet" title="See every keyboard shortcut and set your own">Change…</button></div>
       <div class="trow"><span>Hints</span><label class="tsw" title="On: the explanations in the panels and the tips at the bottom of the view are shown. Off: hover a panel's heading to read its explanation, and click the (i) at the bottom left for the tip"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
       <div class="trow"><span>Model units</span><select class="btn" id="units" aria-label="Model units" title="Model units">
@@ -4001,6 +4002,13 @@ $('#keysSet').addEventListener('click', () => openKeys());
 // Settings › After a boolean: the choice "Don't ask again" stored, and the way back to being asked
 try { $('#boolPref').value = localStorage.getItem('decal-studio-boolkeep') || ''; } catch (e) {}
 $('#boolPref').addEventListener('change', e => { try { if (e.target.value) localStorage.setItem('decal-studio-boolkeep', e.target.value); else localStorage.removeItem('decal-studio-boolkeep'); } catch (er) {} });
+// Settings › Frame builder: on by default; off hides its button, its choice under New and its step in the tour
+function setFrameBuilder(on) {
+  $('#geoBtn').hidden = !on; $('#newFrame').hidden = !on; const li = document.querySelector('#tour .intro li[data-t="frame"]'); if (li) li.hidden = !on;
+  $('#fbSw').checked = on; try { if (on) localStorage.removeItem('fitflat-framebuilder'); else localStorage.setItem('fitflat-framebuilder', '0'); } catch (e) {}
+}
+{ let on = true; try { on = localStorage.getItem('fitflat-framebuilder') !== '0'; } catch (e) {} setFrameBuilder(on); }
+$('#fbSw').addEventListener('change', e => { setFrameBuilder(e.target.checked); flash(e.target.checked ? 'Frame builder on.' : 'Frame builder off. Turn it back on in Settings.'); });
 if (Object.keys(USER_KEYS).length) setTimeout(applyKeyLabels, 0);
 KEY_CTX.place = () => !!S.placing; KEY_CTX.knife = () => S.mode === 'knife'; KEY_CTX.notch = () => !!S.notch?.on;
 // the keys shown in menus and on buttons follow your own shortcuts
@@ -10029,6 +10037,10 @@ const DE = {
   "{0}% is the worst spot of the piece; on average it stretches {1}%. Click to show the spot": "{0} % ist die schlimmste Stelle des Teils; im Durchschnitt dehnt es sich {1} %. Klicken, um die Stelle zu zeigen",
   "max stretch": "max. Dehnung",
   "Cut": "Schneiden",
+  "On by default: shows the Frame builder, which builds a frame from geometry numbers. Off if you only work with your own models or scans": "Standardmäßig an: zeigt den Rahmen-Baukasten, der einen Rahmen aus Geometriedaten baut. Aus, wenn Sie nur mit eigenen Modellen oder Scans arbeiten",
+  "Show the Frame builder": "Rahmen-Baukasten anzeigen",
+  "Frame builder on.": "Rahmen-Baukasten an.",
+  "Frame builder off. Turn it back on in Settings.": "Rahmen-Baukasten aus. In den Einstellungen wieder einschalten.",
   "Preview · not to scale · export for the exact pattern": "Vorschau · nicht maßstäblich · für den exakten Schnitt exportieren",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
@@ -10873,7 +10885,8 @@ setLang(LANG);
 // the ? button starts the tour again.
 {
   const dlg = $('#introDlg'), tour = $('#tour'), spot = $('#tourSpot'), card = $('#tourCard'), KEY = 'decal-studio-intro';
-  const steps = [...tour.querySelectorAll('.intro li')], dots = $('#introDots'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let steps = [...tour.querySelectorAll('.intro li')]; const dots = $('#introDots'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const liveSteps = () => { const all = [...tour.querySelectorAll('.intro li')]; all.forEach(li => li.classList.remove('on')); steps = all.filter(li => !li.hidden); dots.innerHTML = steps.map(() => '<i></i>').join(''); }; // a step for a hidden tool is left out
   let at = 0, tabWas = null;
   dots.innerHTML = steps.map(() => '<i></i>').join('');
   // The frames in the tour are the tool's own: side views built from the frame presets, with their real angles and tube diameters.
@@ -11035,7 +11048,7 @@ setLang(LANG);
     $('#introManual').href = 'https://fitflat.app/manual/' + (LANG === 'de' ? 'de.html' : '');
     $('#introOk').textContent = at === steps.length - 1 ? 'Got it' : 'Next';
     place(); };
-  const startTour = () => { if (dlg.open) dlg.close(); tour.hidden = false; go(0); $('#introOk').focus(); };
+  const startTour = () => { if (dlg.open) dlg.close(); liveSteps(); tour.hidden = false; go(0); $('#introOk').focus(); };
   const endTour = () => { if (tour.hidden) return; tour.hidden = true; setTimeout(askStoreOnce, 400); if (tabWas != null) { window.__showTab(tabWas); tabWas = null; } steps.forEach(li => { try { li.querySelector('svg')?.pauseAnimations(); } catch (e) {} }); };
   const welcome = () => { if (!dlg.open) dlg.showModal(); logo.start(); try { localStorage.setItem(KEY, '1'); } catch (e) {} };
   window.FFWelcome = welcome; window.FFAskStore = askStoreOnce; window.FFSave = () => saveProject(false); // for the desktop app: after activation, and to save when a seat is lost
