@@ -467,6 +467,12 @@ dialog.unitdlg .uprev canvas{ display:block; width:100%; height:260px; cursor:gr
 dialog.unitdlg .uhint{ position:absolute; left:10px; bottom:8px; font-size:12px; color:#aab; pointer-events:none; }
 dialog.unitdlg .urot{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
 dialog.unitdlg .urot span{ font-size:12px; color:var(--muted, #999); margin-right:2px; }
+dialog.unitdlg .ufine{ display:flex; gap:6px 14px; align-items:center; flex-wrap:wrap; margin:-2px 0 10px; font-size:12px; }
+dialog.unitdlg .ufine > span{ color:var(--muted, #999); }
+dialog.unitdlg .ufine label{ display:flex; align-items:center; gap:5px; font-weight:600; }
+dialog.unitdlg .ufine label.ax-x{ color:#ff6b6b; } dialog.unitdlg .ufine label.ax-y{ color:#6fd36f; } dialog.unitdlg .ufine label.ax-z{ color:#6aa6ff; }
+dialog.unitdlg .ufine input[type=range]{ width:110px; } dialog.unitdlg .ufine input[type=number]{ width:56px; font-weight:400; }
+dialog.unitdlg .ufine label.inline{ font-weight:400; color:inherit; }
 dialog.unitdlg .usym{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:0 0 10px; }
 dialog.unitdlg .usym small{ flex-basis:100%; font-size:12px; color:var(--muted, #999); line-height:1.4; }
 dialog.unitdlg .usym select{ padding:3px 6px; }
@@ -717,7 +723,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
     <button class="tbtn" id="introBtn" title="Help: the walkthrough again, or the manual" aria-label="Help" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M7.9 7.7a2.2 2.2 0 1 1 3.1 2c-.6.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.1" r=".2" fill="currentColor"/></svg></button>
     <button class="btn" id="libBtn" title="Your saved projects and decal templates, kept in this browser" hidden>Projects</button>
     <button id="demo" hidden>New</button>
-    <input type="file" id="file" accept=".glb,.gltf,.obj,.stl,.json,.svg" hidden><input type="file" id="importSvg" accept=".svg,image/svg+xml" hidden><input type="file" id="projFile" accept=".json" hidden>
+    <input type="file" id="file" accept=".glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.pcd,.xyz,.pts,.txt,.csv,.blend,.json,.svg" hidden><input type="file" id="importSvg" accept=".svg,image/svg+xml" hidden><input type="file" id="projFile" accept=".json" hidden>
     <div class="tmenu dd" id="projMenu" role="menu" aria-label="Project" hidden>
       <button role="menuitem" data-m="new">New project<kbd></kbd></button>
       <button role="menuitem" data-m="lib">Open a saved project…<kbd>Ctrl O</kbd></button>
@@ -749,7 +755,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <button role="menuitem" data-m="privacy"><b>Privacy</b><small>what FitFlat does with your data (nothing, mostly)</small></button>
     </div>
     <div class="tmenu dd" id="importMenu" role="menu" aria-label="Import" hidden>
-      <button role="menuitem" data-m="model"><b>3D model or scan</b><small>.obj, .stl, .glb, .gltf</small></button>
+      <button role="menuitem" data-m="model"><b>3D model or scan</b><small>.obj, .stl, .glb, .fbx, .ply, .3mf, .dae, point clouds, .blend</small></button>
       <button role="menuitem" data-m="svg"><b>SVG artwork as decals</b><small>logos and shapes, placed on the frame</small></button>
       <button role="menuitem" data-m="ref"><b>Reference photo</b><small>a photo of the real frame, to trace from</small></button>
     </div>
@@ -779,8 +785,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="hud">
         <nav class="rail" id="railPanel" aria-label="Tools">
           <div class="railgrp" role="group" aria-label="Tool">
-            <button id="modeDraw" aria-pressed="true" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
-            <button id="modeEdit" aria-pressed="false" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
+            <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
+            <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Knife</span></button>
           </div>
@@ -991,7 +997,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></button><span id="hint" role="status"></span></div>
       <div class="legend" id="legend"><span>0%</span><span class="bar"></span><span id="legStretch">4%+ stretch</span><span class="bar fold"></span><span id="legFold">2%+ folds</span></div>
       <div class="busy" id="busy"><span>Working…</span></div>
-      <div class="drop">Drop a .glb, .obj, .stl, project .json or .svg artwork</div>
+      <div class="drop">Drop a 3D model or scan, project .json or .svg artwork</div>
     </section>
     <aside class="panel">
       <div class="stabs seg" role="tablist" aria-label="Sidebar">
@@ -1232,7 +1238,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
     <header><h2 id="newTitle">New project</h2><p>What is the new project about?</p></header>
     <div class="body newpick">
       <button type="button" class="pick" id="newFrame"><svg viewBox="0 0 24 20" aria-hidden="true"><circle cx="5" cy="13" r="4"/><circle cx="19" cy="13" r="4"/><path d="M5 13l4-7h7l3 7M9 6l3.5 7H5M12.5 13L16 6M8 4h3M15 4h2.5"/></svg><b>Build a frame</b><span>From geometry numbers or a size chart: road, gravel and mountain bike frames in every size.</span></button>
-      <button type="button" class="pick" id="newModel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/></svg><b>Import a 3D model</b><span>Your scan or CAD model: .obj, .stl, .glb or .gltf.</span></button>
+      <button type="button" class="pick" id="newModel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/></svg><b>Import a 3D model</b><span>Your scan or CAD model: .obj, .stl, .glb, .fbx, .ply, .3mf, .dae, a point cloud (.ply, .pcd, .xyz, .pts) or .blend.</span></button>
       <button type="button" class="pick" id="newStart"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M3 7.5h14M7.5 7.5V17"/></svg><b>From a template</b><span>A starting point you saved: a frame with the decals you always use on it.</span></button>
     </div>
     <footer><span class="spacer"></span><button type="button" class="btn" id="newCancel">Cancel</button></footer>
@@ -1280,6 +1286,12 @@ select optgroup{ font-weight:600; color:#6E6E73; }
         <button type="button" class="btn" id="unitUpright" title="Stand it up: longest side along the bike, thinnest across it">Upright</button>
         <button type="button" class="btn primary" id="unitAlign" title="For scans: find the frame's real centre plane, straighten it, front to the right, upright. Mirroring then follows the frame, not the box around it">Auto-align</button>
         <button type="button" class="btn" id="unitRotReset" title="Back to the file's own orientation">Reset</button></div>
+      <div class="ufine" id="unitFine"><span>Fine turn</span>
+        <label class="ax-x" title="Turn around X (red, front to back)">X <input type="range" id="ufX" min="-180" max="180" step="0.5" value="0"><input type="number" id="ufXn" min="-180" max="180" step="0.5" value="0">°</label>
+        <label class="ax-y" title="Turn around Y (green, side to side)">Y <input type="range" id="ufY" min="-180" max="180" step="0.5" value="0"><input type="number" id="ufYn" min="-180" max="180" step="0.5" value="0">°</label>
+        <label class="ax-z" title="Turn around Z (blue, up)">Z <input type="range" id="ufZ" min="-180" max="180" step="0.5" value="0"><input type="number" id="ufZn" min="-180" max="180" step="0.5" value="0">°</label>
+        <label class="inline" title="The sliders jump in steps"><input type="checkbox" id="ufSnap" checked> Snap</label>
+        <select class="btn" id="ufStep" aria-label="Snap step"><option value="1">1°</option><option value="5" selected>5°</option><option value="15">15°</option><option value="45">45°</option></select></div>
       <p class="note" id="unitAlignMsg" hidden></p>
       <div class="usym" id="unitSymWrap" hidden><label class="inline"><input type="checkbox" id="unitSym"> Make symmetric: use one half for both sides</label>
         <select class="btn" id="unitSymSide" aria-label="Half to keep"><option value="nd">Keep the non-drive side</option><option value="d">Keep the drive side</option></select>
@@ -2761,7 +2773,7 @@ const nextColor = id => NEW_COLOR || PALETTE[(id - 1) % PALETTE.length];
 const UNIT = { mm: 1, cm: 10, m: 1000, in: 25.4 };
 
 const S = {
-  model: null, source: null, decals: [], active: null, drawing: null, mode: 'draw',
+  model: null, source: null, decals: [], active: null, drawing: null, mode: 'edit', // FitFlat starts in Edit
   showStretch: false, sel: null, nextId: 1, lineStyle: 'straight', clipDist: 2, mirrorDefault: true, mirrorAxis: 'auto',
   sheet: { w: 1500, h: 600, gap: 6, labels: true, border: true, mirror: false, curves: true, tol: 0.1 },
   packing: null, busy: false,
@@ -2968,7 +2980,7 @@ function loadSource(raw, fmt, name, after) {
       S.source = { raw, fmt, name };
       S.units = $('#units').value === 'auto' ? guessUnits(raw, fmt) : $('#units').value;
       $('#unitsAuto').textContent = $('#units').value === 'auto' ? `Auto (${S.units})` : 'Auto';
-      clearDecals(); resetHistory(); S.views = []; if (typeof renderViews === 'function') renderViews(); buildModel(); renderHandles(); setMode('draw'); if (typeof renderGrid === 'function') { gridKey = ''; renderGrid(); }
+      clearDecals(); resetHistory(); S.views = []; if (typeof renderViews === 'function') renderViews(); buildModel(); renderHandles(); setMode('edit'); if (typeof renderGrid === 'function') { gridKey = ''; renderGrid(); }
       S.dirty = false;
     } catch (e) { console.error(e); alert('This model could not be prepared: ' + e.message); setBusy(false); updateUI(); return; }
     setBusy(false); updateUI();
@@ -3437,18 +3449,29 @@ function askUnits(raw, fmt, name) {
     const d = new THREE.Vector3(0.25, 0.18, 1).normalize().multiplyScalar(R / Math.sin(cam.fov * Math.PI / 360) * 1.05); cam.position.copy(bc).add(d); ctr.target.copy(bc); cam.near = R / 200; cam.far = R * 50; cam.updateProjectionMatrix(); ctr.update(); };
   // turn 90° about the axes as shown (Z up): X = X, Y = −Z inside, Z = Y inside
   const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) };
-  const turn = k => { q.premultiply(new THREE.Quaternion().setFromAxisAngle(AX[k], Math.PI / 2)); refit(); };
+  // fine turn: degrees about the shown axes on top of the last square turn, Upright or Auto-align (base); those keep it
+  let base = q.clone();
+  const FIN = { x: ['#ufX', '#ufXn'], y: ['#ufY', '#ufYn'], z: ['#ufZ', '#ufZn'] }, fine = { x: 0, y: 0, z: 0 };
+  const applyFine = () => { const F = new THREE.Quaternion(); for (const k of ['x', 'y', 'z']) if (fine[k]) F.premultiply(new THREE.Quaternion().setFromAxisAngle(AX[k], fine[k] * Math.PI / 180)); q.copy(base).premultiply(F); refit(); };
+  const showFine = () => { for (const k in FIN) { $(FIN[k][0]).value = fine[k]; if (document.activeElement !== $(FIN[k][1])) $(FIN[k][1]).value = fine[k]; } };
+  const commit = () => { base = q.clone(); fine.x = fine.y = fine.z = 0; showFine(); }; // after a square turn, Upright, Auto-align or Reset
+  const snapV = v => { const st = $('#ufSnap').checked ? +$('#ufStep').value || 5 : 0.5; return Math.max(-180, Math.min(180, Math.round(v / st) * st)); };
+  for (const k in FIN) { $(FIN[k][0]).oninput = e => { fine[k] = snapV(+e.target.value); showFine(); applyFine(); };
+    $(FIN[k][1]).onchange = e => { const v = +e.target.value; fine[k] = isFinite(v) ? Math.max(-180, Math.min(180, v)) : 0; showFine(); applyFine(); }; }
+  $('#ufSnap').onchange = $('#ufStep').onchange = () => { const st = +$('#ufStep').value || 5; for (const k in FIN) $(FIN[k][0]).step = $('#ufSnap').checked ? st : 0.5; };
+  $('#ufSnap').onchange(); showFine();
+  const turn = k => { q.premultiply(new THREE.Quaternion().setFromAxisAngle(AX[k], Math.PI / 2)); commit(); refit(); };
   dlg.querySelectorAll('.urot .ax').forEach(b => b.onclick = () => turn(b.dataset.ax));
   let plane = null; // the fitted mirror plane (file coordinates), once Auto-align has run
   const amsg = t => { const e = $('#unitAlignMsg'); e.hidden = !t; e.textContent = t ? tr(t) : ''; };
   $('#unitSymWrap').hidden = true; $('#unitSym').checked = false;
-  $('#unitRotReset').onclick = () => { q.identity(); plane = null; amsg(''); $('#unitSymWrap').hidden = true; refit(); };
+  $('#unitRotReset').onclick = () => { q.identity(); commit(); plane = null; amsg(''); $('#unitSymWrap').hidden = true; refit(); };
   $('#unitAlign').onclick = () => {
     const b = $('#unitAlign'); b.disabled = true; amsg('Finding the centre plane…');
     setTimeout(() => { try {
       const a = Core.alignScan(raw.pos, raw.idx); if (!a) { amsg('This model has no surface to align.'); return; }
       const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...a.ex), new THREE.Vector3(...a.ey), new THREE.Vector3(...a.ez)).transpose();
-      q.setFromRotationMatrix(m); plane = { n: a.n, d: a.d }; $('#unitSymWrap').hidden = false;
+      q.setFromRotationMatrix(m); commit(); plane = { n: a.n, d: a.d }; $('#unitSymWrap').hidden = false;
       amsg(a.score < 0.004 ? 'Aligned: the pink plane is the centre plane the mirror will use, and the frame is straight. Check that the front points right and the bottom is down; if not, turn it with Z (twice) or X (twice).'
         : 'Aligned as well as possible, but the two sides of this model do not match well (missing parts or a lot of extra parts on one side). Check the result before opening.');
       size2(); look(); refit(); } catch (e) { console.error(e); amsg('Auto-align did not work on this model.'); } finally { b.disabled = false; } }, 30); };
@@ -3461,7 +3484,7 @@ function askUnits(raw, fmt, name) {
     let best = null, bs = Infinity;
     for (const r of rots) { const m = new THREE.Matrix4().makeRotationFromQuaternion(r).elements, sz = [0, 1, 2].map(row => [0, 1, 2].reduce((a, col) => a + Math.abs(m[col * 4 + row]) * s0[col], 0));
       const ok = sz[0] >= sz[1] - 1e-6 && sz[1] >= sz[2] - 1e-6; if (!ok) continue; const sc2 = 1 - Math.abs(r.dot(q)); if (sc2 < bs) { bs = sc2; best = r; } }
-    if (best) { q.copy(best); refit(); } };
+    if (best) { q.copy(best); commit(); refit(); } };
   const close = () => { ctr.dispose(); rd.dispose(); geo.dispose(); unitPv = null; };
   unitPv = { render };
   i18nTree?.(dlg);
@@ -3483,20 +3506,105 @@ function openFile(file) {
   const ext = file.name.split('.').pop().toLowerCase();
   if (ext === 'svg') { openSVG(file); return; }
   if (ext === 'json') { file.text().then(t => { loadProject(t, file.name); S.project = { id: null, name: file.name.replace(/(\.decals)?\.json$/i, '') }; updateProjName(); }).catch(e => alert('This project file could not be read: ' + e.message)); return; }
-  if (!['glb','gltf','obj','stl'].includes(ext)) { alert('Use a .glb, .obj or .stl model, or a saved .json project.'); return; }
+  if (!MODEL_EXT.includes(ext)) { alert(tr('Use a 3D model (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae), a point cloud (.ply, .pcd, .xyz, .pts), a .blend file, or a saved .json project.')); return; }
   if (S.decals.length && S.dirty && !confirm('Opening a new model clears the current decals. Save the project first if you want to keep them. Continue?')) return;
   $('#units').value = 'auto'; // a new model detects its own units
-  const rd = new FileReader();
-  rd.onload = () => {
-    const buf = rd.result;
+  const fail = e => { setBusy(''); alert(tr('This file could not be read: ') + (e?.message || e)); };
+  file.arrayBuffer().then(async buf => {
     try {
       if (ext === 'glb' || ext === 'gltf') new THREE.GLTFLoader().parse(buf, '', gl => askUnits(collect(gl.scene), ext, file.name), err => alert('This glTF could not be read. Export it as a single .glb file. ' + (err?.message || '')));
       else if (ext === 'obj') askUnits(collect(new THREE.OBJLoader().parse(new TextDecoder().decode(buf))), ext, file.name);
-      else askUnits(zUpToYUp(collect(new THREE.Mesh(new THREE.STLLoader().parse(buf)))), ext, file.name); // STL files are Z-up
-    } catch (e) { alert('This file could not be read: ' + e.message); }
-  };
-  rd.readAsArrayBuffer(file);
+      else if (ext === 'stl') askUnits(zUpToYUp(collect(new THREE.Mesh(new THREE.STLLoader().parse(buf)))), ext, file.name); // STL files are Z-up
+      else if (ext === 'fbx') { await loaders('libs/fflate.min.js', 'curves/NURBSUtils.js', 'curves/NURBSCurve.js', 'loaders/FBXLoader.js'); askUnits(collect(new THREE.FBXLoader().parse(buf, '')), ext, file.name); }
+      else if (ext === '3mf') { await loaders('libs/fflate.min.js', 'loaders/3MFLoader.js'); askUnits(zUpToYUp(collect(new THREE.ThreeMFLoader().parse(buf))), ext, file.name); } // 3MF is Z-up, in mm
+      else if (ext === 'dae') { await loaders('loaders/ColladaLoader.js'); askUnits(collect(new THREE.ColladaLoader().parse(new TextDecoder().decode(buf), '').scene), ext, file.name); }
+      else if (ext === 'ply') { await loaders('loaders/PLYLoader.js'); const g = new THREE.PLYLoader().parse(buf);
+        if (g.index && g.index.count >= 3) askUnits(collect(new THREE.Mesh(g)), ext, file.name); else await fromPoints(g.attributes.position.array, ext, file.name); } // a PLY without faces is a point cloud
+      else if (ext === 'pcd') { await loaders('loaders/PCDLoader.js'); await fromPoints(new THREE.PCDLoader().parse(buf).geometry.attributes.position.array, ext, file.name); }
+      else if (['xyz', 'pts', 'txt', 'csv'].includes(ext)) await fromPoints(parsePointText(new TextDecoder().decode(buf)), ext, file.name);
+      else if (ext === 'blend') { if (!window.FFDeskInfo?.blend) { alert(tr('.blend files open in the FitFlat app when Blender is installed. Here, export from Blender instead: File → Export → glTF 2.0 (.glb), then open the .glb.')); return; }
+        setBusy(tr('Opening the .blend file in Blender…')); try { const glb = await window.FFDeskInfo.blend(buf, file.name); setBusy(''); new THREE.GLTFLoader().parse(glb, '', gl => askUnits(collect(gl.scene), 'glb', file.name), err => fail(err)); } catch (e) { fail(e); } }
+    } catch (e) { fail(e); }
+  }, fail);
 }
+const MODEL_EXT = ['glb', 'gltf', 'obj', 'stl', 'fbx', 'ply', '3mf', 'dae', 'pcd', 'xyz', 'pts', 'txt', 'csv', 'blend'];
+// three.js loaders for the less common formats come in only when needed
+const LOADED = new Map();
+function loaders(...files) { return Promise.all(files.map(f => { if (!LOADED.has(f)) LOADED.set(f, new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/three/examples/js/' + f; sc.onload = ok; sc.onerror = () => no(new Error('could not load ' + f)); document.head.append(sc); })); return LOADED.get(f); })); }
+// text point clouds (.xyz, .pts, .txt, .csv): x y z on each line, anything after is ignored (colours, intensity)
+function parsePointText(t) { const P = []; for (const line of t.split(/\r?\n/)) { const v = line.trim().split(/[\s,;]+/); if (v.length < 3) continue; const x = +v[0], y = +v[1], z = +v[2]; if (isFinite(x) && isFinite(y) && isFinite(z) && v[0] !== '') P.push(x, y, z); } return P; }
+// a point cloud becomes a surface first (pointsToMesh), then opens like any model
+async function fromPoints(arr, ext, name) {
+  const n = arr.length / 3; if (n < 50) throw new Error(tr('there are too few points in this file'));
+  setBusy(tr('Building a surface from %d points…').replace('%d', n.toLocaleString())); await new Promise(r => setTimeout(r, 30));
+  try { const m = pointsToMesh(arr instanceof Float64Array ? arr : Float64Array.from(arr)); setBusy(''); flash(tr('Surface built from the scan points. Check it before drawing: thin or missing parts of the scan stay open.'));
+    askUnits({ pos: m.pos, idx: m.idx }, ext, name); } catch (e) { setBusy(''); throw e; }
+}
+// a point cloud (a scan without faces) as a surface FitFlat can draw on: every point gets a small ball, the outside of
+// the balls is meshed (surface nets on a sparse grid around the points), the inside shell of closed parts is dropped,
+// and the surface is pulled back onto the points
+function pointsToMesh(src, onStep) {
+  const n0 = src.length / 3; if (n0 < 50) throw new Error('too few points');
+  let mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30];
+  for (let i = 0; i < src.length; i += 3) for (let d = 0; d < 3; d++) { const v = src[i+d]; if (v < mn[d]) mn[d] = v; if (v > mx[d]) mx[d] = v; }
+  const diag = Math.hypot(mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]) || 1;
+  // typical spacing: nearest neighbours of a sample, on a hash grid
+  const hash = (P, h) => { const m = new Map(); for (let i = 0; i < P.length / 3; i++) { const k = Math.floor((P[3*i]-mn[0])/h) + Math.floor((P[3*i+1]-mn[1])/h) * 131072 + Math.floor((P[3*i+2]-mn[2])/h) * 17179869184; let a = m.get(k); if (!a) m.set(k, a = []); a.push(i); } return m; };
+  const key = (i, j, k) => i + j * 131072 + k * 17179869184;
+  let h0 = diag / Math.cbrt(n0) / 2, H = hash(src, h0), ds = [];
+  for (let s = 0; s < Math.min(n0, 3000); s++) { const i = Math.floor(s * n0 / Math.min(n0, 3000)), x = src[3*i], y = src[3*i+1], z = src[3*i+2], ci = Math.floor((x-mn[0])/h0), cj = Math.floor((y-mn[1])/h0), ck = Math.floor((z-mn[2])/h0); let b = Infinity;
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let e = -1; e <= 1; e++) for (const j of H.get(key(ci+a, cj+c, ck+e)) || []) if (j !== i) { const d = (src[3*j]-x)**2 + (src[3*j+1]-y)**2 + (src[3*j+2]-z)**2; if (d < b) b = d; }
+    if (b < Infinity) ds.push(Math.sqrt(b)); }
+  ds.sort((a, b) => a - b); let sp = ds.length ? ds[Math.floor(ds.length * 0.6)] : diag / 500; sp = Math.max(sp, diag / 4000);
+  // thin the cloud to about one point per spacing (and at most ~400k points)
+  let vs = sp; for (;;) { const m = hash(src, vs); if (m.size <= 400000) { const P = []; for (const a of m.values()) { let x = 0, y = 0, z = 0; for (const i of a) { x += src[3*i]; y += src[3*i+1]; z += src[3*i+2]; } P.push(x / a.length, y / a.length, z / a.length); } src = new Float64Array(P); break; } vs *= 1.3; }
+  const n = src.length / 3, r = Math.max(vs, sp) * 1.9, c = r * 0.5; onStep?.(`${n} points`);
+  const PH = hash(src, r), pk = (x, y, z) => key(Math.floor((x-mn[0])/r), Math.floor((y-mn[1])/r), Math.floor((z-mn[2])/r));
+  const near = (x, y, z) => { const ci = Math.floor((x-mn[0])/r), cj = Math.floor((y-mn[1])/r), ck = Math.floor((z-mn[2])/r); let b = Infinity, bi = -1;
+    for (let a = -1; a <= 1; a++) for (let q = -1; q <= 1; q++) for (let e = -1; e <= 1; e++) for (const j of PH.get(key(ci+a, cj+q, ck+e)) || []) { const d = (src[3*j]-x)**2 + (src[3*j+1]-y)**2 + (src[3*j+2]-z)**2; if (d < b) { b = d; bi = j; } }
+    return [Math.sqrt(b), bi]; };
+  // the grid corners near the points, and the field there (distance to the nearest point minus r)
+  const o = [mn[0] - 2*r, mn[1] - 2*r, mn[2] - 2*r], G = new Map(), gk = key, rc = Math.ceil(r / c) + 1;
+  const val = (i, j, k) => { const kk = gk(i, j, k); let v = G.get(kk); if (v === undefined) { v = near(o[0] + i*c, o[1] + j*c, o[2] + k*c)[0] - r; G.set(kk, v); } return v; };
+  const cells = new Set();
+  for (let p = 0; p < n; p++) { const i0 = Math.floor((src[3*p]-o[0])/c), j0 = Math.floor((src[3*p+1]-o[1])/c), k0 = Math.floor((src[3*p+2]-o[2])/c);
+    for (let a = -rc; a <= rc; a++) for (let q = -rc; q <= rc; q++) for (let e = -rc; e <= rc; e++) cells.add(gk(i0+a, j0+q, k0+e)); }
+  onStep?.('surface');
+  // surface nets: one vertex per cell the surface passes through, at the mean of its edge crossings
+  const CO = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]], ED = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const V = new Map(), pos = [];
+  const dec = kk => { const k = Math.floor(kk / 17179869184), rem = kk - k * 17179869184, j = Math.floor(rem / 131072), i = rem - j * 131072; return [i, j, k]; };
+  for (const kk of cells) { const [i, j, k] = dec(kk), f = CO.map(([a, b, e]) => val(i+a, j+b, k+e)); let neg = 0; for (const x of f) if (x < 0) neg++; if (!neg || neg === 8) continue;
+    let sx = 0, sy = 0, sz = 0, m = 0; for (const [a, b] of ED) { if ((f[a] < 0) === (f[b] < 0)) continue; const t = f[a] / (f[a] - f[b]); sx += CO[a][0] + t * (CO[b][0]-CO[a][0]); sy += CO[a][1] + t * (CO[b][1]-CO[a][1]); sz += CO[a][2] + t * (CO[b][2]-CO[a][2]); m++; }
+    V.set(kk, pos.length / 3); pos.push(o[0] + (i + sx/m) * c, o[1] + (j + sy/m) * c, o[2] + (k + sz/m) * c); }
+  const idx = [];
+  for (const kk of cells) { const [i, j, k] = dec(kk), f0 = val(i, j, k);
+    for (let ax = 0; ax < 3; ax++) { const d = [0, 0, 0]; d[ax] = 1; const f1 = val(i+d[0], j+d[1], k+d[2]); if ((f0 < 0) === (f1 < 0)) continue;
+      const u = [0, 0, 0], w = [0, 0, 0]; u[(ax+1)%3] = 1; w[(ax+2)%3] = 1; // the four cells around this edge
+      const q = [[0,0],[1,0],[1,1],[0,1]].map(([a, b]) => V.get(gk(i - u[0]*a - w[0]*b, j - u[1]*a - w[1]*b, k - u[2]*a - w[2]*b)));
+      if (q.some(x => x === undefined)) continue;
+      if (f0 < 0) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
+  onStep?.('cleaning');
+  // vertex normals (outwards: from inside the balls to outside)
+  const nv = pos.length / 3, N = new Float64Array(nv * 3);
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t]*3, b = idx[t+1]*3, e = idx[t+2]*3, ux = pos[b]-pos[a], uy = pos[b+1]-pos[a+1], uz = pos[b+2]-pos[a+2], wx = pos[e]-pos[a], wy = pos[e+1]-pos[a+1], wz = pos[e+2]-pos[a+2];
+    const cx = uy*wz - uz*wy, cy = uz*wx - ux*wz, cz = ux*wy - uy*wx; for (const v of [a, b, e]) { N[v] += cx; N[v+1] += cy; N[v+2] += cz; } }
+  for (let v = 0; v < nv; v++) { const l = Math.hypot(N[3*v], N[3*v+1], N[3*v+2]) || 1; N[3*v] /= l; N[3*v+1] /= l; N[3*v+2] /= l; }
+  // pieces of the surface; a piece whose normals mostly run into another wall is the inside shell of a closed scan: dropped
+  const par = new Int32Array(nv).map((_, i) => i), fd = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (let t = 0; t < idx.length; t += 3) { const a = fd(idx[t]), b = fd(idx[t+1]), e = fd(idx[t+2]); par[b] = a; par[fd(e)] = a; }
+  const comp = new Map(); for (let v = 0; v < nv; v++) { const g = fd(v); let a = comp.get(g); if (!a) comp.set(g, a = []); a.push(v); }
+  const mesh = { pos, tri: idx }, bvh = Core.buildBVH(mesh), drop = new Set();
+  for (const [g, vs2] of comp) { if (vs2.length < 30) { drop.add(g); continue; } let hit = 0, k = 0;
+    for (let s = 0; s < 24; s++) { const v = vs2[Math.floor((s + 0.5) * vs2.length / 24)], oo = [pos[3*v] + N[3*v]*c*0.5, pos[3*v+1] + N[3*v+1]*c*0.5, pos[3*v+2] + N[3*v+2]*c*0.5], h = Core.rayBVH(bvh, mesh, oo, [N[3*v], N[3*v+1], N[3*v+2]]); k++; if (h && h.t < diag * 0.25) hit++; }
+    if (comp.size > 1 && hit / k > 0.8) drop.add(g); }
+  const keep = new Int32Array(nv).fill(-1), P2 = [], I2 = [];
+  for (let t = 0; t < idx.length; t += 3) { if (drop.has(fd(idx[t]))) continue; for (let q = 0; q < 3; q++) { const v = idx[t+q]; if (keep[v] < 0) { keep[v] = P2.length / 3;
+      // back onto the points: the balls made the surface r too far out
+      const [d] = near(pos[3*v], pos[3*v+1], pos[3*v+2]), m = Math.max(0, Math.min(r, d)); P2.push(pos[3*v] - N[3*v]*m, pos[3*v+1] - N[3*v+1]*m, pos[3*v+2] - N[3*v+2]*m); } I2.push(keep[v]); } }
+  return { pos: P2, idx: I2, points: n, spacing: sp };
+}
+
 stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('dragging'); });
 stage.addEventListener('dragleave', () => stage.classList.remove('dragging'));
 stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('dragging'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
@@ -9707,7 +9815,7 @@ const DE = {
   "Turn 90° around Y (green, side to side)": "90° um Y drehen (grün, seitlich)",
   "Turn 90° around Z (blue, up), e.g. to make the front point right": "90° um Z drehen (blau, oben), z. B. damit die Front nach rechts zeigt",
   "Upright": "Aufrichten",
-  "Auto-align": "Automatisch ausrichten",
+  "Auto-align": "Automatisch ausrichten", "Fine turn": "Fein drehen", "Snap": "Einrasten", "The sliders jump in steps": "Die Regler springen in Schritten", "Turn around X (red, front to back)": "Um X drehen (rot, vorne nach hinten)", "Turn around Y (green, side to side)": "Um Y drehen (grün, seitlich)", "Turn around Z (blue, up)": "Um Z drehen (blau, nach oben)",
   "For scans: find the frame's real centre plane, straighten it, front to the right, upright. Mirroring then follows the frame, not the box around it": "Für Scans: die echte Mittelebene des Rahmens finden, ihn gerade stellen, Front nach rechts, aufrecht. Das Spiegeln folgt dann dem Rahmen, nicht der Box um ihn",
   "Finding the centre plane…": "Mittelebene wird gesucht …",
   "This model has no surface to align.": "Dieses Modell hat keine Fläche zum Ausrichten.",
@@ -10006,7 +10114,7 @@ const DE = {
   'Place artwork': 'Grafik platzieren', 'Width': 'Breite', 'Rotation': 'Drehung', 'Rotation in degrees': 'Drehung in Grad', 'Round size and rotation to the steps': 'Größe und Drehung auf die Schritte runden',
   'Rotation step': 'Drehschritt', 'Size step': 'Größenschritt', 'Wrap onto surface': 'Auf Fläche wickeln', 'Project from view': 'Aus der Ansicht projizieren',
   'Remove the preview and pick a new spot': 'Vorschau entfernen und neue Stelle wählen', 'Move': 'Verschieben', 'Cancel': 'Abbrechen', 'Apply': 'Anwenden', '4%+ stretch': '4 %+ Dehnung',
-  'Working…': 'Arbeite…', 'Drop a .glb, .obj, .stl, project .json or .svg artwork': '.glb, .obj, .stl, Projekt-.json oder .svg-Grafik hier ablegen',
+  'Working…': 'Arbeite…', 'Drop a 3D model or scan, project .json or .svg artwork': '3D-Modell oder Scan, Projekt-.json oder .svg-Grafik hier ablegen',
   'Cut sheet preview': 'Vorschau Schneidebogen', 'Decals': 'Decals', 'Combine with another decal': 'Mit einem anderen Decal kombinieren', 'Join the selected decal with another': 'Ausgewähltes Decal mit einem anderen verbinden',
   'Cut another decal away from the selected one': 'Ein anderes Decal vom ausgewählten abziehen', 'Keep only where the selected decal and another overlap': 'Nur die Überlappung des ausgewählten mit einem anderen Decal behalten',
   'Sheet': 'Bogen', 'Width (mm)': 'Breite (mm)', 'Height (mm)': 'Höhe (mm)', 'Gap (mm)': 'Abstand (mm)', 'Name labels': 'Namen beschriften', 'Sheet outline': 'Bogenumriss', 'Mirror pieces': 'Teile spiegeln',
@@ -10036,7 +10144,7 @@ const DE = {
   'Enter the front-centre, or the fork length and offset.': 'Gib das Front-Center oder Gabellänge und Vorlauf ein.', 'The angles look wrong. Use degrees from horizontal, for example 71.5.': 'Die Winkel sehen falsch aus. Nutze Grad zur Horizontalen, zum Beispiel 71,5.',
   'Building a new frame clears the current decals. Continue?': 'Ein neuer Rahmen löscht die aktuellen Decals. Fortfahren?', 'Name for this frame preset': 'Name für diese Rahmenvorlage', 'Built-in presets cannot be deleted.': 'Mitgelieferte Vorlagen können nicht gelöscht werden.',
   // files and projects
-  'Preparing model…': 'Modell wird vorbereitet…', 'Use a .glb, .obj or .stl model, or a saved .json project.': 'Nutze ein .glb-, .obj- oder .stl-Modell oder ein gespeichertes .json-Projekt.',
+  'Preparing model…': 'Modell wird vorbereitet…', 'Use a .glb, .obj or .stl model, or a saved .json project.': 'Nutze ein .glb-, .obj- oder .stl-Modell oder ein gespeichertes .json-Projekt.', 'Use a 3D model (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae), a point cloud (.ply, .pcd, .xyz, .pts), a .blend file, or a saved .json project.': 'Nutze ein 3D-Modell (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae), eine Punktwolke (.ply, .pcd, .xyz, .pts), eine .blend-Datei oder ein gespeichertes .json-Projekt.', 'This file could not be read: ': 'Diese Datei ließ sich nicht lesen: ', '.blend files open in the FitFlat app when Blender is installed. Here, export from Blender instead: File → Export → glTF 2.0 (.glb), then open the .glb.': '.blend-Dateien öffnen sich in der FitFlat-App, wenn Blender installiert ist. Hier exportiere stattdessen aus Blender: Datei → Exportieren → glTF 2.0 (.glb), und öffne dann die .glb.', 'Opening the .blend file in Blender…': 'Die .blend-Datei wird in Blender geöffnet…', 'there are too few points in this file': 'die Datei enthält zu wenige Punkte', 'Building a surface from %d points…': 'Fläche aus %d Punkten wird gebaut…', 'Surface built from the scan points. Check it before drawing: thin or missing parts of the scan stay open.': 'Fläche aus den Scanpunkten gebaut. Prüfe sie vor dem Zeichnen: dünne oder fehlende Stellen des Scans bleiben offen.',
   'Opening a new model clears the current decals. Save the project first if you want to keep them. Continue?': 'Ein neues Modell löscht die aktuellen Decals. Speichere vorher das Projekt, wenn du sie behalten willst. Fortfahren?',
   'Start a new file? Decals that are not saved will be lost.': 'Neue Datei beginnen? Nicht gespeicherte Decals gehen verloren.', 'Project saved with the frame and all decals.': 'Projekt mit Rahmen und allen Decals gespeichert.',
   'Restoring decals…': 'Decals werden wiederhergestellt…', 'This is not a valid project file.': 'Das ist keine gültige Projektdatei.', 'This JSON file is not a FitFlat project.': 'Diese JSON-Datei ist kein Decal-Studio-Projekt.',

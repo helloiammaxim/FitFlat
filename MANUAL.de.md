@@ -66,6 +66,12 @@ Noch kein Scan? **Rahmen aus Geometrie** baut einen Rahmen aus der Geometrietabe
 
 **Scans: Automatisch ausrichten.** Ein Scan (EXStar Hub, Artec, Polycam …) liegt selten gerade, und seine Box ist nicht auf den Rahmen zentriert, deshalb landen gespiegelte Decals etwas daneben. Drück **Automatisch ausrichten**: FitFlat findet die echte Mittelebene des Rahmens, indem es beide Seiten vergleicht (kleine einseitige Teile wie Schaltauge, Bremsaufnahme oder Kabeleingänge werden ignoriert), stellt den Rahmen gerade, die Front nach rechts und das Tretlager nach unten, und richtet ihn an den Kettenstreben waagerecht aus. Das Spiegeln nutzt dann diese Ebene, nicht die Mitte der Box. Prüf die Vorschau: Zeigen Front oder Unterseite falsch herum, dreh mit **Z** (zweimal) oder **X** (zweimal). Die Dreiecke des Scans müssen links und rechts nicht zusammenpassen; gespiegelte Decals werden auf die Fläche der anderen Seite gelegt.
 
+**Weitere Formate.** FitFlat öffnet auch `.fbx`, `.ply`, `.3mf` und `.dae` (Collada).
+- **Punktwolken** (eine `.ply` ohne Flächen, `.pcd`, `.xyz`, `.pts` oder eine Textdatei mit x y z je Zeile): FitFlat baut zuerst eine Fläche aus den Punkten, was bei großen Scans ein paar Sekunden dauert. Prüfe sie vor dem Zeichnen: dünne oder fehlende Stellen des Scans bleiben offen.
+- **.blend**-Dateien öffnen sich in der FitFlat-App, wenn Blender installiert ist: Blender macht im Hintergrund eine `.glb` daraus. Auf fitflat.app exportierst du stattdessen aus Blender: Datei → Exportieren → glTF 2.0 (.glb).
+
+**Modell drehen.** Neben **90° drehen** (X, Y, Z), **Aufrecht** und **Automatisch ausrichten** drehen die Regler **Fein drehen** das Modell um jeden Winkel um X, Y und Z, zusätzlich zum letzten dieser Schritte. Mit **Einrasten** springen die Regler in Schritten (1°, 5°, 15° oder 45°); eine eingetippte Zahl gibt immer genau diesen Winkel.
+
 **Symmetrisch machen** (erscheint nach dem Ausrichten): behält eine Hälfte des Scans, die Nicht-Antriebsseite oder die Antriebsseite, und spiegelt sie auf die andere Seite, sodass beide Seiten genau gleich sind. Gespiegelte Decals und ihre Schnittteile passen dann exakt, und Scan-Rauschen kann die beiden Teile nicht unterscheiden lassen. Teile, die es nur auf einer Seite gibt, werden von der behaltenen Hälfte kopiert oder verschwinden, also behalte die Seite, die dem, was die Folie abdecken soll, am nächsten kommt.
 
 Das echte Rahmenmodell ergibt die genauesten Produktionsschnitte.
@@ -382,7 +388,7 @@ Deine Arbeit wird **in diesem Browser** (auf diesem Computer) gespeichert. Der P
 - **Decal-Vorlagen** sind einzelne Decals, gespeichert mit *In Bibliothek speichern* im Decal-Panel. **Platziere** eine auf jedem Rahmen wie SVG-Grafik: über das Modell fahren, klicken, anpassen, Anwenden. Lade alle Decal-Vorlagen als eine Datei herunter oder füge Vorlagen aus so einer Datei hinzu.
 - **Herunterladen** speichert eine Vorlage als SVG-Datei in mm, **Alle herunterladen** alle in einer Datei, **Aus Dateien hinzufügen…** lädt SVG-Dateien (je mit geschlossenen Umrissen, in mm) oder eine solche Datei.
 - **Vorlagenordner…** (im Tab Decal-Vorlagen) lädt und speichert Vorlagen in einem eigenen Ordner, z. B. einem gemeinsamen Ordner im Firmennetz, getrennt vom Ort deiner Projekte. Jede Vorlage dort ist eine SVG-Datei, und jede SVG, die du in den Ordner kopierst, erscheint als Vorlage. **Diesen Ordner nicht mehr nutzen** speichert Vorlagen wieder bei den Projekten.
-- **Öffnen** in der oberen Leiste öffnet weiterhin Dateien: Modelle (.glb, .obj, .stl), Projekte (.json) und SVG-Grafik.
+- **Öffnen** in der oberen Leiste öffnet weiterhin Dateien: Modelle (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae, Punktwolken, .blend), Projekte (.json) und SVG-Grafik.
 
 Der Browserspeicher gehört zu diesem Browser auf diesem Computer. Um Arbeit auf einen anderen Computer zu bringen oder als Sicherung, nutze **Herunterladen** und öffne die Datei dort.
 

@@ -65,6 +65,12 @@ No scan yet? **Frame from geometry** builds a frame from a brand's geometry char
 
 **Scans: Auto-align.** A scan (EXStar Hub, Artec, Polycam …) is rarely straight, and its bounding box is not centred on the frame, so mirrored decals land a little off. Press **Auto-align**: FitFlat finds the frame's real centre plane by matching the two sides (small one-sided parts like the derailleur hanger, brake mount or cable ports are ignored), straightens the frame, puts the front to the right and the BB down, and levels it along the chainstays. Mirroring then uses that plane, not the middle of the box. Check the preview: if the front or the bottom is the wrong way round, turn it with **Z** (twice) or **X** (twice). The scan's triangles do not need to match left and right; mirrored decals are laid onto the surface on the other side.
 
+**Other formats.** FitFlat also opens `.fbx`, `.ply`, `.3mf` and `.dae` (Collada) models.
+- **Point clouds** (a `.ply` without faces, `.pcd`, `.xyz`, `.pts`, or a text file with x y z on each line): FitFlat builds a surface from the points first, which takes a few seconds for big scans. Check it before drawing: thin or missing parts of the scan stay open.
+- **.blend** files open in the FitFlat app when Blender is installed: Blender turns them into a `.glb` in the background. On fitflat.app, export from Blender instead: File → Export → glTF 2.0 (.glb).
+
+**Turning the model.** Besides **Turn 90°** (X, Y, Z), **Upright** and **Auto-align**, the **Fine turn** sliders turn the model by any angle about X, Y and Z, on top of the last of those. With **Snap** on, the sliders jump in steps (1°, 5°, 15° or 45°); typing a number always gives exactly that angle.
+
 **Make symmetric** (appears after Auto-align): keeps one half of the scan, the non-drive or the drive side, and mirrors it to the other side, so both sides are exactly the same. Mirrored decals and their cut pieces then match exactly, and scan noise cannot make the two pieces differ. Parts that exist on one side only are copied from the kept half or disappear, so keep the side that is closest to what the film has to cover.
 
 The real frame model gives the most accurate production patterns.
@@ -381,7 +387,7 @@ Your work is kept **in this browser** (on this computer). The project name in th
 - **Starting points** are a frame with the decals you always use on it (for example one bike model). **Save current as starting point**, then **New from it** opens a copy as a new project; the starting point itself never changes.
 - **Decal templates** are single decals saved with *Save to library* in the Decal panel. **Place** one on any frame like SVG artwork: move over the model, click, adjust, Apply. **Download** saves one template as an SVG file in mm, **Download all** saves them all in one file, and **Add from files…** loads SVG files (each with closed outlines, in mm) or such a file.
 - **Templates folder…** (in the Decal templates tab) loads and keeps templates in a folder of their own, for example a shared folder on the company network, separate from where your projects are. Every template there is one SVG file, and any SVG you copy into that folder shows up as a template. **Stop using this folder** goes back to keeping templates with your projects.
-- **Open** in the top bar still opens files: models (.glb, .obj, .stl), projects (.json) and SVG artwork.
+- **Open** in the top bar still opens files: models (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae, point clouds, .blend), projects (.json) and SVG artwork.
 
 Browser storage belongs to this browser on this computer. To move work to another computer, or as a backup, use **Download** and open the file there.
 
