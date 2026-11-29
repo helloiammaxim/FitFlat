@@ -240,6 +240,8 @@ body.nohints [data-tip]:is(h2){ cursor:help; }
 .floating .viewmenu{ max-height:calc(100vh - 160px); overflow:auto; }
 /* transform gizmo for the selected decal */
 #gizmo{ position:absolute; inset:0; pointer-events:none; z-index:3; }
+.snapdot{ position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; border:2px solid #FFD60A; box-shadow:0 0 0 2px rgba(0,0,0,.45); pointer-events:none; z-index:6; }
+.snapdot[data-kind=line]{ width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:3px; transform:rotate(45deg); }
 .refnums{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; } .refnums input[type=number]{ width:62px; }
 #gizmo svg{ position:absolute; inset:0; overflow:visible; }
 #gizmo .gz{ pointer-events:auto; }
@@ -964,8 +966,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
           </div>
           <span class="sep"></span>
           <div class="dpgrp" role="group" aria-label="Snap to other decals">
-            <label class="sw" title="While moving a decal, its edge snaps to other decals at this gap"><input type="checkbox" id="dpSnap"> Snap to decals</label>
-            <label class="inline num" title="Gap kept between snapped decals">gap <input type="number" id="dpGap" value="2" min="0" step="0.5"> mm</label>
+            <label class="sw" title="Moving a decal: its edge snaps to other decals. Dragging a point in Edit: it snaps onto other decals' points first, else onto their outlines (N)"><input type="checkbox" id="dpSnap"> Snap to decals</label>
+            <label class="inline num" title="How far snapped points and decals stay from the other decal (0: right on it)">offset <input type="number" id="dpGap" value="2" min="0" step="0.5"> mm</label>
           </div>
           <span class="sep"></span>
           <button class="btn" id="dpLib" title="Keep this decal in your library to place it again on any frame">Save to library</button>
@@ -3850,7 +3852,7 @@ function openKeys() {
     ['Decals and points', [['Duplicate the decal', 'Ctrl D'], ['Select all its points', 'Ctrl A'], ['Select several points', 'Shift drag'], ['Add a point', 'Ctrl click'], ['Delete a point', 'Alt click'], ['Delete the selected points', 'Delete'], ['Merge the selected points', 'M'], ['Nudge the selection (Shift: 10×)', '← → ↑ ↓'], ['Turn the decal (Shift: bigger steps)', 'Ctrl scroll'], ['Size the decal (Shift: bigger steps)', 'Alt scroll'], ['Close a drawn outline / apply the knife', 'Enter'], ['Stop, cancel, let go', 'Esc']]],
     ['Placing artwork', [['Turn it (Shift: back)', 'R'], ['Smaller, bigger', '[ / ]'], ['Place it', 'Enter']]],
     ['Knife', [['Cut through every surface', 'T'], ['Take back the last point', 'Delete']]],
-    ['Sheet and notches', [['Add notch or Select', 'A'], ['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Turn the selected notch (Shift: 5°)', '[ ]'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']]],
+    ['Sheet and notches', [['Add notch or Select', 'A'], ['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Turn the selected notch (Shift: 5°)', '[ ]'], ['Snap to decals on or off (points and decals snap to other decals)', 'N'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']]],
   ];
   $('#keysTitle').textContent = tr('Keyboard shortcuts');
   $('#keysBody').innerHTML = G.map(([h, rows]) => `<section><h3>${tr(h)}</h3>${rows.map(([t, k]) => `<div class="kr"><span>${tr(t)}</span><span>${K(tr(k))}</span></div>`).join('')}</section>`).join('');
@@ -4955,6 +4957,7 @@ function applyDrag(e, x, y) {
   }
   if (!hit) return;
   if (p.kind === 'p' && !ax) hit = snapHit(hit);
+  if (p.kind === 'p' && !ax && !p.ghost) hit = snapPointToDecals(hit, d, x, y); else snapDot(null);
   if (!p.hist) { histPush(snapshotBefore(p)); p.hist = true; }
   let hp = hit.p, hf = hit.face;
   if (p.ghost) { const h = Core.closestPoint(S.model.mesh, S.model.grid, reflect(hit.p), 80); if (!h) return; hp = h.point; hf = h.face; }
@@ -5228,6 +5231,7 @@ window.addEventListener('keydown', e => {
   if (!mod && e.key.toLowerCase() === 'l' && S.model) { setLiveUnwrap(!S.liveUnwrap); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'u' && S.model && staleDecals().length) { unwrapNow(); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'e' && S.model && window.__sheetEdit) { window.__sheetEdit(); e.preventDefault(); return; }
+  if (!mod && e.key.toLowerCase() === 'n' && S.model) { const c = $('#dpSnap'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); e.preventDefault(); return; } // N: snap to decals on or off
   if (!mod && e.key.toLowerCase() === 'g' && S.model) { S.grid.show = !S.grid.show; gridKey = ''; renderGrid(); updateGridUI(); e.preventDefault(); return; }
   if ((e.key === '5' || e.code === 'Numpad5') && S.model) { setOrtho(!camera.isOrthographicCamera); e.preventDefault(); }
   const orb = { '4': ['yaw', -45], '6': ['yaw', 45], '8': ['pitch', -45], '2': ['pitch', 45] }[e.key];
@@ -9119,8 +9123,41 @@ $('#dpLib').addEventListener('click', () => { const d = dpTarget(); if (d) saveT
 $('#dpShrink').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, -v); });
 // snapping while moving: the closest pair of edge points between this decal and the others is set to the gap
 S.snapDecals = false; S.snapGap = 2;
-$('#dpSnap').addEventListener('change', e => { S.snapDecals = e.target.checked; flash(S.snapDecals ? tr('Moving decals now snaps them {0} mm from their neighbours.').replace('{0}', S.snapGap) : 'Snapping to decals is off.'); });
+$('#dpSnap').addEventListener('change', e => { S.snapDecals = e.target.checked; flash(S.snapDecals ? tr('Snapping to decals: points and decals you move snap {0} mm from other decals (offset 0: right on them).').replace('{0}', S.snapGap) : 'Snapping to decals is off.'); });
 $('#dpGap').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 0) S.snapGap = v; else e.target.value = S.snapGap; });
+// Edit: a dragged point snaps to the other decals: onto their points (within 16 px), else onto their outlines
+// (within 9 px); with a gap it stays that far away from them, on the side the pointer is
+function snapPointToDecals(hit, d, x, y) {
+  if (!S.snapDecals || !hit || !S.model) { snapDot(null); return hit; }
+  const cam = camera.position, gap = S.snapGap, PR = 16, LR = 9;
+  const facing = (P, f) => { if (f == null) return true; const n = fnorm(f); return (cam.x-P[0])*n[0] + (cam.y-P[1])*n[1] + (cam.z-P[2])*n[2] > 0; };
+  let best = null;
+  for (const o of S.decals) { if (o === d || o.hidden || !o.ctrl?.length) continue;
+    const sets = [o.ctrl.map(c => ({ p: c.p, face: c.face }))]; if (o.mirror && mirrorPlane()) sets.push(o.ctrl.map(c => ({ p: reflect(c.p), face: null })));
+    for (const cs of sets) for (let i = 0; i < cs.length; i++) { const s2 = screenOf(cs[i].p); if (s2.z > 1) continue; const dd = Math.hypot(s2.x - x, s2.y - y);
+      if (dd < PR && (!best || dd < best.dd) && facing(cs[i].p, cs[i].face)) { const a = cs[(i - 1 + cs.length) % cs.length].p, b = cs[(i + 1) % cs.length].p; best = { kind: 'point', dd, P: cs[i].p, T: v3.sub(b, a) }; } } }
+  if (!best) for (const o of S.decals) { if (o === d || o.hidden) continue;
+    for (const sm of [o.res?.samples, o.twin?.res?.samples]) { if (!sm || sm.length < 2) continue; const n = sm.length, scr = sm.map(b => screenOf(b.point));
+      for (let i = 0; i < (o.closed ? n : n - 1); i++) { const j = (i + 1) % n, A = scr[i], B = scr[j]; if (A.z > 1 || B.z > 1) continue;
+        const ex = B.x - A.x, ey = B.y - A.y, l2 = ex*ex + ey*ey || 1e-9, t = Math.max(0, Math.min(1, ((x - A.x)*ex + (y - A.y)*ey) / l2)), dd = Math.hypot(A.x + ex*t - x, A.y + ey*t - y);
+        if (dd < LR && (!best || dd < best.dd)) { const P = sm[i].point.map((v, k) => v + (sm[j].point[k] - v) * t); if (facing(P, sm[i].face)) best = { kind: 'line', dd, P, T: v3.sub(sm[j].point, sm[i].point) }; } } } }
+  if (!best) { snapDot(null); return hit; }
+  let Q = best.P;
+  if (gap > 0) { // step off to the pointer's side, across the other decal's edge
+    const nz = a => { const l = Math.hypot(...a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }, cr = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+    const h0 = Core.closestPoint(S.model.mesh, S.model.grid, best.P, 40), N = h0 ? fnorm(h0.face) : [0, 1, 0], Sd = nz(cr(N, nz(best.T)));
+    const side = Math.sign(v3.dot(v3.sub(hit.p, best.P), Sd)) || 1; Q = v3.add(best.P, v3.mul(Sd, side * gap)); }
+  const h = Core.closestPoint(S.model.mesh, S.model.grid, Q, 80); if (!h) { snapDot(null); return hit; }
+  snapDot(h.point, best.kind); return { p: h.point, face: h.face };
+}
+// a ring where the point snapped (shown while dragging)
+function snapDot(P, kind) {
+  let el = $('#snapDot'); if (!P) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'snapDot'; el.className = 'snapdot'; stage.append(el); }
+  const s2 = screenOf(P); el.hidden = false; el.dataset.kind = kind; el.style.left = s2.x + 'px'; el.style.top = s2.y + 'px';
+  el.title = kind === 'point' ? tr('Snapped to a point') : tr('Snapped to an outline');
+}
+addEventListener('pointerup', () => snapDot(null));
 function snapToDecals(X, held) {
   const d = X.d, mine = (d.samples || []).filter((_, i) => i % 2 === 0); if (!mine.length) return null;
   const gap = S.snapGap, range = Math.max(3, gap * 1.5), cell = gap + range; // snaps only from close by
@@ -9916,7 +9953,7 @@ const DE = {
   "Shrink": "Verkleinern",
   "Move the whole outline outwards by this distance": "Die ganze Kontur um diese Strecke nach außen versetzen",
   "Move the whole outline inwards by this distance": "Die ganze Kontur um diese Strecke nach innen versetzen",
-  "Snap to decals": "An Decals einrasten",
+  "Snap to decals": "An Decals einrasten", "Snapped to a point": "An einem Punkt eingerastet", "Snapped to an outline": "An einer Kontur eingerastet", "offset": "Abstand", "Snap to decals on or off (points and decals snap to other decals)": "An Decals einrasten an oder aus (Punkte und Decals rasten an anderen Decals ein)", "Snapping to decals: points and decals you move snap {0} mm from other decals (offset 0: right on them).": "An Decals einrasten: Punkte und Decals, die du bewegst, rasten {0} mm neben anderen Decals ein (Abstand 0: direkt darauf).", "Moving a decal: its edge snaps to other decals. Dragging a point in Edit: it snaps onto other decals' points first, else onto their outlines (N)": "Decal bewegen: seine Kante rastet an anderen Decals ein. Punkt ziehen beim Bearbeiten: er rastet zuerst an Punkten anderer Decals ein, sonst an ihren Konturen (N)", "How far snapped points and decals stay from the other decal (0: right on it)": "Wie weit eingerastete Punkte und Decals vom anderen Decal entfernt bleiben (0: direkt darauf)",
   "While moving a decal, its edge snaps to other decals at this gap": "Beim Verschieben rastet die Kante an anderen Decals mit diesem Abstand ein",
   "gap": "Abstand",
   "Gap kept between snapped decals": "Abstand zwischen eingerasteten Decals",

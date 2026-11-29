@@ -243,7 +243,7 @@ Im Bearbeiten-Modus, mit einem geschlossenen Decal ausgewählt, gibst du im Pane
 - **Start / Ende** (Rahmen aus Geometrie) — der Abstand vom Decal zu jedem Ende des Rohrs, auf dem es sitzt (gemessen entlang der Rohrmittellinie). Gib einen neuen Wert ein, um das Decal entlang des Rohrs zu schieben.
 - **Drehen ° / Größe %** — dreht (um die Achse aus *Drehen um*) und skaliert das Decal um die eingegebenen Werte.
 - **Versatz → Vergrößern / Verkleinern** — schiebt die ganze Kontur um den Abstand nach außen oder innen, entlang der Fläche. Kurven bleiben glatt, Ecken bleiben spitz.
-- **An Decals einrasten** mit **Abstand** — beim Ziehen rastet die Kante eines Decals genau mit diesem Abstand an einem Nachbar-Decal ein und gleitet daran entlang. Weiter drücken löst es wieder.
+- **An Decals einrasten** mit **Abstand** (oder **N**) — beim **Bearbeiten** rastet ein gezogener Punkt zuerst an einem Punkt eines anderen Decals ein (gelber Ring), sonst an seiner Kontur (gelbe Raute), mit dem Abstand auf der Seite, von der du ziehst; Abstand 0 legt ihn genau darauf. Beim Ziehen eines ganzen Decals rastet die Kante eines Decals genau mit diesem Abstand an einem Nachbar-Decal ein und gleitet daran entlang. Weiter drücken löst es wieder.
 - **In Bibliothek speichern** — behält das Decal als Vorlage, die du auf jedem Rahmen wieder platzieren kannst (siehe *Projekte speichern*).
 
 ---

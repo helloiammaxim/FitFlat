@@ -243,7 +243,7 @@ In Edit mode, with a closed decal selected, the **Decal** panel lets you type ex
 - **Start / end** (frames made from geometry) — the gap from the decal to each end of the tube it sits on (measured along the tube's centre line). Type a new value to slide the decal along the tube.
 - **Turn ° / Size %** — turns (around the axis chosen in *Turn around*) and sizes the decal by the typed amounts.
 - **Offset → Grow / Shrink** — moves the whole outline outwards or inwards by the distance, along the surface. Curves stay smooth; corners stay sharp.
-- **Snap to decals** with a **gap** — while you drag a decal, its edge snaps to a neighbouring decal at exactly that gap and slides along it. Push on through to let go.
+- **Snap to decals** with an **offset** (or press **N**) — while you drag a decal, its edge snaps to a neighbouring decal at exactly that offset and slides along it; push on through to let go. In **Edit**, a point you drag snaps onto another decal's point first (a yellow ring), else onto its outline (a yellow diamond), at the offset from it on the side you drag from. Offset 0 puts it right on it.
 - **Save to library** — keeps the decal as a template you can place again on any frame (see *Saving projects*).
 
 ---
