@@ -21,7 +21,7 @@ The **?** button at the top starts a short tour that points at the main controls
 5. [Editing points](#5-editing-points)
 6. [Moving, turning and sizing](#6-moving-turning-and-sizing)
 7. [Mirror mode](#7-mirror-mode)
-8. [Knife](#8-knife)
+8. [Cut](#8-cut)
 9. [Combining decals](#9-combining-decals)
 10. [Importing SVG artwork](#10-importing-svg-artwork)
 11. [The decal list](#11-the-decal-list)
@@ -48,7 +48,7 @@ No scan yet? **Frame from geometry** builds a frame from a brand's geometry char
 ## 1. The screen
 
 - **Top bar** — the **project name**: click it for the project menu (*New project*, *Open a saved project…*, *Save*, *Save as a new project*, *Rename…*, *Open a project file (.json)…*, *Download the project file*, *Manage projects and templates…*); the model and its size show below it. On the right: **Import** (a 3D model or scan, SVG artwork as decals, or a reference photo), **Frame builder** (build a frame from geometry), **New** (a new project: build a frame, import a 3D model, or start from a template you saved; if the open one has unsaved changes it asks first: *Save*, *Don't save* or *Cancel*), **Open** (your saved projects, Ctrl+O), **Save** (its arrow: *Save as a new project*, *Rename…*, *Download the project file*), **Settings** (language, appearance — same as your system, light or dark — panel layout, tips on or off, model units) and **?** (the *Walkthrough* again, or the *Manual*).
-- **Tools panel** (left) — *Draw*, *Edit*, *Knife*.
+- **Tools panel** (left) — *Draw*, *Edit*, *Cut*.
 - **Tool options** (top) — undo/redo and the options of the current tool, plus *Mirror*.
 - **Hints** — the tip at the bottom left tells you what the next click does, and the panels explain their settings. With **Hints** off in **Settings** (the default), the tip waits behind a small **(i)** at the bottom left of the view (click it to read), and a panel's explanation shows when you hover its heading (or the export buttons). The FitFlat logo opens fitflat.app. **Help → Keyboard shortcuts** lists every key.
 - **Sidebar** (right), with three tabs, so the 3D view stays clear:
@@ -260,22 +260,22 @@ In Edit mode, with a closed decal selected, the **Decal** panel lets you type ex
 - Whenever a piece closes around a tube, FitFlat asks where the seam should go (underneath, on top, the far side or the near side) and marks it on the model as a dashed line. **Seam** in the decal's row changes it later.
 - Where a mirrored decal runs along the centre line, each stretch it runs along is an **edge** with a small numbered tag on the model: a link means **joined** (both sides are one piece there), scissors mean **seam** (the film is cut open there, dashed line). Click a tag to switch it. On a decal that goes round the tube, at least one edge has to stay open (by default the one underneath); all the others can stay joined, and openings between them are cut out like holes. If you join the last open edge, FitFlat asks which edge should stay open instead (hover a row to see the edge light up). Cut every edge open and you get two separate pieces.
 - A shape that sits on the tube with openings along the centre line (it doesn't go round the tube) is free: every edge starts joined and each opening is cut out like a Subtract hole. Make any edge a seam, one, several or none; a seam just opens the film there.
-- The Knife cuts seams too: a cut along the centre line splits a joined decal into its two sides, and they stay apart until you press **Join**.
+- The Cut tool cuts seams too: a cut along the centre line splits a joined decal into its two sides, and they stay apart until you press **Join**.
 - A decal that starts and ends on the centre plane becomes **one symmetric decal** across the middle — you edit one half, the other follows.
 - A shape or pen outline that crosses the centre plane is cut there and becomes a symmetric decal (no overlapping copies).
 - **Apply** (in the decal list) turns the mirrored part into a real outline you can edit separately.
 
 ---
 
-## 8. Knife
+## 8. Cut
 
-Choose **Knife** and click points in the view — on or off the model.
+Choose **Cut** and click points in the view — on or off the model.
 
 - A line **across a decal** splits it. Draw past the edges.
 - Click the **first point again** to close a loop: *Apply cut* cuts that area out of the decals it overlaps, or leaves a hole if it lies inside one.
-- **Cut through** (on by default, key **T**) cuts every surface under the line, front and back. Off: only the visible side. It is only available with **Mirror** off: with Mirror on, the knife cuts the side you see and the cut is mirrored to the other side.
+- **Cut through** (on by default, key **T**) cuts every surface under the line, front and back. Off: only the visible side. It is only available with **Mirror** off: with Mirror on, it cuts the side you see and the cut is mirrored to the other side.
 - In mirror mode cuts are mirrored to the other side; a cut that starts or ends at the centre line continues across it.
-- **Apply cut** (Enter) applies it, **Clear** (Esc) removes the line, Backspace removes the last knife point.
+- **Apply cut** (Enter) applies it, **Clear** (Esc) removes the line, Backspace removes the last point of the cut line.
 - Locked decals are not cut.
 
 ---
@@ -328,13 +328,13 @@ Row buttons: **Mirror**, **Apply** (mirror), **Invert** (the film covers the are
 
 **Duplicate** (or **Ctrl+D**) copies the decal with its holes and mirror setting and puts the copy right next to it on the surface, on the same side of the mirror. The copy is selected, so you can drag it into place with the gizmo straight away. Duplicating again lines up further copies.
 
-**Suggested cuts** appear when a decal has too much film somewhere. FitFlat finds those spots on the unwrapped (flat) decal and plans each cut there, as a straight cut in from the edge at a right angle, like on a pre-cut kit sheet. They show as red dashed lines on the sheet (and on the model while the Knife is on):
+**Suggested cuts** appear when a decal has too much film somewhere. FitFlat finds those spots on the unwrapped (flat) decal and plans each cut there, as a straight cut in from the edge at a right angle, like on a pre-cut kit sheet. They show as red dashed lines on the sheet (and on the model while the Cut tool is on):
 - **V-notch** (red tag, e.g. *V 9°*) where the film is too big and would wrinkle, typically on bulges and tube ends. The film gets a cut from the edge that opens into a clean V on the cut sheet and closes up again on the frame, so nothing is left uncovered.
-- **Saddles get no suggestion.** Where the frame is saddle-shaped, like the fillet where two tubes meet, it needs more film than a flat sheet has: a V would only take film away and a slit would leave a gap. There the edge comes out a little short and is stretched into place (red). If that's more than your film can take, split the decal there yourself with the Knife.
+- **Saddles get no suggestion.** Where the frame is saddle-shaped, like the fillet where two tubes meet, it needs more film than a flat sheet has: a V would only take film away and a slit would leave a gap. There the edge comes out a little short and is stretched into place (red). If that's more than your film can take, split the decal there yourself with the Cut tool.
 
-Each V-notch tag shows the V's opening in degrees and how wide it is at the edge in mm, and the V is drawn on the model. Click a suggestion on the sheet to make that cut. **Every cut closes on the frame:** both sides of the V meet again when the film goes on, so nothing is left uncovered. On the sheet it opens as a V, and the width of that V is how much film comes out. FitFlat picks the width for each new cut by trying several and keeping the one that leaves the least stretch and excess around it, measured against the film's limits. Change it yourself on the sheet: drag the yellow dot at the V's corner to open or close it (the label shows the V's base, the film that comes out at the edge, in mm; fully closed is a plain slit). The colours show the result right away: too narrow leaves red (stretch), too wide takes out too much and turns blue (excess). To place a V-notch yourself, take the **Knife** and draw a line that starts just outside the decal and stops inside it, then press Apply cut (Enter), or cut on the sheet (see Sheet). On a mirrored decal the cuts come in mirror-image pairs with the same width: they're planned on your side and copied to the other. Every cut ends in a small round hole (part of the same cut line) so the film doesn't tear on, and a suggested cut is only kept if it really lowers the stretch around its spot; the message tells you how much it changed and which suggestions were left out. **Editing cuts:** select the decal in Edit mode and every cut gets handles: drag the **square** to move where it starts on the edge, drag the **round** end to change its length and direction (the cut stays straight on the sheet; its width is picked again), and **×** deletes it. On a mirrored decal the mirror image follows. Every change can be undone (Ctrl+Z); **Remove cuts** in the list takes all of them out.
+Each V-notch tag shows the V's opening in degrees and how wide it is at the edge in mm, and the V is drawn on the model. Click a suggestion on the sheet to make that cut. **Every cut closes on the frame:** both sides of the V meet again when the film goes on, so nothing is left uncovered. On the sheet it opens as a V, and the width of that V is how much film comes out. FitFlat picks the width for each new cut by trying several and keeping the one that leaves the least stretch and excess around it, measured against the film's limits. Change it yourself on the sheet: drag the yellow dot at the V's corner to open or close it (the label shows the V's base, the film that comes out at the edge, in mm; fully closed is a plain slit). The colours show the result right away: too narrow leaves red (stretch), too wide takes out too much and turns blue (excess). To place a V-notch yourself, take the **Cut** tool and draw a line that starts just outside the decal and stops inside it, then press Apply cut (Enter), or cut on the sheet (see Sheet). On a mirrored decal the cuts come in mirror-image pairs with the same width: they're planned on your side and copied to the other. Every cut ends in a small round hole (part of the same cut line) so the film doesn't tear on, and a suggested cut is only kept if it really lowers the stretch around its spot; the message tells you how much it changed and which suggestions were left out. **Editing cuts:** select the decal in Edit mode and every cut gets handles: drag the **square** to move where it starts on the edge, drag the **round** end to change its length and direction (the cut stays straight on the sheet; its width is picked again), and **×** deletes it. On a mirrored decal the mirror image follows. Every change can be undone (Ctrl+Z); **Remove cuts** in the list takes all of them out.
 
-**Lock** makes a decal unselectable and uneditable on the model, so you can draw over it. The Knife leaves locked decals alone.
+**Lock** makes a decal unselectable and uneditable on the model, so you can draw over it. The Cut tool leaves locked decals alone.
 
 ### History
 **History** in the sidebar lists every step with its name and time. Click a step to go back to it, or forward again; Ctrl+Z / Ctrl+Shift+Z still work as usual.
@@ -347,7 +347,7 @@ Each V-notch tag shows the V's opening in degrees and how wide it is at the edge
 - **Smooth colours:** the stretch and excess colours blend smoothly across the surface, on the model, on the sheet and in the export, instead of showing each triangle.
 - **Unwraps are kept:** every unwrap is also kept in this browser. Opening a project again, or reloading the page, takes the unwraps from there, so only decals that changed are unwrapped again. The browser keeps the last 300.
 - **Stretch map in the export:** tick **Stretch map** in the Sheet settings and the SVG gets an extra layer under the cut lines: every piece in its stretch and excess colours, the suggested V-notches as red dashed lines and a legend under the sheet with the film and its limits. Open it in Illustrator, Inkscape or Affinity to plan cuts by hand. Hide or delete that layer before sending the file to the cutter.
-- **Suggested cuts are shown on the flat sheet** (for the selected decal, or all decals with Stretch on), and as dashed lines on the model while the **Knife** is on, so you can draw along them. Click one on the sheet to make it.
+- **Suggested cuts are shown on the flat sheet** (for the selected decal, or all decals with Stretch on), and as dashed lines on the model while the **Cut** tool is on, so you can draw along them. Click one on the sheet to make it.
 - **Suggested V-notches:** where a piece has too much film, red dashed lines on the sheet show suggested V-notches. Click one to cut it: FitFlat makes the cut on the frame, unwraps again and shows the result on the sheet and on the model, where you can adjust it with its handles in Edit mode. Ctrl+Z undoes it.
 - **Notch tool (V):** the **V** button above the sheet preview turns on the notch tool. It has two modes at the top of its panel. **Add notch** (crosshair cursor, key **A** switches): click a piece near its edge, the outer edge or the edge of a hole in it, to cut a V-notch with a rounded tip there; a yellow preview shows where it goes. After one notch the tool goes back to **Select**, so a stray click doesn't cut another; Shift-click to keep adding. A click right beside an existing notch picks that notch instead of cutting a second one. In **Select**, only a click on a notch does something to notches; a click on a piece selects its decal (so you can turn it), and dragging elsewhere moves the sheet. Set **Width** (at the edge), **Length** (into the piece) and **Tip r** (radius of the round tip, so the film does not tear) below the preview, or pick a template (Small V, Medium V, Long V, Wide V, Slit). **Save as template** keeps your own numbers in this browser. **Esc**, a click on the empty sheet or **Add notch** lets go of the selected notch; with no notch selected, the panel's numbers are the ones new notches get. In Select, click a notch to select it, then drag it along the edge or slide it with the arrow keys (1 mm, Shift: 5 mm), change its numbers, or press Delete. **Tail** is how far the V runs on out past the edge of the piece: its sides keep going and widening, so the cut clears the edge cleanly, also where it meets the edge at a slant (0: a little, by the width). **Turn** tilts the notch away from square to the edge, in degrees (counter-clockwise on the sheet): type it, drag the yellow knob just past the tip of the selected notch (Shift: 5° steps), or press **[** and **]** (1°, Shift: 5°). The notch turns about its mouth on the edge, on the frame too, and keeps its turn when you slide it along the edge. With no notch selected, Tail and Turn are what new notches get. **Enlarge** shows the pieces big to work on them. **Count in stretch** (on by default) makes the unwrap treat the notch as a slit along its centre line: the film may open or close there as the frame needs, so the stretch colours and numbers include the notch, and a note shows the stretch before and after. A notch in a hole's edge is only cut out of the flat piece, so it does not count in the stretch. The V is then cut out around that slit, and its round end reaches the slit's end, so no hairline cut is left past the tip. If the slits would make the stretch worse, the unwrap keeps the film closed at the notches and says so. On the model each notch is drawn as its V laid onto the surface. While the notch tool is on, the suggested V-notches on the sheet are only a guide: clicking near one places a notch, it doesn't make that cut. Turn it off for a selected notch (or for new ones, with none selected) to cut the notch out of the finished flat piece only. Either way the notch is cut on the sheet and in the SVG/DXF export; it is anchored on the frame, so it stays in place when the decal is unwrapped again, and a mirrored decal's other piece gets the same notch. If a notch reaches through the piece, FitFlat warns you: only the bigger part would be kept.
 - **Notch handles:** a selected notch has handles on the sheet besides the yellow turn knob: the white **square** on top, at the tip, sets its length; the white **dot** beside the mouth sets its width (both sides open or close together); the blue **diamond** below the mouth, outside the piece, sets the tail. Hold Shift for whole millimetres; Ctrl+Z undoes a change.
@@ -426,11 +426,11 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 
 | Key | Action |
 |---|---|
-| D / V / K | Draw / Edit / Knife |
+| D / V / K | Draw / Edit / Cut |
 | Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) | Undo / redo |
-| Enter | Close shape · apply knife cut · apply placement |
-| Esc | Stop drawing · clear knife · cancel |
-| Backspace / Delete | Delete selected points · with no points selected, the selected decal · remove last knife or outline point |
+| Enter | Close shape · apply cut · apply placement |
+| Esc | Stop drawing · clear cut line · cancel |
+| Backspace / Delete | Delete selected points · with no points selected, the selected decal · remove last cut-line or outline point |
 | Ctrl+A | Select all points of the decal |
 | Ctrl+D | Duplicate the selected decal |
 | M | Merge selected points |
@@ -441,7 +441,7 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 | X / Y / Z (while dragging) | Lock the move to an axis |
 | Ctrl + scroll / Alt + scroll | Turn / size the decal or selection (Shift: bigger steps) |
 | Alt + scroll / drag (nothing selected in Edit) | Precision: zoom, turn and slide the view at a fifth of the speed |
-| T | Knife: cut through on/off |
+| T | Cut: cut through on/off |
 | Q | Mirror: seam snap on/off |
 | 1 / 3 / 7 | Right / front / top view (Ctrl: left / back / bottom) |
 | 4 / 6, 8 / 2 | Turn / tilt the view by 45° |
@@ -454,7 +454,7 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 
 On a Mac use ⌘ instead of Ctrl.
 
-**Your own shortcuts:** **Help › Keyboard shortcuts** (or **Settings › Shortcuts › Change…**) lists every key. Click a key, then press the one you want (Esc keeps the old one). A key that is already used for something else is refused, with a note saying for what; give that one another key first. The new key replaces the built-in one, and Shift still works with it where the action uses Shift (such as R / Shift R). Keys for placing artwork, the knife and the notch tool only apply there, so they can share keys with each other. ↺ next to a key brings back the built-in one, **Reset all** all of them. Mouse gestures, the arrows, Enter, Esc and Delete keep their jobs. Your keys are kept in this browser.
+**Your own shortcuts:** **Help › Keyboard shortcuts** (or **Settings › Shortcuts › Change…**) lists every key. Click a key, then press the one you want (Esc keeps the old one). A key that is already used for something else is refused, with a note saying for what; give that one another key first. The new key replaces the built-in one, and Shift still works with it where the action uses Shift (such as R / Shift R). Keys for placing artwork, the Cut tool and the notch tool only apply there, so they can share keys with each other. ↺ next to a key brings back the built-in one, **Reset all** all of them. Mouse gestures, the arrows, Enter, Esc and Delete keep their jobs. Your keys are kept in this browser.
 
 ---
 
@@ -462,7 +462,7 @@ On a Mac use ⌘ instead of Ctrl.
 
 - **"The outline jumps onto a separate part of the model"** — keep each decal on one connected surface (one tube).
 - **"This shape wraps all the way around a tube"** — leave a small gap so the film can lie flat.
-- **High stretch (red)** — turn on *Stretch* to see where relief cuts belong, press *Relief cuts* in the list, make the decal narrower around the tube, or split it with the Knife.
+- **High stretch (red)** — turn on *Stretch* to see where relief cuts belong, press *Relief cuts* in the list, make the decal narrower around the tube, or split it with the Cut tool.
 - **Model looks tiny or huge, or zooming feels wrong** — the unit is wrong. Choose the right one in *Model units* (top bar) or open the model again.
 - **Too many points** — use *Simplify*. For the export, raise the **±** tolerance under *Clean curves*.
 - **Can't click a decal because another one is on top** — lock the one in the way.
