@@ -190,7 +190,7 @@ Wähle **Bearbeiten** und klicke ein Decal an.
 - **Strg-Klick** auf die Linie oder das Modell fügt einen Punkt hinzu; **Alt-Klick** löscht einen Punkt.
 - Einen Punkt auf seinen Nachbarn ziehen führt beide zusammen, oder mehrere auswählen und **M** drücken (*Zusammenführen*).
 - **Löschen** entfernt die ausgewählten Punkte.
-- **Teilen:** zwei Punkte ausgewählt — die Kontur zwischen ihnen teilen; ein Punkt — die Kontur dort öffnen.
+- **Teilen:** mit zwei ausgewählten Punkten einer geschlossenen Kontur — sie dazwischen in zwei Teile teilen.
 
 ### Punkttypen
 - **Auto** — Anfasser folgen den Nachbarpunkten (weich, automatisch).

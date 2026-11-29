@@ -190,7 +190,7 @@ Choose **Edit** and click a decal to select it.
 - **Ctrl-click** on the line or the model adds a point; **Alt-click** a point deletes it.
 - Drop a point onto its neighbour to merge them, or select several and press **M** (*Merge*).
 - **Delete** removes the selected points.
-- **Split:** two points selected — split the outline between them; one point — open the outline there.
+- **Split:** with two points of a closed outline selected — split it into two pieces between them.
 
 ### Point types
 - **Auto** — handles follow the neighbouring points (smooth, automatic).

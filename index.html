@@ -926,7 +926,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
           <span class="sep"></span>
           <button class="btn" id="mergeBtn" title="Merge the selected points into one (M)">Merge</button>
           <button class="btn" id="delPts" title="Delete the selected points (Delete)">Delete</button>
-          <button class="btn" id="splitBtn" title="Two points selected: split the outline between them. One point: open the outline there.">Split</button>
+          <button class="btn" id="splitBtn" title="Split the outline into two pieces between the two selected points">Split</button>
           <button class="btn" id="selAll" title="Select every point of this decal (Ctrl+A)">Select all</button>
           <span class="sep"></span>
           <button class="btn" id="smoothBtn" title="Even out the selected points and give them automatic handles">Smooth curve</button>
@@ -6614,7 +6614,7 @@ function updateUI() {
     const types = new Set(L.map(i => { const c = S.sel.decal.ctrl[i]; return ptype(c) === 'bezier' ? (c.broken ? 'broken' : 'smooth') : ptype(c); }));
     document.querySelectorAll('#ptType button').forEach(b => { b.disabled = !L.length; b.setAttribute('aria-pressed', types.size === 1 && types.has(b.dataset.t)); });
     $('#mergeBtn').disabled = L.length < 2; $('#delPts').disabled = !L.length;
-    const sd = S.sel?.decal; $('#splitBtn').disabled = !(sd && sd.closed && (L.length === 1 || L.length === 2)); $('#splitBtn').textContent = L.length === 1 ? 'Open here' : 'Split';
+    const sd = S.sel?.decal; $('#splitBtn').hidden = !(sd && sd.closed && L.length === 2); $('#splitBtn').disabled = false; // only with two points: split between them
     $('#smoothBtn').textContent = L.length ? 'Smooth curve' : 'Smooth all'; $('#roundBtn').textContent = L.length ? 'Round corners' : 'Round all'; $('#simpBtn').textContent = L.length ? 'Simplify' : 'Simplify all';
   }
   const st = S.decals.length ? staleDecals().length : 0;
@@ -8712,13 +8712,13 @@ $('#gPlane').addEventListener('change', e => { S.grid.plane = e.target.value; gr
 function splitAtPoints() {
   const L = selList(), d = S.sel?.decal; if (!d) return;
   if (d.mergedMap) { flash('Apply the mirror first (Apply in the decal list) to split a symmetric decal.'); return; }
-  if (L.length === 1 && d.closed) { // open the outline at this point
+  if (false && L.length === 1 && d.closed) { // (opening a closed outline at one point is no longer offered: it changed nothing visible)
     pushHistory('Split'); const i = L[0];
     const ctrl = [...d.ctrl.slice(i), ...d.ctrl.slice(0, i + 1)].map(cloneC);
     ctrl[ctrl.length - 1].hout = ctrl[ctrl.length - 1].p.slice(); ctrl[0].hin = ctrl[0].p.slice();
     d.ctrl = ctrl; d.closed = false; d.res = null; d.twin = null; S.sel = null; updateDecalVisual(d, true); updateUI(); flash('Outline opened at that point.'); return;
   }
-  if (L.length !== 2 || !d.closed) { flash('Select two points on a closed outline to split between them, or one point to open it.'); return; }
+  if (L.length !== 2 || !d.closed) { flash('Select two points on a closed outline to split between them.'); return; }
   const [i, j] = L; if (j - i < 1 || (i === 0 && j === d.ctrl.length - 1 && d.ctrl.length < 4)) { flash('Pick two points that are not next to each other.'); return; }
   pushHistory('Split');
   const A = d.ctrl.slice(i, j + 1).map(cloneC), B = [...d.ctrl.slice(j), ...d.ctrl.slice(0, i + 1)].map(cloneC);
@@ -9942,6 +9942,8 @@ const DE = {
   "Drag to set the tail: how far the V runs on out past the edge, widening, so the cut clears it (Shift: whole mm)": "Ziehen, um die Verlängerung einzustellen: wie weit das V über den Rand hinaus weiterläuft, breiter werdend, damit der Schnitt den Rand sauber trennt (Umschalt: ganze mm)",
   "How far the V runs on out past the edge of the piece, widening like the V, so the cut clears the edge (0: a little, by the width). Or drag the blue diamond below the selected notch": "Wie weit das V über den Rand des Teils hinaus weiterläuft, breiter werdend wie das V, damit der Schnitt den Rand sauber trennt (0: ein wenig, je nach Breite). Oder die blaue Raute unter der ausgewählten Kerbe ziehen",
   "Unwrap with the notch changes (Enter). Done by itself when you let go of the notch": "Mit den Kerbenänderungen abwickeln (Enter). Geschieht von selbst, wenn du die Kerbe loslässt",
+  "Split the outline into two pieces between the two selected points": "Die Kontur zwischen den beiden ausgewählten Punkten in zwei Teile teilen",
+  "Select two points on a closed outline to split between them.": "Zwei Punkte auf einer geschlossenen Kontur auswählen, um dazwischen zu teilen.",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
