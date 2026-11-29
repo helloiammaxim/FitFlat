@@ -5882,7 +5882,7 @@ function heatImage(res, p, mf, oy, pxmm, maxPx) {
     const Q = U.map(u => mf(p.tf([u[0], -u[1]]))), V = [0, 1, 2].map(k => hv.get(T[3*f+k]) || [0, 0]);
     for (const q of Q) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } tris.push([Q, V]); }
   if (!tris.length) return null;
-  const key = [res._v, p.id, p.x, p.y, p.w, p.h, x0, y0, pxmm, maxPx, filmMax()].join('|'), hit = heatImgCache.get(key); if (hit) return { ...hit, y: hit.y0 + oy };
+  const key = [res._v, p.id, p.x, p.y, p.w, p.h, x0, y0, pxmm, maxPx, filmMax(), previewWarpOn() ? 'w' : ''].join('|'), hit = heatImgCache.get(key); if (hit) return { ...hit, y: hit.y0 + oy };
   const bw = x1 - x0, bh = y1 - y0, k = Math.min(pxmm, Math.sqrt(maxPx / Math.max(1, bw * bh))), W = Math.max(1, Math.ceil(bw * k)), H = Math.max(1, Math.ceil(bh * k));
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), img = cx.createImageData(W, H), D = img.data;
   for (const [Q, V] of tris) {
@@ -6853,6 +6853,7 @@ function sheetVB() {
   const r = svg.getBoundingClientRect(), mmPx = Math.max(v.w / Math.max(1, r.width), v.h / Math.max(1, r.height));
   svg.querySelectorAll('pattern').forEach((p, i) => p.querySelectorAll('path').forEach(q => q.setAttribute('stroke-width', (mmPx * (i === 0 ? 0.5 : 0.9)).toFixed(4))));
   // the V handles keep their size on screen
+  const lens = svg.querySelector('#pvLens'); if (lens) { lens.setAttribute('r', (mmPx * 70).toFixed(3)); svg.querySelector('#pvStd')?.setAttribute('stdDeviation', Math.max(2.5, mmPx * 5).toFixed(3)); } // preview without a licence
   svg.querySelectorAll('.vh circle').forEach(c => c.setAttribute('r', (mmPx * 8).toFixed(3))); svg.querySelectorAll('.vh text').forEach(t => t.setAttribute('font-size', (mmPx * 12).toFixed(3)));
 }
 // suggestions sit close together and their click strips overlap: the dashed line nearest to the pointer is the one meant
@@ -6928,7 +6929,7 @@ function sheetZoom(k, cx, cy) {
 // ---------- cutting on the sheet: a straight cut drawn on a flat piece, wrapped back onto the frame as a relief cut ----------
 function sheetToPiece(sx, sy) {
   const sh = S.sheet, P = S.packing; if (!P) return null; const SH = P.H, gapY = Math.max(SH * 0.06, 20);
-  for (const p of P.placed) { const oy = p.sheet * (SH + gapY); let x = sx; const y = sy - oy; if (sh.mirror) x = 2 * p.x + p.w - x;
+  for (const p of P.placed) { const oy = p.sheet * (SH + gapY), W = pieceWarp(p), uw = W ? W.inv([sx, sy - oy]) : [sx, sy - oy]; let x = uw[0]; const y = uw[1]; if (sh.mirror) x = 2 * p.x + p.w - x;
     if (x < p.x - 3 || x > p.x + p.w + 3 || y < p.y - 3 || y > p.y + p.h + 3) continue;
     const A = p.tf([0, 0]), B = p.tf([1, 0]), C = p.tf([0, 1]), ex = [B[0] - A[0], B[1] - A[1]], ey = [C[0] - A[0], C[1] - A[1]], det = ex[0] * ey[1] - ex[1] * ey[0]; if (!det) continue;
     const rx = x - A[0], ry = y - A[1], a = (rx * ey[1] - ry * ey[0]) / det, b = (ex[0] * ry - ex[1] * rx) / det;
@@ -7031,7 +7032,7 @@ function sheetCutEnd(e) {
   // a sheet point in this piece's own coordinates (it may lie outside the piece)
   const A = p.tf([0, 0]), B = p.tf([1, 0]), Cc = p.tf([0, 1]), ex = [B[0] - A[0], B[1] - A[1]], ey = [Cc[0] - A[0], Cc[1] - A[1]], det = ex[0] * ey[1] - ex[1] * ey[0];
   const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20));
-  const uvOf = (px, py) => { let x = px; if (S.sheet.mirror) x = 2 * p.x + p.w - x; const rx = x - A[0], ry = py - oy - A[1]; return [(rx * ey[1] - ry * ey[0]) / det, -((ex[0] * ry - ex[1] * rx) / det)]; };
+  const PW = pieceWarp(p), uvOf = (px, py) => { if (PW) { const z = PW.inv([px, py - oy]); px = z[0]; py = z[1] + oy; } let x = px; if (S.sheet.mirror) x = 2 * p.x + p.w - x; const rx = x - A[0], ry = py - oy - A[1]; return [(rx * ey[1] - ry * ey[0]) / det, -((ex[0] * ry - ex[1] * rx) / det)]; };
   const uvA = C.hit && C.hit.p === p ? C.hit.uv : uvOf(C.a[0], C.a[1]), uvB = end && end.p === p ? end.uv : uvOf(q.x, q.y);
   makeSheetCut(p, uvA, uvB);
 }
@@ -7330,8 +7331,29 @@ $('#notchRelief').addEventListener('click', () => { const sel = selNotch();
   if (!sel) { S.notch.relief = !S.notch.relief; renderNotchBar(); return; }
   pushHistory(sel.n.relief ? 'Notch out of stretch' : 'Notch counted in stretch'); if (sel.n.relief) delete sel.n.relief; else sel.n.relief = true; notchEdited(sel.d); });
 // the notch outline drawn over the sheet: for selecting and dragging, and as the preview where a click would put one
+// Without a licence the web version's sheet is a preview: each piece is drawn a few per cent sheared and scaled,
+// with a slight wave, so a screenshot or a copied outline does not cut a pattern that fits. Stretch colours, cuts and
+// notches follow the same warp, so the preview still reads right. The export (licence only) is exact.
+const previewWarpOn = () => !!window.__FFX_SEALED && !window.__FFX;
+const warpCache = new Map();
+function pieceWarp(p) {
+  if (!previewWarpOn() || !p) return null;
+  const key = [p.id, p.x, p.y, p.w, p.h].join('|'); let W = warpCache.get(key); if (W) return W;
+  let h = 2166136261; for (const ch of String(p.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); h >>>= 0;
+  const r = k => ((h >>> (k * 3)) & 1023) / 1023; // stable for a piece, different between pieces
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2, ax = -0.018 - 0.012 * r(0), ay = -0.022 - 0.012 * r(1), sk = (r(2) < 0.5 ? -1 : 1) * (0.018 + 0.01 * r(3));
+  const A = 0.7, f1 = 2 * Math.PI / (90 + 50 * r(4)), f2 = 2 * Math.PI / (110 + 50 * r(5)), g1 = 2 * Math.PI * r(6), g2 = 2 * Math.PI * r(7);
+  const fwd = ([x, y]) => { const dx = x - cx, dy = y - cy; return [cx + dx * (1 + ax) + sk * dy + A * Math.sin(f1 * y + 0.5 * f2 * x + g1), cy + dy * (1 + ay) + A * Math.sin(f2 * x + 0.5 * f1 * y + g2)]; };
+  const inv = q => { let z = [q[0], q[1]]; for (let i = 0; i < 8; i++) { const w = fwd(z); z = [z[0] + q[0] - w[0], z[1] + q[1] - w[1]]; } return z; };
+  W = { fwd, inv }; if (warpCache.size > 400) warpCache.clear(); warpCache.set(key, W); return W;
+}
+// a piece's own sheet mapping as drawn: mirror (if the sheet is mirrored), then the preview warp
+// the sharp circle follows the pointer over the sheet, and goes away when it leaves
+$('#sheet').addEventListener('pointermove', e => { if (!previewWarpOn()) return; const q = sheetPt(e.clientX, e.clientY); if (!q) return; S.pvLens = [q.x, q.y]; const L = $('#pvLens'); if (L) { L.setAttribute('cx', q.x.toFixed(2)); L.setAttribute('cy', q.y.toFixed(2)); } });
+$('#sheet').addEventListener('pointerleave', () => { S.pvLens = null; const L = $('#pvLens'); if (L) { L.setAttribute('cx', -1e5); L.setAttribute('cy', -1e5); } });
+function sheetMf(p) { const m = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : q => q, W = pieceWarp(p); return W ? q => W.fwd(m(q)) : m; }
 function notchSheetPath(p, ring) {
-  const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : q => q;
+  const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = sheetMf(p);
   return 'M' + ring.map(u => { const q = mf(p.tf([u[0], -u[1]])); return `${q[0].toFixed(2)} ${(q[1] + oy).toFixed(2)}`; }).join('L') + 'Z';
 }
 function notchGhost(q) {
@@ -7374,9 +7396,10 @@ function renderSheet() {
   if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="#FFFFFF" fill-opacity=".9"/>`;
   let area = 0;
   let sugg = '';
+  const sPieces = s.length;
   for (const p of S.packing.placed) {
     const info = S.pieceInfo[p.id], d = info.decal, oy = p.sheet * (SH + gapY);
-    const mf = sh.mirror ? ([x, y]) => [2*p.x + p.w - x, y] : q => q;
+    const mf = sheetMf(p);
     const pts = p.pts.map(mf), act = S.active === d, hl = (p.holes || []).map(h => h.map(mf));
     const ringA = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a) / 2; };
     area += ringA(pts) - hl.reduce((t, h) => t + ringA(h), 0);
@@ -7399,7 +7422,7 @@ function renderSheet() {
       const on = S.notch.sel && S.notch.sel.d === d.id && S.notch.sel.i === i;
       const ring = notchRing(q.M, q.T, q.L ? { ...n, L: q.L } : n), path = `<path class="nt" data-d="${d.id}" data-i="${i}" data-p="${p.id}" d="${notchSheetPath(p, ring)}" fill="${on ? 'rgba(255,214,10,.3)' : 'rgba(255,255,255,.08)'}" stroke="${on ? '#FFD60A' : 'rgba(255,255,255,.7)'}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
       if (on && !tw && !sugg.includes('id="ntTurnG"')) { // the turn handle: a knob a little past the tip, on a dial round the mouth (sized for the zoom in placeTurnKnob)
-        const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = S.sheet.mirror ? ([x, y]) => [2 * p.x + p.w - x, y] : z => z, sp = u => { const z = mf(p.tf([u[0], -u[1]])); return [z[0], z[1] + oy]; };
+        const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20)), mf = sheetMf(p), sp = u => { const z = mf(p.tf([u[0], -u[1]])); return [z[0], z[1] + oy]; };
         const dir = [q.T[0] - q.M[0], q.T[1] - q.M[1]], dl = Math.hypot(...dir) || 1, Le = q.L || n.L, Lt = Le, M = sp(q.M), Tp = sp([q.M[0] + dir[0] / dl * Lt, q.M[1] + dir[1] / dl * Lt]), a = n.a || 0;
         const tl = notchTail(n), Xo = sp([q.M[0] - dir[0] / dl * tl, q.M[1] - dir[1] / dl * tl]), A1 = sp([q.M[0] - dir[1] / dl * n.w / 2, q.M[1] + dir[0] / dl * n.w / 2]);
         const hT = k => esc(tr(k === 'L' ? 'Drag to make the notch longer or shorter (Shift: whole mm)' : k === 'x' ? 'Drag to set the tail: how far the V runs on out past the edge, widening, so the cut clears it (Shift: whole mm)' : 'Drag to make the notch wider or narrower (Shift: whole mm)'));
@@ -7418,6 +7441,17 @@ function renderSheet() {
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none">${esc(info.name)}</text>`; }
   }
+  if (previewWarpOn() && S.packing.placed.length) { // the pieces blurred, sharp only in a soft circle round the pointer
+    const pm = s.slice(sPieces); s = s.slice(0, sPieces);
+    s += `<defs><filter id="pvBlur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="pvStd" stdDeviation="3"/></filter>`
+      + `<radialGradient id="pvGrad"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>`
+      + `<mask id="pvMask" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><circle id="pvLens" cx="${S.pvLens ? S.pvLens[0] : -1e5}" cy="${S.pvLens ? S.pvLens[1] : -1e5}" r="40" fill="url(#pvGrad)"/></mask></defs>`
+      + `<g filter="url(#pvBlur)">${pm}</g><g mask="url(#pvMask)">${pm}</g>`;
+  }
+  if (previewWarpOn() && S.packing.placed.length) { // say so on the sheet itself
+    const fs = Math.max(6, sh.w / 48), txt = esc(tr('Preview · not to scale · export for the exact pattern')); let wm = '';
+    for (let i = 0; i < n; i++) for (let y = fs * 2; y < SH; y += fs * 5) for (let x = -sh.w * 0.2; x < sh.w; x += fs * 22) wm += `<text x="${x.toFixed(1)}" y="${(i * (SH + gapY) + y).toFixed(1)}" font-size="${fs.toFixed(1)}" transform="rotate(-18 ${x.toFixed(1)} ${(i * (SH + gapY) + y).toFixed(1)})">${txt}</text>`;
+    s += `<g class="wmark" fill="#FFFFFF" fill-opacity=".1" font-family="Barlow, Arial, sans-serif" font-weight="600" pointer-events="none">${wm}</g>`; }
   svg.innerHTML = s + sugg; sheetVB(); renderNotches3D();
   const ssugGo = g => { if (!g || S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); };
   svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); ssugGo(ssugAt(e) || g); }));
@@ -9995,6 +10029,7 @@ const DE = {
   "{0}% is the worst spot of the piece; on average it stretches {1}%. Click to show the spot": "{0} % ist die schlimmste Stelle des Teils; im Durchschnitt dehnt es sich {1} %. Klicken, um die Stelle zu zeigen",
   "max stretch": "max. Dehnung",
   "Cut": "Schneiden",
+  "Preview · not to scale · export for the exact pattern": "Vorschau · nicht maßstäblich · für den exakten Schnitt exportieren",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
