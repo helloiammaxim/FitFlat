@@ -130,6 +130,8 @@ body.nohints [data-tip]:is(h2){ cursor:help; }
 .busy span{ background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border:1px solid var(--line); box-shadow:var(--shadow); padding:12px 18px; border-radius:12px; }
 .drop{ position:absolute; inset:10px; border:2px dashed var(--accent); border-radius:16px; display:none; place-items:center; font-weight:600; background:color-mix(in srgb, var(--stage) 80%, transparent); }
 .stage.dragging .drop{ display:grid; }
+.emptyst{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:3; display:grid; gap:8px; justify-items:center; text-align:center; max-width:360px; padding:22px 26px; border-radius:16px; background:var(--glass); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); box-shadow:var(--shadow); }
+.emptyst b{ font-size:16px; } .emptyst span{ color:var(--muted); font-size:13px; line-height:1.4; } .emptyst div{ display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; justify-content:center; }
 .legend{ position:absolute; right:12px; bottom:12px; border-radius:10px; padding:6px 10px; font-size:12px; display:none; align-items:center; gap:8px; }
 .legend.on{ display:flex; }
 .legend .bar{ width:90px; height:8px; border-radius:4px; background:linear-gradient(90deg,#1FA67A,#F2C230 50%,#E0453A); }
@@ -782,7 +784,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, Ctrl + middle or scroll zooms; Alt + left emulates the middle button">Blender</button></div></div>
       <div class="trow"><span>Trackpad</span><label class="tsw" title="On by default: on a trackpad two fingers turn the view, Shift + two fingers slide it, pinch zooms (like Blender on a Mac); a mouse wheel still zooms, FitFlat tells them apart. Off: two fingers zoom too"><input type="checkbox" id="padSw" role="switch" aria-label="Two-finger swipe turns the view"><i></i></label></div>
       <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="What happens after Union, Subtract or Intersect: ask each time, keep the originals editable, or apply it for good"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
-      <div class="trow"><span>Frame builder</span><label class="tsw" title="On by default: shows the Frame builder, which builds a frame from geometry numbers. Off if you only work with your own models or scans"><input type="checkbox" id="fbSw" role="switch" aria-label="Show the Frame builder"><i></i></label></div>
+      <div class="trow"><span>Frame builder</span><label class="tsw" title="Off by default. On: shows the Frame builder, which builds a frame from geometry numbers, for when you have no model or scan of the frame"><input type="checkbox" id="fbSw" role="switch" aria-label="Show the Frame builder"><i></i></label></div>
       <div class="trow"><span>Shortcuts</span><button type="button" class="btn" id="keysSet" title="See every keyboard shortcut and set your own">Change…</button></div>
       <div class="trow"><span>Hints</span><label class="tsw" title="On: the explanations in the panels and the tips at the bottom of the view are shown. Off: hover a panel's heading to read its explanation, and click the (i) at the bottom left for the tip"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
       <div class="trow"><span>Model units</span><select class="btn" id="units" aria-label="Model units" title="Model units">
@@ -1007,6 +1009,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></button><span id="hint" role="status"></span></div>
       <div class="legend" id="legend"><span>0%</span><span class="bar"></span><span id="legStretch">4%+ stretch</span><span class="bar fold"></span><span id="legFold">2%+ folds</span></div>
       <div class="busy" id="busy"><span>Working…</span></div>
+      <div class="emptyst" id="emptyStage" hidden><b>No frame yet</b><span>Import a 3D model or scan of your frame, or open a saved project. You can also drop a file here.</span><div><button type="button" class="btn primary" id="emptyImport">Import model or scan…</button><button type="button" class="btn" id="emptyOpen">Open project</button></div></div>
       <div class="drop">Drop a 3D model or scan, project .json or .svg artwork</div>
     </section>
     <aside class="panel">
@@ -3088,7 +3091,7 @@ function buildModel() {
     side: THREE.DoubleSide,
   }));
   pickScene.add(pickMesh);
-  S.model = M;
+  S.model = M; $('#emptyStage').hidden = true;
   $('#modelinfo').textContent = `${src.name}: ${[size[0], size[2], size[1]].map(v => Math.round(v)).join(' × ')} mm`; // shown Z-up: length × width × height
   // fit view
   const c = new THREE.Vector3((mn[0]+mx[0])/2, (mn[1]+mx[1])/2, (mn[2]+mx[2])/2);
@@ -4002,13 +4005,13 @@ $('#keysSet').addEventListener('click', () => openKeys());
 // Settings › After a boolean: the choice "Don't ask again" stored, and the way back to being asked
 try { $('#boolPref').value = localStorage.getItem('decal-studio-boolkeep') || ''; } catch (e) {}
 $('#boolPref').addEventListener('change', e => { try { if (e.target.value) localStorage.setItem('decal-studio-boolkeep', e.target.value); else localStorage.removeItem('decal-studio-boolkeep'); } catch (er) {} });
-// Settings › Frame builder: on by default; off hides its button, its choice under New and its step in the tour
+// Settings › Frame builder: off by default; off hides its button, its choice under New and its step in the tour
 function setFrameBuilder(on) {
   $('#geoBtn').hidden = !on; $('#newFrame').hidden = !on; const li = document.querySelector('#tour .intro li[data-t="frame"]'); if (li) li.hidden = !on;
-  $('#fbSw').checked = on; try { if (on) localStorage.removeItem('fitflat-framebuilder'); else localStorage.setItem('fitflat-framebuilder', '0'); } catch (e) {}
+  $('#fbSw').checked = on; try { if (on) localStorage.setItem('fitflat-framebuilder', '1'); else localStorage.removeItem('fitflat-framebuilder'); } catch (e) {}
 }
-{ let on = true; try { on = localStorage.getItem('fitflat-framebuilder') !== '0'; } catch (e) {} setFrameBuilder(on); }
-$('#fbSw').addEventListener('change', e => { setFrameBuilder(e.target.checked); flash(e.target.checked ? 'Frame builder on.' : 'Frame builder off. Turn it back on in Settings.'); });
+{ let on = false; try { on = localStorage.getItem('fitflat-framebuilder') === '1'; } catch (e) {} setFrameBuilder(on); }
+$('#fbSw').addEventListener('change', e => { setFrameBuilder(e.target.checked); if (e.target.checked && !S.model) demoFrame(); flash(e.target.checked ? 'Frame builder on.' : 'Frame builder off. Turn it back on in Settings.'); });
 if (Object.keys(USER_KEYS).length) setTimeout(applyKeyLabels, 0);
 KEY_CTX.place = () => !!S.placing; KEY_CTX.knife = () => S.mode === 'knife'; KEY_CTX.notch = () => !!S.notch?.on;
 // the keys shown in menus and on buttons follow your own shortcuts
@@ -10037,7 +10040,11 @@ const DE = {
   "{0}% is the worst spot of the piece; on average it stretches {1}%. Click to show the spot": "{0} % ist die schlimmste Stelle des Teils; im Durchschnitt dehnt es sich {1} %. Klicken, um die Stelle zu zeigen",
   "max stretch": "max. Dehnung",
   "Cut": "Schneiden",
-  "On by default: shows the Frame builder, which builds a frame from geometry numbers. Off if you only work with your own models or scans": "Standardmäßig an: zeigt den Rahmen-Baukasten, der einen Rahmen aus Geometriedaten baut. Aus, wenn Sie nur mit eigenen Modellen oder Scans arbeiten",
+  "No frame yet": "Noch kein Rahmen",
+  "Import a 3D model or scan of your frame, or open a saved project. You can also drop a file here.": "Importiere ein 3D-Modell oder einen Scan deines Rahmens, oder öffne ein gespeichertes Projekt. Du kannst eine Datei auch hier ablegen.",
+  "Import model or scan…": "Modell oder Scan importieren…",
+  "Open project": "Projekt öffnen",
+  "Off by default. On: shows the Frame builder, which builds a frame from geometry numbers, for when you have no model or scan of the frame": "Standardmäßig aus. An: zeigt den Rahmen-Baukasten, der einen Rahmen aus Geometriedaten baut, falls kein Modell oder Scan des Rahmens vorliegt",
   "Show the Frame builder": "Rahmen-Baukasten anzeigen",
   "Frame builder on.": "Rahmen-Baukasten an.",
   "Frame builder off. Turn it back on in Settings.": "Rahmen-Baukasten aus. In den Einstellungen wieder einschalten.",
@@ -10878,7 +10885,10 @@ function setLang(l) {
 }
 document.querySelectorAll('#lang [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
-demoFrame();
+// with the Frame builder off (the default) FitFlat opens empty and asks for a model; with it on, a start frame is ready to try
+if ($('#fbSw').checked) demoFrame(); else $('#emptyStage').hidden = false;
+$('#emptyImport').addEventListener('click', () => $('#file').click());
+$('#emptyOpen').addEventListener('click', () => openProjects());
 setLang(LANG);
 
 // The welcome: the logo unrolling, shown once on the first visit. It leads into a short tour that points at the real controls;
@@ -10886,7 +10896,7 @@ setLang(LANG);
 {
   const dlg = $('#introDlg'), tour = $('#tour'), spot = $('#tourSpot'), card = $('#tourCard'), KEY = 'decal-studio-intro';
   let steps = [...tour.querySelectorAll('.intro li')]; const dots = $('#introDots'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const liveSteps = () => { const all = [...tour.querySelectorAll('.intro li')]; all.forEach(li => li.classList.remove('on')); steps = all.filter(li => !li.hidden); dots.innerHTML = steps.map(() => '<i></i>').join(''); }; // a step for a hidden tool is left out
+  const liveSteps = () => { const all = [...tour.querySelectorAll('.intro li')]; all.forEach(li => li.classList.remove('on')); const st = all.find(li => li.dataset.t === 'stage'); if (st) st.hidden = !S.model; steps = all.filter(li => !li.hidden); dots.innerHTML = steps.map(() => '<i></i>').join(''); }; // a step for a hidden tool is left out
   let at = 0, tabWas = null;
   dots.innerHTML = steps.map(() => '<i></i>').join('');
   // The frames in the tour are the tool's own: side views built from the frame presets, with their real angles and tube diameters.
