@@ -320,6 +320,8 @@ Jede Zeile zeigt die Farbe des Decals (auf den Punkt klicken, um eine aus der Pa
 
 - ein lila **Falten**-Etikett — das flache Teil ist irgendwo größer als der Rahmen: dort hat die Folie zu viel Material und kann Falten werfen.
 
+Beide Zahlen sind die **schlimmste Stelle** des Teils, kein Durchschnitt (beim Darüberfahren zeigt das Etikett den Durchschnitt). **Klick ein Etikett** an, um die Ansicht zu dieser Stelle zu bringen; ein Ring markiert sie kurz.
+
 **Dehnung** in der Ansichtsleiste färbt jedes Decal auf dem Modell und jedes Teil auf dem Bogen in zwei Skalen: grün → gelb → rot, wo sich die Folie **dehnen** muss, grün → hellblau → dunkelblau, wo sie zu viel Material hat und **Falten** werfen kann. Falten zählen ab der halben Dehnungsgrenze, weil Folie sie schlechter verträgt. Falten gehören zu Wölbungen: eine V-Kerbe oder **Folie auf Spannung** nimmt sie heraus.
 
 Schaltflächen in der Zeile: **Spiegeln**, **Anwenden** (Spiegelung), **Umkehren** (die Folie deckt die Fläche außerhalb der Kontur statt innerhalb, z. B. um ein Rohrende), **Lösen** (ein Loch zu einem eigenen Teil machen), **Duplizieren**, **🔒 Sperren**, **Löschen**.
