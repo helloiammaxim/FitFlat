@@ -7991,8 +7991,29 @@ function knifeCutOnce(d, K) {
   const segRange = (from, to) => { const r = new Set(); for (let q = from; q <= to; q++) r.add(q); return r; };
   da.cutSegs = segRange(j - i, A.length - 1); db.cutSegs = segRange(d.ctrl.length - j + i, B.length - 1);
   da.cutPts = db.cutPts = cutPts;
-  removeDecal(d, true); solveNow(da); solveNow(db);
-  return [da, db];
+  const hs = holesOf(d); removeDecal(d, true); solveNow(da); solveNow(db);
+  return rehomeHoles(hs, [da, db]);
+}
+// after a decal is cut in pieces, its holes go with them: a hole inside one piece stays a hole of that piece; a hole the cut
+// runs through is cut into the outline of each piece it overlaps. Returns the pieces (some may have been replaced)
+function rehomeHoles(hs, pieces) {
+  let ps = pieces.filter(P => P.res && !P.res.error);
+  for (const h of hs) {
+    if (!h.res || h.res.error) { h.stale = false; solveNow(h); }
+    const pts = h.res?.samples?.length ? h.res.samples.map(q => ({ point: q.point, face: q.face })) : h.ctrl.map(c => ({ point: c.p, face: c.face }));
+    const cnt = ps.map(P => pts.filter(q => insideDecal(P, q)).length), k = cnt.findIndex(c => c >= pts.length * 0.97);
+    if (k >= 0) { h.holeOf = ps[k].id; h.color = ps[k].color; updateDecalVisual(h, false); continue; }
+    for (const P of ps.filter((P, i) => cnt[i] > 0)) {
+      const r = h.res && !h.res.error ? booleanCore('difference', P, { ctrl: h.ctrl, closed: true, res: h.res, mirror: false, name: 'hole' }) : null;
+      if (!r || r.error || !r.made?.length) continue;
+      for (const x of [...holesOf(P), P]) removeDecal(x, true);
+      const at = Math.max(0, S.decals.length); for (const nd of r.made) S.decals.splice(at, 0, nd); solveMade(r.made);
+      for (const nd of r.made) nd._knifeDone = true; // made along the cut already: the same knife line must not cut it again
+      ps = ps.filter(x => x !== P).concat(r.made.filter(x => !x.holeOf));
+    }
+    removeDecal(h, true);
+  }
+  return ps;
 }
 // the knife line reflected to the other side of the frame
 function mirroredKnife(K) {
@@ -8104,10 +8125,10 @@ function knifeCutAll(Ks, before, skip) {
       while (queue.length && guard++ < 400) {
         const d = queue.shift(); if (!S.decals.includes(d)) continue;
         const made = knifeCutOnce(d, KK);
-        if (made) { cuts++; for (const m of made) if (d._symSide != null) m._symSide = d._symSide; queue.push(...made); }
+        if (made) { cuts++; for (const m of made) if (d._symSide != null) m._symSide = d._symSide; queue.push(...made.filter(m => !m._knifeDone)); }
       }
     }
-    for (const d of S.decals) { delete d.cutSegs; delete d.cutPts; }
+    for (const d of S.decals) { delete d.cutSegs; delete d.cutPts; delete d._knifeDone; }
     if (!cuts) { if (expanded && before) applySnapshot(before); return null; }
     return { cuts, mirrored: !!Ks.mirrored };
   }
@@ -8752,10 +8773,10 @@ function splitAtPoints() {
   for (const P of [A, B]) { P[0].hin = P[0].p.slice(); P[0].broken = true; P[0].type = ptype(P[0]) === 'auto' ? 'bezier' : P[0].type; P[P.length - 1].hout = P[P.length - 1].p.slice(); P[P.length - 1].broken = true; }
   for (const P of [A, B]) for (const c of [P[0], P[P.length - 1]]) if (!c.hin || !c.hout) { const H = Core.handlesFor(d.ctrl, d.ctrl.findIndex(q => q.p[0] === c.p[0] && q.p[1] === c.p[1]), true); c.hin = c.hin || H[0]; c.hout = c.hout || H[1]; }
   for (const P of [A, B]) while (P.length < 3) { const m = P[0].p.map((v, k) => (v + P[1].p[k]) / 2); const h = Core.closestPoint(S.model.mesh, S.model.grid, m, 80); P.splice(1, 0, { p: h.point, face: h.face, type: 'corner' }); }
-  const da = newDecalFrom(d, A, true, 'a'), db = newDecalFrom(d, B, true, 'b');
+  const da = newDecalFrom(d, A, true, 'a'), db = newDecalFrom(d, B, true, 'b'), hs = holesOf(d);
   removeDecal(d, true); S.sel = null;
   setBusy('Unwrapping both pieces…');
-  prepareUnwraps([da, db]).then(() => { solveNow(da); solveNow(db); S.active = da; setBusy(false); renderHandles(); updateUI(); flash('Split into two pieces.'); });
+  prepareUnwraps([da, db]).then(() => { solveNow(da); solveNow(db); const ps = rehomeHoles(hs, [da, db]); S.active = ps[0] || da; setBusy(false); renderHandles(); updateUI(); flash('Split into two pieces.'); });
 }
 // a closed knife loop cuts its area out of every decal it overlaps
 // a closed loop that cuts through: everything inside the drawn area, on every layer, is cut away
