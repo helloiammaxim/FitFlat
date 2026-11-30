@@ -755,7 +755,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .topbar, :root[data-style="glass"] .viewbar, :root[data-style="glass"] .pointbar, :root[data-style="glass"] .placebar{ border-radius:18px; border-color:var(--gedge); }
 :root[data-style="glass"] .legend{ right:362px; bottom:60px; border-radius:14px; }
 :root[data-style="glass"] .hint{ margin-bottom:48px; }
-:root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .sum, :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
+:root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
 :root[data-style="glass"] .badge{ border-radius:10px; color:#fff !important; font-weight:500; background:radial-gradient(90% 160% at 55% 60%, #F26B1F 0%, #F5962C 40%, #E8A878 75%, #C9D1DB 100%) !important; }
 :root[data-style="glass"] .badge.ok{ background:radial-gradient(120% 140% at 50% 120%, #1FA67A 0%, #23966F 60%, #17835F 100%) !important; }
 :root[data-style="glass"] .badge.fold{ background:radial-gradient(90% 160% at 55% 60%, #0E9F98 0%, #23B0C4 40%, #7FC3D6 75%, #C9D1DB 100%) !important; }
@@ -765,6 +765,18 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .pie .it{ font-weight:400; }
 :root[data-style="glass"] .panel .btn:not(.primary):not([aria-pressed="true"]){ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.08); border-radius:12px; }
 :root[data-style="glass"] .panel .row{ border-radius:14px; } :root[data-style="glass"] .panel .row:not(.active){ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.06); }
+:root[data-style="glass"] .panel .seg{ flex-wrap:wrap; max-width:100%; border-radius:12px; }
+:root[data-style="glass"] .panel .seg button{ border-radius:10px; }
+:root[data-style="glass"] .panel input:not([type=checkbox]):not([type=radio]):not([type=range]), :root[data-style="glass"] .panel select{ background:var(--gpill); border:0 !important; border-radius:10px; box-shadow:inset 0 0 0 .5px var(--line); }
+:root[data-style="glass"] .top .tbtn.wide, :root[data-style="glass"] .top .split{ border-radius:14px; }
+:root[data-style="glass"] .top .tbtn.wide{ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.08); }
+:root[data-style="glass"] .top .tbtn.wide:hover{ background:var(--surface); }
+:root[data-style="glass"] .top .savebtn{ border-radius:14px 0 0 14px; } :root[data-style="glass"] .top .savemore{ border-radius:0 14px 14px 0; }
+:root[data-style="glass"] .panel svg#sheet{ min-height:230px; }
+:root[data-style="glass"] .exprow #exportDxf{ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.08); }
+:root[data-style="glass"] .panel .mat{ padding:10px; }
+:root[data-style="glass"] .tmenu{ border-radius:18px; border:1px solid var(--gedge); }
+:root[data-style="glass"] .topbar .seg, :root[data-style="glass"] .top .seg{ border-radius:12px; } :root[data-style="glass"] .topbar .seg button{ border-radius:10px; }
 /* the panel tabs (1–4) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
@@ -10232,7 +10244,7 @@ const PANEL_IDS = ['railPanel', 'topPanel']; // the View, Points and Decal panel
 // In Glass one panel shows at a time: 1–4 or the tabs at the bottom pick it (Decal, View, Sheet, Export). Hold Tab over the view for a pie menu of the panels and tools, hold ` for the views.
 function isGlass() { return document.documentElement.dataset.style === 'glass'; }
 const GP = [['decal', 'Decal'], ['view', 'View'], ['sheet', 'Sheet'], ['export', 'Export']];
-const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'], export: ['#export', '#secSizes'] };
+const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'], export: ['#sw', '#export', '#secSizes'] };
 let gpCur = 'decal', gpLast = 'view';
 try { const g = localStorage.getItem('fitflat-gp'); if (GP_EL[g]) gpCur = g; } catch (e) {}
 function gpOf(el) { // the panel a block of the sidebar belongs to
