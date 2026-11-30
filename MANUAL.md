@@ -320,7 +320,7 @@ Each row shows the decal's colour (click the dot to pick one from the palette, a
 
 - a purple **folds** badge — the flat piece is bigger than the frame somewhere: the film has too much material there and may fold or wrinkle.
 
-Both numbers are the **worst spot** of the piece, not an average over it (hover the badge to see the average). **Click a badge** to fly the view to that spot; a ring marks it for a moment.
+Both numbers are the **worst spot** of the piece, not an average over it (hover the badge to see the average). **Click a badge** to fly the view to that spot; with **Hints** on, a ring marks it for a moment.
 
 **Stretch** in the view bar colours each decal on the model, and each piece on the sheet, in two scales: green → yellow → red where the film has to **stretch**, green → light blue → dark blue where it has too much material and may **fold**. Folds count from half the stretch limit, because film handles them worse. Folds belong to bulges: a V-notch or **Pull film tight** takes them out.
 

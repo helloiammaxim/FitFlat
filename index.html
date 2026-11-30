@@ -6656,11 +6656,14 @@ function showSpot(r, kind) {
   const dist = 60 / Math.sin(THREE.MathUtils.degToRad(FOV / 2)), dir = camera.position.clone().sub(controls.target).normalize(), N = new THREE.Vector3(...n);
   if (dir.dot(N) < 0.2) dir.copy(N); // looking at it from behind or edge-on: look straight at the surface
   flyTo([c[0] + dir.x * dist, c[1] + dir.y * dist, c[2] + dir.z * dist], c);
-  if (spotMark) { scene.remove(spotMark.m); clearInterval(spotMark.t); }
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: kind === 'f' ? 0x5856D6 : 0xFF3B30, transparent: true, depthTest: false, side: THREE.DoubleSide }));
+  if (spotMark) { scene.remove(spotMark.m); clearInterval(spotMark.t); spotMark = null; }
+  if (document.body.classList.contains('nohints')) return; // the ring is a hint: only with Hints on (Settings)
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: kind === 'f' ? 0x5856D6 : 0xFF3B30, transparent: true, depthTest: false, side: THREE.DoubleSide }));
   m.position.set(c[0] + n[0] * 0.3, c[1] + n[1] * 0.3, c[2] + n[2] * 0.3); m.lookAt(c[0] + n[0] * 5, c[1] + n[1] * 5, c[2] + n[2] * 5); m.renderOrder = 999; scene.add(m);
-  const t0 = performance.now(), t = setInterval(() => { const k = (performance.now() - t0) / 2600; if (k >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); clearInterval(t); spotMark = null; return; }
-    const s2 = 4 + 10 * ((k * 3) % 1); m.scale.setScalar(s2); m.material.opacity = 1 - ((k * 3) % 1) * 0.8; if (typeof wake === 'function') wake(100); }, 30);
+  // one quick, thin ring once the view has arrived (the flight takes about 0.4 s)
+  m.visible = false; const t0 = performance.now() + (reduceMotion ? 0 : 380), t = setInterval(() => { const k = (performance.now() - t0) / 650; if (k < 0) return; m.visible = true;
+    if (k >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); clearInterval(t); spotMark = null; if (typeof wake === 'function') wake(50); return; }
+    m.scale.setScalar(4 + 8 * k); m.material.opacity = 1 - 0.85 * k; if (typeof wake === 'function') wake(100); }, 30);
   spotMark = { m, t };
 }
 
