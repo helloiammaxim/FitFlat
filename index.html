@@ -850,6 +850,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
               <label class="clip" title="The bump's width, across the tube: the filled area and the length of the slits">Ø <input type="number" id="bumpD" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
+              <span id="bumpAreaNote" hidden>Filled area, drawn from a decal</span>
               <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
@@ -1004,6 +1005,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
             <label class="inline num" title="How far snapped points and decals stay from the other decal (0: right on it)">offset <input type="number" id="dpGap" value="2" min="0" step="0.5"> mm</label>
           </div>
           <span class="sep"></span>
+          <button class="btn" id="dpFill" title="Smooth the surface inside this outline for the unwrap, as if a lump there were not there">Fill under</button>
           <button class="btn" id="dpLib" title="Keep this decal in your library to place it again on any frame">Save to library</button>
         </div>
         </div>
@@ -2966,6 +2968,30 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     e = el > 1e-6 ? e.map(x => x / el) : ortho(n)[0]; // along the tube: where the normals don't turn
     return { c, n, e, r: g.r, h: g.H };
   }
+  const inPoly2 = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  // the free vertices placed so the surface bends as little as it can: least squares of the umbrella Laplacian over the free
+  // vertices and the ring round them, solved by conjugate gradients (fast also for long, wide areas)
+  function biLaplace(P, N, list, ring, free) {
+    const rows = list.concat(ring), nf = list.length, slot = new Map(list.map((v, k) => [v, k]));
+    const Lrow = (i, val) => { let s = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) s += val(N.nb[j]); return s / (b - a || 1) - val(i); };
+    const A = (vf, out) => { // L applied to free values (others 0), on every row
+      const get = v => { const k = slot.get(v); return k == null ? 0 : vf[k]; }; for (let r = 0; r < rows.length; r++) out[r] = Lrow(rows[r], get); };
+    const At = (y, out) => { out.fill(0); // its transpose, back onto the free vertices
+      for (let r = 0; r < rows.length; r++) { const i = rows[r], a = N.deg[i], b = N.deg[i + 1], w = y[r] / (b - a || 1);
+        for (let j = a; j < b; j++) { const k = slot.get(N.nb[j]); if (k != null) out[k] += w; } const k = slot.get(i); if (k != null) out[k] -= y[r]; } };
+    const yb = new Float64Array(rows.length), t1 = new Float64Array(rows.length), x = new Float64Array(nf), rr = new Float64Array(nf), p = new Float64Array(nf), Ap = new Float64Array(nf), bb = new Float64Array(nf);
+    for (let d = 0; d < 3; d++) {
+      for (let r = 0; r < rows.length; r++) yb[r] = Lrow(rows[r], v => free[v] ? 0 : P[3*v+d]); // what the fixed vertices give
+      At(yb, bb); for (let k = 0; k < nf; k++) { bb[k] = -bb[k]; x[k] = P[3*list[k]+d]; } // start from the Laplace fill
+      A(x, t1); At(t1, Ap); for (let k = 0; k < nf; k++) { rr[k] = bb[k] - Ap[k]; p[k] = rr[k]; }
+      let rs = rr.reduce((a, v) => a + v * v, 0); const r0 = Math.max(rs, 1e-30);
+      for (let it = 0; it < 4 * nf + 200 && rs > r0 * 1e-20 && rs > 1e-24; it++) {
+        A(p, t1); At(t1, Ap); let pAp = 0; for (let k = 0; k < nf; k++) pAp += p[k] * Ap[k]; if (!(pAp > 0)) break;
+        const al = rs / pAp; let rn = 0; for (let k = 0; k < nf; k++) { x[k] += al * p[k]; rr[k] -= al * Ap[k]; rn += rr[k] * rr[k]; }
+        const be = rn / rs; rs = rn; for (let k = 0; k < nf; k++) p[k] = rr[k] + be * p[k]; }
+      for (let k = 0; k < nf; k++) P[3*list[k]+d] = x[k];
+    }
+  }
   // the bump's footprint: an ellipse, l along e turned by a (degrees) about n, r across
   function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
     const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
@@ -2974,7 +3000,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     const P = Float64Array.from(mesh.pos), nv = P.length / 3, N = vertNbrs({ pos: P, tri: mesh.tri }), free = new Uint8Array(nv), list = [];
     for (const b of bumps) { const { e1, e2, l, r } = bumpAxes(b), c = b.c, n = b.n, big = Math.max(l, r);
       const inside = i => { const dx = P[3*i]-c[0], dy = P[3*i+1]-c[1], dz = P[3*i+2]-c[2], x = dx*e1[0]+dy*e1[1]+dz*e1[2], y = dx*e2[0]+dy*e2[1]+dz*e2[2], h = dx*n[0]+dy*n[1]+dz*n[2];
-        return (x / l) ** 2 + (y / r) ** 2 < 1 && h > -0.6 * big && h < 3 * big; };
+        return (b.poly ? inPoly2(b.poly, x, y) : (x / l) ** 2 + (y / r) ** 2 < 1) && h > -0.6 * big && h < 3 * big; };
       const seed = nearestVert(P, c, inside); if (seed < 0) continue;
       for (const v of grow(N, seed, inside)) if (!free[v]) { free[v] = 1; list.push(v); } }
     if (!list.length) return { pos: P, tri: mesh.tri, moved: 0 };
@@ -2983,11 +3009,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     const avg = (i, X, o) => { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += X[3*v]; y += X[3*v+1]; z += X[3*v+2]; } const k = b - a || 1; o[0] = x / k; o[1] = y / k; o[2] = z / k; };
     const o = [0, 0, 0];
     for (let it = 0; it < 400; it++) for (const i of list) { avg(i, P, o); P[3*i] = o[0]; P[3*i+1] = o[1]; P[3*i+2] = o[2]; } // Laplace first: a flat-ish start
-    const both = list.concat(ring), U = new Float64Array(nv * 3);
-    for (let it = 0; it < 2500; it++) {
-      for (const i of both) { avg(i, P, o); U[3*i] = o[0] - P[3*i]; U[3*i+1] = o[1] - P[3*i+1]; U[3*i+2] = o[2] - P[3*i+2]; }
-      for (const i of list) { avg(i, U, o); P[3*i] -= 0.22 * (o[0] - U[3*i]); P[3*i+1] -= 0.22 * (o[1] - U[3*i+1]); P[3*i+2] -= 0.22 * (o[2] - U[3*i+2]); }
-    }
+    biLaplace(P, N, list, ring, free);
     let mv = 0; list.forEach((i, k) => { mv = Math.max(mv, Math.hypot(P[3*i] - before[k][0], P[3*i+1] - before[k][1], P[3*i+2] - before[k][2])); });
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
@@ -3224,7 +3246,7 @@ function rebuildSurface(busy, change, done, fail) {
   }, 30);
 }
 // a bump as stored (in the file's units) → in mm
-const bumpMM = (b, sc) => ({ ...b, c: b.c.map(x => x * sc), r: b.r * sc, l: (b.l || b.r) * sc });
+const bumpMM = (b, sc) => ({ ...b, c: b.c.map(x => x * sc), r: b.r * sc, l: (b.l || b.r) * sc, poly: b.poly && b.poly.map(([x, y]) => [x * sc, y * sc]) });
 // the surface the tools work on: welded, evenly subdivided, with neighbours and a lookup grid (no drawing)
 function prepModel(raw, sc) {
   const pos = raw.pos.map(x => x * sc), idx = raw.idx;
@@ -3248,22 +3270,25 @@ function prepModel(raw, sc) {
 const armsOf = b => b.cut === 'star' ? Math.max(3, Math.min(16, b.k || 6)) : b.cut === 'cross' ? 4 : b.cut === 'slit' ? 2 : 0;
 const bumpKeyOf = () => JSON.stringify((S.model?.bumps || []).map(b => [b.c, b.r, b.l, b.a || 0, b.cut, armsOf(b)]));
 function inBump(b, p, f = 1) { const { e1, e2, l, r } = Core.bumpAxes(b), d = [0, 1, 2].map(i => p[i] - b.c[i]), x = d[0]*e1[0] + d[1]*e1[1] + d[2]*e1[2], y = d[0]*e2[0] + d[1]*e2[1] + d[2]*e2[2], h = d[0]*b.n[0] + d[1]*b.n[1] + d[2]*b.n[2];
-  return (x / l) ** 2 + (y / r) ** 2 < f * f && Math.abs(h) < 2 * Math.max(l, r); }
+  return (b.poly ? inPoly(b.poly, x / f, y / f) : (x / l) ** 2 + (y / r) ** 2 < f * f) && Math.abs(h) < 2 * Math.max(l, r); }
+const inPoly = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 // the bump's outline and cut lines on the (filled) surface: points with their faces
 function bumpGeo(b) {
   const key = b.cut + '|' + armsOf(b); if (b._geo && b._geoKey === key) return b._geo;
   const M = S.model, { e1, e2, l, r } = Core.bumpAxes(b), up = Math.max(l, r), on = q => Core.closestPoint(M.mesh, M.grid, q, up + 5);
   const at = (x, y) => { const q = [0, 1, 2].map(i => b.c[i] + x * e1[i] + y * e2[i]), o = q.map((v, i) => v + b.n[i] * up), dn = b.n.map(v => -v); // straight down onto the surface: lines stay smooth over scan creases
     const h = M.bvh && Core.rayBVH(M.bvh, M.mesh, o, dn); if (h && h.t < 2.5 * up) return { face: h.face, point: o.map((v, i) => v + dn[i] * h.t) }; return on(q); };
-  const ring = []; for (let k = 0; k < 72; k++) { const t = k / 72 * 2 * Math.PI; ring.push(at(l * Math.cos(t), r * Math.sin(t))); }
-  const n = armsOf(b), arms = [];
+  const ring = [];
+  if (b.poly) for (let i = 0; i < b.poly.length; i++) { const [x0, y0] = b.poly[i], [x1, y1] = b.poly[(i + 1) % b.poly.length], k = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.5)); for (let j = 0; j < k; j++) ring.push(at(x0 + (x1 - x0) * j / k, y0 + (y1 - y0) * j / k)); }
+  else for (let k = 0; k < 72; k++) { const t = k / 72 * 2 * Math.PI; ring.push(at(l * Math.cos(t), r * Math.sin(t))); }
+  const n = b.poly ? 0 : armsOf(b), arms = [];
   for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI, pts = []; for (let s = 0; s <= 12; s++) pts.push(at(s / 12 * l * Math.cos(t), s / 12 * r * Math.sin(t))); arms.push(pts); }
   b._geo = { ring, mid: on(b.c), arms }; b._geoKey = key; return b._geo;
 }
 // the bumps' cuts inside one unwrap, in its piece coordinates (y down): slits as open lines, holes as rings
 function bumpCuts(res) {
   const out = { slits: [], holes: [] }, M = S.model; if (!M?.bumps?.length || !res?.uvOf) return out;
-  for (const b of M.bumps) { if (!armsOf(b) && b.cut !== 'hole') continue; const g = bumpGeo(b);
+  for (const b of M.bumps) { if (b.poly || (!armsOf(b) && b.cut !== 'hole')) continue; const g = bumpGeo(b); // a drawn area is only filled: its cuts are yours
     const uv = h => { const q = h && uvAt(res, h.point, h.face); return q ? [q[0], -q[1]] : null; }, c = uv(g.mid); if (!c) continue;
     if (b.cut === 'hole') { const R = g.ring.map(uv); if (R.every(Boolean)) out.holes.push(R); continue; } // a hole across the decal's edge: none (slits work there)
     for (const arm of g.arms) { const pl = [c]; for (const h of arm.slice(1)) { const q = uv(h); if (!q) break; pl.push(q); } if (pl.length > 1) out.slits.push(pl); } }
@@ -3284,7 +3309,7 @@ function renderBumps() {
     for (const a of g.arms) { const l = pts(a); if (l.length > 1) grp.add(fatLine(l, false, lineMat(sel ? '#FFD60A' : '#FFFFFF', 1.5, 1, true))); } });
   grp.children.forEach(o => o.renderOrder = 11); scene.add(grp); bumpObj = grp; wake?.(100);
 }
-let bumpDefault = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-bump') || 'null'); if (o && typeof o.cut === 'string') return o; } catch (e) {} return { cut: 'star', k: 6 }; })();
+let bumpDefault = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-bump') || 'null'); if (o && typeof o.cut === 'string') return o; } catch (e) {} return { cut: 'none', k: 6 }; })();
 function bumpClick(x, y) {
   if (S.model && !S.source?.raw?.pos) { flash('Bumps work on an imported model or scan.'); return; }
   const hit = S.model && pickAt(x, y); if (!hit) { S.bumpSel = null; renderBumps(); updateUI(); return; }
@@ -3306,6 +3331,7 @@ function bumpSet(key, v) {
   const R = S.source?.raw, i = S.bumpSel, raw = R?.bumps?.[i];
   if (!raw) { if (key === 'cut' || key === 'k') { bumpDefault = { ...bumpDefault, [key]: v }; try { localStorage.setItem('fitflat-bump', JSON.stringify(bumpDefault)); } catch (e) {} flash(tr('New bumps get: {0}.').replace('{0}', tr(BUMP_CUTS[bumpDefault.cut] || bumpDefault.cut))); } updateUI(); return; }
   const sc = UNIT[S.units];
+  if (raw.poly) { updateUI(); return; } // a drawn area: nothing to set, only Remove
   if (key === 'cut' || key === 'k') { raw[key] = v; const b = S.model.bumps[i]; if (b) b[key] = v; S.dirty = true; autosaveSoon(); renderBumps(); renderSheet(); updateUI(); return; }
   if (key === 'd') raw.r = Math.max(0.5, v / 2) / sc; else if (key === 'len') raw.l = Math.max(0.5, v / 2) / sc; else if (key === 'a') raw.a = ((v % 360) + 360) % 360;
   rebuildSurface('Filling the bump…', () => {});
@@ -3314,6 +3340,18 @@ function bumpDelete() {
   const R = S.source?.raw, i = S.bumpSel; if (!R?.bumps?.[i]) return;
   R.bumps = R.bumps.filter((_, k) => k !== i); if (!R.bumps.length) delete R.bumps; S.bumpSel = null;
   rebuildSurface('Restoring the surface…', () => {}, () => flash('Bump removed: the surface is back as it was there.'));
+}
+// the surface inside a decal's outline filled, as one drawn bump area; it stays after the decal is cut, used or deleted
+function fillUnder(d) {
+  const sm = (d.samples || []).filter(q => q.point); if (sm.length < 3 || !S.source?.raw?.pos) { flash('Close the outline first.'); return; }
+  const n = [0, 0, 0], c = [0, 0, 0]; for (const q of sm) { const f = fnorm(q.face); for (let k = 0; k < 3; k++) { n[k] += f[k]; c[k] += q.point[k] / sm.length; } }
+  const nl = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) n[k] /= nl;
+  const a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], e = [n[1]*a[2]-n[2]*a[1], n[2]*a[0]-n[0]*a[2], n[0]*a[1]-n[1]*a[0]], el = Math.hypot(...e); for (let k = 0; k < 3; k++) e[k] /= el;
+  const f2 = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]], step = Math.max(1, Math.ceil(sm.length / 160));
+  const poly = []; for (let i = 0; i < sm.length; i += step) { const q = sm[i].point, dx = q[0] - c[0], dy = q[1] - c[1], dz = q[2] - c[2]; poly.push([dx*e[0] + dy*e[1] + dz*e[2], dx*f2[0] + dy*f2[1] + dz*f2[2]]); }
+  const R = Math.max(...poly.map(([x, y]) => Math.hypot(x, y))), sc = UNIT[S.units], rd = v => Math.round(v * 1e5) / 1e5, raw = S.source.raw;
+  raw.bumps = [...(raw.bumps || []), { c: c.map(v => rd(v / sc)), n: n.map(rd), e: e.map(rd), r: rd(R / sc), l: rd(R / sc), a: 0, cut: 'none', k: 6, poly: poly.map(([x, y]) => [rd(x / sc), rd(y / sc)]) }];
+  rebuildSurface('Filling the area…', () => {}, () => flash(tr('The surface inside {0} is filled for the unwrap. To undo it: Bumps, click the area, Remove.').replace('{0}', d.name)));
 }
 const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
@@ -4831,7 +4869,7 @@ function loadProject(text, fname) {
     restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
-    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'star', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))) })); if (B.length) raw.bumps = B; }
+    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), okP = v => Array.isArray(v) && v.length >= 3 && v.length <= 2000 && v.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'none', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))), ...(okP(b.poly) ? { poly: b.poly } : {}) })); if (B.length) raw.bumps = B; }
     $('#units').value = UNIT[pj.units] ? pj.units : 'auto';
     loadSource(raw, pj.fmt || 'obj', pj.name || fname, restore);
   } else if (S.model) { clearDecals(); restore(); }
@@ -6871,7 +6909,8 @@ function updateUI() {
   if (!S.placing && !(S.mode === 'draw' && (S.drawShape === 'pill' || S.drawShape === 'circle')) && !(press && press.type === 'shape')) $('#placeGhost').hidden = true;
   $('#shapeMid').hidden = S.mode !== 'draw' || !S.drawShape || S.drawShape === 'free' || !S.mirrorDefault; $('#shapeMid').setAttribute('aria-pressed', !!S.shapeMid);
   { const bb = S.mode === 'bump', raw = S.source?.raw?.bumps?.[S.bumpSel], sc = UNIT[S.units] || 1, cut = raw ? raw.cut : bumpDefault.cut; $('#bumpBar').hidden = !bb;
-    if (bb) { $('#bumpCut').value = cut; $('#bumpArmsWrap').hidden = cut !== 'star'; $('#bumpArms').value = (raw || bumpDefault).k || 6;
+    if (bb) { $('#bumpCut').value = cut; $('#bumpArmsWrap').hidden = cut !== 'star' || !!raw?.poly; $('#bumpArms').value = (raw || bumpDefault).k || 6;
+      for (const id of ['#bumpCut', '#bumpD', '#bumpLen', '#bumpTurn']) $(id).closest('label').hidden = !!raw?.poly; $('#bumpAreaNote').hidden = !raw?.poly;
       for (const id of ['#bumpD', '#bumpLen', '#bumpTurn', '#bumpDel']) $(id).disabled = !raw;
       $('#bumpD').value = raw ? +(2 * raw.r * sc).toFixed(1) : ''; $('#bumpLen').value = raw ? +(2 * (raw.l || raw.r) * sc).toFixed(1) : ''; $('#bumpTurn').value = raw ? Math.round(raw.a || 0) : ''; } }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
@@ -9791,6 +9830,7 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
+$('#dpFill').addEventListener('click', () => { const d = dpTarget(); if (d) fillUnder(d); });
 $('#dpLib').addEventListener('click', () => { const d = dpTarget(); if (d) saveTemplate(d); });
 $('#dpShrink').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, -v); });
 // snapping while moving: the closest pair of edge points between this decal and the others is set to the gap
@@ -10344,6 +10384,12 @@ const DE = {
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
+"Fill under": "Darunter auffüllen",
+"Smooth the surface inside this outline for the unwrap, as if a lump there were not there": "Glättet die Oberfläche innerhalb dieser Kontur für die Abwicklung, als wäre ein Buckel dort nicht da",
+"Filled area, drawn from a decal": "Aufgefüllte Fläche, aus einem Decal gezeichnet",
+"Filling the area…": "Fläche wird aufgefüllt …",
+"Close the outline first.": "Schließe zuerst die Kontur.",
+"The surface inside {0} is filled for the unwrap. To undo it: Bumps, click the area, Remove.": "Die Oberfläche innerhalb von {0} ist für die Abwicklung aufgefüllt. Rückgängig: Buckel, Fläche anklicken, Entfernen.",
 "Fits without noticeable stretch.": "Passt ohne nennenswerte Dehnung.",
 "Some stretch. Fine for most films.": "Etwas Dehnung. Für die meisten Folien in Ordnung.",
 "Too much stretch: the film may lift or tear here. Add a cut or split the decal.": "Zu viel Dehnung: Die Folie kann sich hier lösen oder reißen. Schnitt setzen oder Decal teilen.",
