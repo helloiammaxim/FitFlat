@@ -371,6 +371,7 @@ details.sec.fold > summary:focus-visible{ outline:2px solid var(--accent); }
 .row.second{ border-color:#2F8FFF; }
 .row.part{ margin-left:18px; border-style:dashed; }
 .row.part.folded{ display:none; }
+.row.off .name, .row.off .swatch, .row.off .info{ opacity:.45; }
 .tw.live{ background:var(--accent-soft); color:var(--accent); }
 .seamlist{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .seamlist .btn{ padding:10px 12px; justify-content:center; }
@@ -3625,7 +3626,7 @@ function buildFromGeometry(geo, tubesIn, name, carryDecals, meta) {
   if (carryDecals && S.source?.tubes && S.decals.length) {
     const old = S.source.tubes;
     carry = S.decals.filter(d => d.ctrl.length).map(d => ({
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side, locked: !!d.locked, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir,
+      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir,
       ctrl: d.ctrl.map(c => ({ p: toTube(c.p, old), hin: c.hin && toTube(c.hin, old), hout: c.hout && toTube(c.hout, old), type: c.type, plane: c.plane, seam: c.seam })),
     }));
   }
@@ -4058,7 +4059,7 @@ function projectJSON() {
     frame: src.tubes ? { tubes: src.tubes, geo: src.geo, tubeSizes: src.tubeSizes, presetName: src.presetName, sizeIndex: src.sizeIndex } : null,
     presets: userPresets,
     decals: S.decals.filter(d => d.ctrl.length).map(d => ({
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
+      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
       ctrl: d.ctrl.map(c => ({ p: r3(c.p), type: c.type || 'auto', hin: r3(c.hin), hout: r3(c.hout), plane: !!c.plane, seam: c.seam })),
     })),
   });
@@ -4788,7 +4789,7 @@ function restoreDecals(list, msg, fname) {
       const id = S.nextId++; if (dd.id != null) idMap.set(dd.id, id);
       const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120); return h && { p: h.point, face: h.face, type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
       if (!ctrl.length) continue;
-      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined,
+      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined,
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
@@ -4898,7 +4899,7 @@ function selectPoints(d, idxs, add) {
 }
 function handleTargets() {
   const out = [];
-  for (const d of [S.drawing, S.active]) if (d && !d.locked && !out.includes(d)) out.push(d);
+  for (const d of [S.drawing, S.active]) if (d && !d.locked && !d.hidden && !out.includes(d)) out.push(d);
   return out;
 }
 // mirrored copies of points, editable like the originals
@@ -4954,7 +4955,7 @@ function hitLine(x, y) {
 
 // ---------- history ----------
 const HIST = { undo: [], redo: [] };
-const decalState = d => ({ id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? d.dartV[i] : null) : undefined,
+const decalState = d => ({ id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? d.dartV[i] : null) : undefined,
   ctrl: d.ctrl.map(c => ({ p: c.p, face: c.face, type: c.type || 'auto', hin: c.hin, hout: c.hout, plane: !!c.plane, broken: !!c.broken, seam: c.seam })) });
 const snapshot = () => JSON.stringify({ decals: S.decals.map(decalState), drawing: S.drawing?.id ?? null });
 // each entry is the state before a step, with the step's name and time
@@ -4971,7 +4972,7 @@ function applySnapshot(str) {
     const shape = x => { const o = decalState(x); o.notches = o.notches?.filter(n => n.relief); if (!o.notches?.length) delete o.notches; delete o.sheetRot; return JSON.stringify(o); }; // sheet turns and plain notches only change the sheet; notches that count in stretch need a new unwrap
     const before = d ? shape(d) : null;
     if (!d) { d = { ...a, res: null, twin: null, obj: [] }; S.decals.push(d); }
-    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'darts', 'dartV', 'notches', 'sheetRot']) delete d[k]; Object.assign(d, a); }
+    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden']) delete d[k]; Object.assign(d, a); }
     if (before !== shape(d)) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else { d.res = null; d.twin = null; updateDecalVisual(d, true); } }
     order.push(d);
   }
@@ -6049,7 +6050,7 @@ function solve(d) {
 }
 
 S.liveUnwrap = false; try { S.liveUnwrap = localStorage.getItem('decal-studio-live2') === '1'; } catch (e) {} // off unless turned on
-const staleDecals = () => S.decals.filter(d => d.stale);
+const staleDecals = () => S.decals.filter(d => d.stale && !d.hidden); // hidden decals wait until they are shown
 // unwrap everything still waiting, right now (callers that need the flat shapes use this)
 function flushStale() { const L = staleDecals(); if (!L.length) return false; for (const d of L) { d.stale = false; solveNow(d); } return true; }
 // unwrap a list of decals one at a time, with the page drawn in between: one long run makes the browser offer "Wait / Exit page"
@@ -6354,7 +6355,8 @@ const isPicked = d => S.picked.includes(d);
 const comboOfDecal = d => d ? (d.partOf ? d.partOf.cid : d.liveOf ?? (d.holeOf ? comboOfDecal(S.decals.find(x => x.id === d.holeOf)) : null)) : null;
 const comboFocus = () => comboOfDecal(S.active);
 const partFocus = () => S.active?.partOf?.cid ?? (S.active?.holeOf ? S.decals.find(x => x.id === S.active.holeOf)?.partOf?.cid : undefined);
-const isShown = d => !d.partOf || partFocus() === d.partOf.cid;
+const partShown = d => !d.partOf || partFocus() === d.partOf.cid;
+const isShown = d => !d.hidden && partShown(d); // hidden decals (the eye in the list) are not drawn, picked, cut or put on the sheet
 const pickable = d => !d.locked && isShown(d);
 const lookOf = d => d.color + (S.active === d ? 'a' : '') + (isPicked(d) ? 's' : '') + (d.partOf || d.liveOf != null ? (comboFocus() === comboOfDecal(d) ? 'f' : 'n') + (partFocus() === comboOfDecal(d) ? 'p' : '') : '');
 function restyle() { for (const x of S.decals) if (x.closed && x._look !== lookOf(x)) updateDecalVisual(x, false); }
@@ -6976,7 +6978,7 @@ function renderList() {
   for (const d of S.decals) { if (d.partOf) continue; order.push(d);
     if (d.liveOf != null && comboPieces(d.liveOf)[0] === d && comboFocus() === d.liveOf) order.push(...S.decals.filter(x => x.partOf?.cid === d.liveOf)); }
   for (const d of order) {
-    const li = document.createElement('li'); li.className = 'row' + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !isShown(d) ? ' folded' : '');
+    const li = document.createElement('li'); li.className = 'row' + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !partShown(d) ? ' folded' : '') + (d.hidden ? ' off' : '');
     let info = '';
     if (d.liveOf != null && !d.holeOf) { const ps = comboParts(d.liveOf); info += `<div class="info"><span class="tw live">${esc(tr(BOOL_NAMES[ps[0]?.partOf.op] || 'Union'))}</span><span>${esc(tr('of {0}').replace('{0}', ps.map(x => x.name).join(', ')))}</span></div>`; }
     if (d.partOf && !d.holeOf) info += `<div class="info"><span class="tw">${esc(tr('Part'))}</span><span>${esc(tr('change it and the combined piece follows'))}</span></div>`;
@@ -6988,8 +6990,8 @@ function renderList() {
     if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
-    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line. Off: two separate mirrored pieces that only meet there">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece goes all the way round a tube, so it opens along one seam (the dashed line). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
-    li.addEventListener('click', e => { if (e.target.dataset.a || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
+    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line. Off: two separate mirrored pieces that only meet there">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece goes all the way round a tube, so it opens along one seam (the dashed line). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
+    li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
     li.querySelector('input').addEventListener('focus', () => { if (S.active !== d) { S.active = d; renderHandles(); li.classList.add('active'); } });
     li.querySelector('input').addEventListener('change', e => { d.name = e.target.value || d.name; renderSheet(); });
     li.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
@@ -7000,6 +7002,7 @@ function renderList() {
       if (b.dataset.a === 'relief') { applyRelief(d); return; }
       if (b.dataset.a === 'undart') { pushHistory('Removed relief cuts'); delete d.darts; delete d.dartV; solve(d); return; }
       if (b.dataset.a === 'dup') { duplicateDecal(d); return; }
+      if (b.dataset.a === 'vis') { setHidden(d, !d.hidden); return; }
       if (b.dataset.a === 'lock') { pushHistory(d.locked ? 'Unlocked' : 'Locked'); d.locked = !d.locked; if (d.locked && S.active === d) { S.active = null; S.sel = null; } renderHandles(); updateUI(); flash(d.locked ? `${d.name} is locked. You can draw over it now.` : `${d.name} is unlocked.`); }
       if (b.dataset.a === 'applymir') applyMirror(d);
       if (b.dataset.a === 'unhole') { pushHistory(); delete d.holeOf; updateDecalVisual(d, false); updateUI(); }
@@ -7017,7 +7020,7 @@ const PIECES = new WeakMap();
 function solvedPieces() {
   const out = [];
   for (const d of S.decals) {
-    if (!d.closed || d.stale) continue;
+    if (!d.closed || d.stale || d.hidden) continue;
     if (d.holeOf || d.partOf) continue; // holes are cut as part of their parent piece; parts of a live combination are not cut on their own
     const kids = cutsOf(d);
     const tol = Math.max(0.01, +S.sheet.tol || 0.1);
@@ -7792,12 +7795,22 @@ function origSample(d, s) {
 }
 function hitLineAny(x, y) {
   let best = null, bd = 9;
-  for (const d of S.decals) if (!d.locked) for (const s of d.samples || []) { // locked decals cannot be picked on the model
+  for (const d of S.decals) if (!d.locked && !d.hidden) for (const s of d.samples || []) { // locked decals cannot be picked on the model
     if (!facing(s.point, s.face)) continue;
     const q = screenOf(s.point), dd = Math.hypot(q.x - x, q.y - y);
     if (dd < bd) { bd = dd; best = { d, s }; }
   }
   return best;
+}
+const EYE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+// hide or show a decal (and its holes go with it)
+function setHidden(d, on) {
+  pushHistory(on ? tr('Hid {0}').replace('{0}', d.name) : tr('Showed {0}').replace('{0}', d.name));
+  for (const x of [d, ...holesOfAll(d)]) { x.hidden = on || undefined; if (on && S.active === x) { S.active = null; S.sel = null; } updateDecalVisual(x, false); }
+  if (!on && d.stale && S.liveUnwrap) solve(d);
+  S.picked = S.picked.filter(x => !x.hidden); S.dirty = true; autosaveSoon(); renderHandles(); renderSheet(); updateUI();
+  flash(on ? tr('{0} is hidden: not on the model, the sheet or in the export.').replace('{0}', d.name) : tr('{0} is shown again.').replace('{0}', d.name));
 }
 const LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const UNLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
@@ -8436,10 +8449,10 @@ function withMirror(Ks) {
 function knifeCutAll(Ks, before, skip) {
   {
     let expanded = 0;
-    if (S.mirrorDefault) for (const d of S.decals.filter(d => d.closed && d.mergedMap && !d.holeOf && !d.locked && !skip?.has(d))) if (Ks.some(k => knifeCrossings(d, k).length >= 2)) { expandSymmetric(d); expanded++; }
+    if (S.mirrorDefault) for (const d of S.decals.filter(d => d.closed && d.mergedMap && !d.holeOf && !d.locked && !d.hidden && !skip?.has(d))) if (Ks.some(k => knifeCrossings(d, k).length >= 2)) { expandSymmetric(d); expanded++; }
     let cuts = 0, guard = 0;
     for (const KK of Ks) {
-      const queue = S.decals.filter(d => d.closed && !d.holeOf && !d.locked && !skip?.has(d));
+      const queue = S.decals.filter(d => d.closed && !d.holeOf && !d.locked && !d.hidden && !skip?.has(d));
       while (queue.length && guard++ < 400) {
         const d = queue.shift(); if (!S.decals.includes(d)) continue;
         const made = knifeCutOnce(d, KK);
@@ -8453,7 +8466,8 @@ function knifeCutAll(Ks, before, skip) {
 }
 
 // ---------- holes and booleans ----------
-const holesOf = d => S.decals.filter(x => x.holeOf === d.id);
+const holesOfAll = d => S.decals.filter(x => x.holeOf === d.id);
+const holesOf = d => holesOfAll(d).filter(x => !x.hidden); // a hidden hole is not cut
 // what is cut out of a decal: its holes, plus the open middle of a mirrored ring
 const cutsOf = d => { const h = holesOf(d); if (d.mergedMap?.holes?.length) for (const r of d.ringHoles || []) if (r.res && !r.res.error) h.push(r); return h; };
 function holeRings(parentRes, child, twin) { // a hole outline in its parent's flat layout
@@ -9113,7 +9127,7 @@ function applyKnifeLoopThrough() {
     let removed = 0, holes = 0;
     // pieces that now sit inside the drawn area go
     for (const d of [...S.decals]) {
-      if (!d.closed || d.holeOf || d.locked || !S.decals.includes(d)) continue;
+      if (!d.closed || d.holeOf || d.locked || d.hidden || !S.decals.includes(d)) continue;
       const pts = (d.res?.samples?.length ? d.res.samples.map(q => q.point) : d.ctrl.map(c => c.p)).filter((_, i, a) => a.length < 200 || i % Math.ceil(a.length / 200) === 0);
       if (within(pts) || (S.mirrorDefault && within(pts.map(reflect)))) { for (const h of [...holesOf(d), d]) removeDecal(h, true); removed++; }
     }
@@ -9157,7 +9171,7 @@ function applyKnifeLoop() {
     if (!tr.error) { tr.insideSet = new Set(tr.insideFaces); cutter.mirror = true; cutter.twin = { ctrl: tc, res: tr }; }
   }
   const hitsCutter = f => res.insideSet.has(f) || cutter.twin?.res.insideSet.has(f);
-  const targets = S.decals.filter(d => d.closed && !d.holeOf && !d.locked && d.res && !d.res.error && (d.res.insideFaces.some(hitsCutter) || d.twin?.res?.insideFaces?.some(hitsCutter)));
+  const targets = S.decals.filter(d => d.closed && !d.holeOf && !d.locked && !d.hidden && d.res && !d.res.error && (d.res.insideFaces.some(hitsCutter) || d.twin?.res?.insideFaces?.some(hitsCutter)));
   if (!targets.length) { flash('The cut loop does not overlap any decal.'); return; }
   setBusy('Cutting…');
   setTimeout(() => {
@@ -10323,6 +10337,12 @@ const DE = {
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
+"Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it": "Ausgeblendet: nicht sichtbar, wird nicht mit den anderen abgewickelt und ist nicht auf dem Bogen oder im Export. Klicken zum Einblenden",
+"Hide it: it leaves the model, the sheet and the export until you show it again": "Ausblenden: Es verschwindet vom Modell, vom Bogen und aus dem Export, bis du es wieder einblendest",
+"Hid {0}": "{0} ausgeblendet",
+"Showed {0}": "{0} eingeblendet",
+"{0} is hidden: not on the model, the sheet or in the export.": "{0} ist ausgeblendet: nicht auf dem Modell, dem Bogen oder im Export.",
+"{0} is shown again.": "{0} ist wieder eingeblendet.",
 "Make the preview bigger or smaller. You can also drag its bottom right corner": "Vorschau vergrößern oder verkleinern. Du kannst auch an ihrer unteren rechten Ecke ziehen",
 "Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt",
 "Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it.": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt.",
