@@ -280,6 +280,16 @@ Wähle **Schneiden** und klicke Punkte in der Ansicht — auf oder neben dem Mod
 - **Schnitt anwenden** (Enter) wendet an, **Löschen** (Esc) entfernt die Linie, Rücktaste entfernt den letzten Punkt der Schnittlinie.
 - Gesperrte Decals werden nicht geschnitten.
 
+### Buckel (Zuganschläge und Ösen)
+
+Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie dort eingeschnitten ist. Wähle **Buckel** und klicke oben auf einen:
+
+- FitFlat ermittelt die Größe des Buckels und **füllt ihn für die Abwicklung auf**: Die Form der Folie wird so berechnet, als liefe das Rohr darunter glatt durch, sodass Teile darum herum (und Löcher oder Pillen, die du darum zeichnest) gleichmäßig abwickeln. Das angezeigte Modell ist dort ebenfalls aufgefüllt; die 3D-Datei selbst bleibt unverändert.
+- **Schnitte** legt fest, wie die Folie darüber geschnitten wird: **Stern** (Schlitze von der Mitte aus, standardmäßig 6; **Schlitze** legt die Anzahl fest), **Kreuz**, **Schlitz** (eine Linie entlang des Rohrs), **Loch** (ein Loch um den Buckel) oder **Kein Schnitt**. Die Schnitte erscheinen auf den flachen Teilen und in SVG und DXF, als Teil jedes Decals, das den Buckel bedeckt.
+- **Ø** ist die Breite quer zum Rohr, **L** die Länge entlang des Rohrs (für einen langen Zuganschlag), **Drehen** dreht Umriss und Schlitze. Sie ändern die aufgefüllte Fläche und die Länge der Schlitze.
+- Klicke einen markierten Buckel an, um ihn auszuwählen; **Entfernen** (Entf) stellt die ursprüngliche Oberfläche dort wieder her. Ohne ausgewählten Buckel legt **Schnitte** fest, was neue Buckel bekommen.
+- Buckel werden mit dem Projekt gespeichert.
+
 ---
 
 ## 9. Decals kombinieren

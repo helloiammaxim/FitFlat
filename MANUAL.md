@@ -280,6 +280,16 @@ Choose **Cut** and click points in the view — on or off the model.
 - **Apply cut** (Enter) applies it, **Clear** (Esc) removes the line, Backspace removes the last point of the cut line.
 - Locked decals are not cut.
 
+### Bumps (cable stops and bosses)
+
+Film can go over a cable stop or a small boss on a tube if it is cut to open over it. Choose **Bumps** and click on top of one:
+
+- FitFlat finds the bump's size and **fills it for the unwrap**: the film's shape is worked out as if the tube ran smoothly underneath, so pieces round it (and holes or pills you draw round it) unwrap evenly. The model you see is filled there too; the 3D file itself is not changed.
+- **Cuts** sets how the film is cut to go over it: **Star** (slits from the middle, 6 by default; **Slits** sets how many), **Cross**, **Slit** (one line along the tube), **Hole** (a hole round the bump) or **No cut**. The cuts appear on the flat pieces and in the SVG and DXF, as part of every decal that covers the bump.
+- **Ø** is the width across the tube, **L** the length along it (for a long cable stop), **Turn** turns the outline and the slits. They change the filled area and the slit length.
+- Click a marked bump to select it; **Remove** (Delete) brings the original surface back there. With no bump selected, **Cuts** sets what new bumps get.
+- Bumps are saved with the project.
+
 ---
 
 ## 9. Combining decals

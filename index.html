@@ -33,6 +33,8 @@ body{ margin:0; height:100%; background:var(--paper); color:var(--ink); font:14p
 button,input,select{ font:inherit; color:inherit; }
 :focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:8px; }
 [hidden]{ display:none !important; }
+.bumpbar{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.bumpbar select{ font:inherit; }
 
 .app{ display:grid; grid-template-rows:auto 1fr; height:100%; }
 .top{ display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--glass); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); border-bottom:1px solid var(--line); flex-wrap:wrap; position:relative; z-index:3; }
@@ -804,6 +806,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
+            <button id="modeBump" aria-pressed="false" title="Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h5.5c0-4 7-4 7 0H21"/><path d="M12 13.5V9M12 9l-2.6-2.4M12 9l2.6-2.4"/></svg><span>Bumps</span></button>
           </div>
         </nav>
         <div class="hudrow">
@@ -833,6 +836,14 @@ select optgroup{ font-weight:600; color:#6E6E73; }
               <button id="knifeApply" title="Split every decal the cut line crosses (Enter)">Apply cut</button>
               <button id="knifeClear" title="Remove the cut line (Esc)">Clear</button>
               <button id="knifeThrough" aria-pressed="true" title="On: cut every surface under the line, front and back. Off: cut only the visible side (T)">Cut through</button>
+            </div>
+            <div class="bumpbar" id="bumpBar" hidden>
+              <label class="clip" title="How the film is cut to go over the bump: a star of slits from its middle, a cross, one slit, or a hole round it. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
+              <label class="clip" id="bumpArmsWrap" title="Number of slits in the star">Slits <input type="number" id="bumpArms" style="width:4.4em" min="3" max="16" step="1" value="6"></label>
+              <label class="clip" title="The bump's width, across the tube: the filled area and the length of the slits">Ø <input type="number" id="bumpD" style="width:4.4em" min="1" step="0.5"> mm</label>
+              <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
+              <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
+              <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
           </div>
@@ -2525,7 +2536,7 @@ const Core = (() => {
   function pack(pieces, W, H, gap, margin) {
     const m = margin == null ? gap : Math.max(gap, margin);
     // pieces: [{id, poly}] poly in mm, y-down already
-    const base = pieces.map(p => ({ id: p.id, curves: p.curves, fixed: Number.isFinite(p.rot), ...orientPiece(p.poly, p.holes, p.rot) }));
+    const base = pieces.map(p => ({ id: p.id, curves: p.curves, slits: p.slits, fixed: Number.isFinite(p.rot), ...orientPiece(p.poly, p.holes, p.rot) }));
     const fits = it => it.w <= W - 2*m && it.h <= H - 2*m;
     const shelf = (items) => {
       const placed = []; let sheet = 0, x = m, y = m, row = 0, oversize = false, used = 0;
@@ -2534,7 +2545,7 @@ const Core = (() => {
         if (x + it.w > W - m && x > m) { x = m; y += row + gap; row = 0; }
         if (y + it.h > H - m && y > m) { sheet++; x = m; y = m; row = 0; }
         const ox = x, oy = y, T = q => { const [px, py] = it.tf(q); return [px + ox, py + oy]; };
-        placed.push({ id: it.id, sheet, pts: it.pts.map(([px,py]) => [px + x, py + y]), holes: it.holes.map(h => h.map(([px,py]) => [px + x, py + y])), curves: it.curves ? it.curves.map(r => r && r.map(sg => sg.map(T))) : null, x, y, w: it.w, h: it.h, tf: T });
+        placed.push({ id: it.id, sheet, pts: it.pts.map(([px,py]) => [px + x, py + y]), holes: it.holes.map(h => h.map(([px,py]) => [px + x, py + y])), curves: it.curves ? it.curves.map(r => r && r.map(sg => sg.map(T))) : null, slits: it.slits?.length ? it.slits.map(l => l.map(T)) : null, x, y, w: it.w, h: it.h, tf: T });
         x += it.w + gap; row = Math.max(row, it.h); used = Math.max(used, y + it.h);
       }
       return { placed, sheets: placed.length ? sheet + 1 : 1, oversize, used: used + m, margin: m };
@@ -2571,7 +2582,8 @@ const Core = (() => {
       const straight = sg => { const [a,b,c,d] = sg, L = Math.hypot(d[0]-a[0], d[1]-a[1]) || 1e-9, dist = q => Math.abs((q[0]-a[0])*(d[1]-a[1]) - (q[1]-a[1])*(d[0]-a[0])) / L; return dist(b) < 0.01 && dist(c) < 0.01; };
       const cring = r => `M${P(r[0][0])} ` + r.map(sg => straight(sg) ? `L${P(sg[3])}` : `C${P(sg[1])} ${P(sg[2])} ${P(sg[3])}`).join(' ') + ' Z';
       const rings = opts.curves && p.curves && p.curves.every(Boolean) ? p.curves.map(cring) : [p.pts, ...(p.holes || [])].map(ring);
-      cut += `<path id="${'piece-' + p.id}" d="${rings.join(' ')}" fill="none" stroke="#000000" stroke-width="0.1"/>\n`;
+      const slits = (p.slits || []).map(l => `M${l.map(P).join(' L')}`); // bump cuts: open lines
+      cut += `<path id="${'piece-' + p.id}" d="${[...rings, ...slits].join(' ')}" fill="none" stroke="#000000" stroke-width="0.1"/>\n`;
       if (opts.weed) { const g2 = opts.weed / 2; weed += `<rect x="${f(p.x - g2)}" y="${f(oy + p.y - g2)}" width="${f(p.w + opts.weed)}" height="${f(p.h + opts.weed)}" fill="none" stroke="#0070c0" stroke-width="0.1"/>\n`; }
       const fs = Math.max(2.5, Math.min(8, p.h / 5, p.w / Math.max(4, (names[p.id]||'').length) * 1.6));
       lab += `<text x="${f(p.x + p.w/2)}" y="${f(oy + p.y + p.h/2 + fs*0.35)}" font-family="Arial, sans-serif" font-size="${f(fs)}" text-anchor="middle" fill="#e5007e">${(names[p.id]||'').replace(/[<&>"]/g, c => ({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]))}</text>\n`;
@@ -2879,7 +2891,100 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos, idx, cells: blocks.size, field: (x, y, z) => field(T, x, y, z) };
   }
 
-  return { sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  // ---------- bumps (cable stops, bosses): found from a click, filled for the unwrap ----------
+  function vertNbrs(mesh) { // each vertex's neighbours; an edge is listed from both of its triangles, which only weighs it twice
+    const T = mesh.tri, nv = mesh.pos.length / 3, nf = T.length / 3, deg = new Int32Array(nv + 1);
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { deg[T[3*f+k] + 1]++; deg[T[3*f+(k+1)%3] + 1]++; }
+    for (let i = 0; i < nv; i++) deg[i + 1] += deg[i];
+    const nb = new Int32Array(deg[nv]), at = deg.slice(0, nv);
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; nb[at[a]++] = b; nb[at[b]++] = a; }
+    return { deg, nb };
+  }
+  const nearestVert = (P, p, ok) => { let bi = -1, bd = Infinity; for (let i = 0; i < P.length / 3; i++) { if (ok && !ok(i)) continue; const d = (P[3*i]-p[0])**2 + (P[3*i+1]-p[1])**2 + (P[3*i+2]-p[2])**2; if (d < bd) { bd = d; bi = i; } } return bi; };
+  const grow = (N, seed, ok) => { const out = [seed], seen = new Set(out); for (let q = 0; q < out.length; q++) { const i = out[q]; for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j]; if (!seen.has(v) && ok(v)) { seen.add(v); out.push(v); } } } return out; };
+  const vnorm = (mesh, set) => { // area-weighted normals of the vertices in set (a Map vertex → slot)
+    const P = mesh.pos, T = mesh.tri, out = new Float64Array(set.size * 3);
+    for (let f = 0; f < T.length / 3; f++) { const a = T[3*f], b = T[3*f+1], c = T[3*f+2]; if (!set.has(a) && !set.has(b) && !set.has(c)) continue;
+      const ux = P[3*b]-P[3*a], uy = P[3*b+1]-P[3*a+1], uz = P[3*b+2]-P[3*a+2], wx = P[3*c]-P[3*a], wy = P[3*c+1]-P[3*a+1], wz = P[3*c+2]-P[3*a+2], nx = uy*wz-uz*wy, ny = uz*wx-ux*wz, nz = ux*wy-uy*wx;
+      for (const v of [a, b, c]) { const s = set.get(v); if (s != null) { out[3*s] += nx; out[3*s+1] += ny; out[3*s+2] += nz; } } }
+    for (let s = 0; s < set.size; s++) { const l = Math.hypot(out[3*s], out[3*s+1], out[3*s+2]) || 1; out[3*s] /= l; out[3*s+1] /= l; out[3*s+2] /= l; }
+    return out;
+  };
+  const ortho = n => { const a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [n[1]*a[2]-n[2]*a[1], n[2]*a[0]-n[0]*a[2], n[0]*a[1]-n[1]*a[0]]; const l = Math.hypot(...u); u = u.map(x => x / l); return [u, [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]]]; };
+  function solveSym(A, b) { // small dense A x = b (Gauss with pivoting)
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c]; if (Math.abs(d) < 1e-12) return null;
+      for (let r = 0; r < n; r++) if (r !== c) { const k = M[r][c] / d; for (let q = c; q <= n; q++) M[r][q] -= k * M[c][q]; } }
+    return M.map((r, i) => r[n] / r[i]);
+  }
+  function eig3min(M) { // the eigenvector of a symmetric 3×3 with the smallest eigenvalue (Jacobi)
+    const a = M.map(r => r.slice()), V = [[1,0,0],[0,1,0],[0,0,1]];
+    for (let sweep = 0; sweep < 30; sweep++) for (const [p, q] of [[0,1],[0,2],[1,2]]) { if (Math.abs(a[p][q]) < 1e-14) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th*th + 1)), c = 1 / Math.sqrt(t*t + 1), s = t * c;
+      for (let k = 0; k < 3; k++) { const akp = a[k][p], akq = a[k][q]; a[k][p] = c*akp - s*akq; a[k][q] = s*akp + c*akq; }
+      for (let k = 0; k < 3; k++) { const apk = a[p][k], aqk = a[q][k]; a[p][k] = c*apk - s*aqk; a[q][k] = s*apk + c*aqk; }
+      for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c*vkp - s*vkq; V[k][q] = s*vkp + c*vkq; } }
+    let m = 0; for (let k = 1; k < 3; k++) if (a[k][k] < a[m][m]) m = k; return [V[0][m], V[1][m], V[2][m]];
+  }
+  // a click on a bump: its base centre, normal, the tube's direction there and its radius. The radius is where the bump's height,
+  // measured from a surface fitted to the ring around it, stops growing.
+  function bumpAt(mesh, p, opt = {}) {
+    const P = mesh.pos, N = mesh._nbrs || (mesh._nbrs = vertNbrs(mesh)), d2 = (i, c) => (P[3*i]-c[0])**2 + (P[3*i+1]-c[1])**2 + (P[3*i+2]-c[2])**2;
+    const maxR = opt.maxR || 16, look = (pp) => {
+      const i0 = nearestVert(P, pp), reg = grow(N, i0, v => d2(v, pp) < (maxR * 2 + 6) ** 2), slot = new Map(reg.map((v, k) => [v, k])), VN = vnorm(mesh, slot);
+      const rs = [], H = [], fr = [];
+      for (let r = 1.5; r <= maxR + 1e-9; r += 0.5) {
+        const R2 = 1.8 * r; let n = [0, 0, 0]; for (const v of reg) if (d2(v, pp) < (R2 + 4) ** 2) { const s = slot.get(v); n[0] += VN[3*s]; n[1] += VN[3*s+1]; n[2] += VN[3*s+2]; }
+        const nl = Math.hypot(...n) || 1; n = n.map(x => x / nl); const [u, w] = ortho(n);
+        const A = Array.from({ length: 6 }, () => new Array(6).fill(0)), b = new Array(6).fill(0), inner = [], ring = [];
+        for (const v of reg) { const dx = P[3*v]-pp[0], dy = P[3*v+1]-pp[1], dz = P[3*v+2]-pp[2], x = dx*u[0]+dy*u[1]+dz*u[2], y = dx*w[0]+dy*w[1]+dz*w[2], h = dx*n[0]+dy*n[1]+dz*n[2], rho = Math.hypot(x, y);
+          if (Math.hypot(dx, dy, dz) > R2 + 4) continue; const q = [1, x, y, x*x, x*y, y*y];
+          if (rho > r && rho < R2) { for (let i = 0; i < 6; i++) { b[i] += q[i] * h; for (let j = 0; j < 6; j++) A[i][j] += q[i] * q[j]; } ring.push(v); } else if (rho <= r) inner.push([q, h, x, y]); }
+        if (ring.length < 12) { rs.push(r); H.push(0); fr.push(null); continue; }
+        const cf = solveSym(A, b); if (!cf) { rs.push(r); H.push(0); fr.push(null); continue; }
+        let hm = 0, sx = 0, sy = 0, sw = 0; const ev = q => q.reduce((a, x, i) => a + x * cf[i], 0);
+        for (const [q, h, x, y] of inner) { const e = h - ev(q); hm = Math.max(hm, e); }
+        for (const [q, h, x, y] of inner) { const e = h - ev(q) - hm * 0.3; if (e > 0) { sx += x * e; sy += y * e; sw += e; } }
+        rs.push(r); H.push(hm); fr.push({ n, u, w, c0: cf[0], off: sw ? [sx / sw, sy / sw] : [0, 0], ring, slot, VN });
+      }
+      let k = rs.findIndex((r, i) => i + 4 < rs.length && H[i] > 0.3 && H[i + 4] - H[i] < 0.08 * H[i]); if (k < 0) k = H.indexOf(Math.max(...H));
+      return { r: rs[k] * 1.15, H: H[k], f: fr[k], pp };
+    };
+    const i0 = nearestVert(P, p); let g = look([P[3*i0], P[3*i0+1], P[3*i0+2]]); if (!g.f) return null;
+    const o = g.f.off; if (Math.hypot(...o) > 0.5) { const q = [0, 1, 2].map(i => p[i] + o[0] * g.f.u[i] + o[1] * g.f.w[i]); const j = nearestVert(P, q), g2 = look([P[3*j], P[3*j+1], P[3*j+2]]); if (g2.f) g = g2; }
+    const { n, c0, ring, slot, VN } = g.f, c = [0, 1, 2].map(i => g.pp[i] + n[i] * c0);
+    const M = [[0,0,0],[0,0,0],[0,0,0]]; for (const v of ring) { const s = slot.get(v), m = [VN[3*s], VN[3*s+1], VN[3*s+2]]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[i][j] += m[i] * m[j]; }
+    let e = eig3min(M); const en = e[0]*n[0] + e[1]*n[1] + e[2]*n[2]; e = e.map((x, i) => x - en * n[i]); const el = Math.hypot(...e);
+    e = el > 1e-6 ? e.map(x => x / el) : ortho(n)[0]; // along the tube: where the normals don't turn
+    return { c, n, e, r: g.r, h: g.H };
+  }
+  // the bump's footprint: an ellipse, l along e turned by a (degrees) about n, r across
+  function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
+    const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
+  // bumps filled: what is inside each footprint is rebuilt as a smooth continuation of the surface around it (bi-Laplace)
+  function fillBumps(mesh, bumps) {
+    const P = Float64Array.from(mesh.pos), nv = P.length / 3, N = vertNbrs({ pos: P, tri: mesh.tri }), free = new Uint8Array(nv), list = [];
+    for (const b of bumps) { const { e1, e2, l, r } = bumpAxes(b), c = b.c, n = b.n, big = Math.max(l, r);
+      const inside = i => { const dx = P[3*i]-c[0], dy = P[3*i+1]-c[1], dz = P[3*i+2]-c[2], x = dx*e1[0]+dy*e1[1]+dz*e1[2], y = dx*e2[0]+dy*e2[1]+dz*e2[2], h = dx*n[0]+dy*n[1]+dz*n[2];
+        return (x / l) ** 2 + (y / r) ** 2 < 1 && h > -0.6 * big && h < 3 * big; };
+      const seed = nearestVert(P, c, inside); if (seed < 0) continue;
+      for (const v of grow(N, seed, inside)) if (!free[v]) { free[v] = 1; list.push(v); } }
+    if (!list.length) return { pos: P, tri: mesh.tri, moved: 0 };
+    const ring = [], inRing = new Uint8Array(nv); for (const i of list) for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j]; if (!free[v] && !inRing[v]) { inRing[v] = 1; ring.push(v); } }
+    const before = list.map(i => [P[3*i], P[3*i+1], P[3*i+2]]);
+    const avg = (i, X, o) => { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += X[3*v]; y += X[3*v+1]; z += X[3*v+2]; } const k = b - a || 1; o[0] = x / k; o[1] = y / k; o[2] = z / k; };
+    const o = [0, 0, 0];
+    for (let it = 0; it < 400; it++) for (const i of list) { avg(i, P, o); P[3*i] = o[0]; P[3*i+1] = o[1]; P[3*i+2] = o[2]; } // Laplace first: a flat-ish start
+    const both = list.concat(ring), U = new Float64Array(nv * 3);
+    for (let it = 0; it < 2500; it++) {
+      for (const i of both) { avg(i, P, o); U[3*i] = o[0] - P[3*i]; U[3*i+1] = o[1] - P[3*i+1]; U[3*i+2] = o[2] - P[3*i+2]; }
+      for (const i of list) { avg(i, U, o); P[3*i] -= 0.22 * (o[0] - U[3*i]); P[3*i+1] -= 0.22 * (o[1] - U[3*i+1]); P[3*i+2] -= 0.22 * (o[2] - U[3*i+2]); }
+    }
+    let mv = 0; list.forEach((i, k) => { mv = Math.max(mv, Math.hypot(P[3*i] - before[k][0], P[3*i+1] - before[k][1], P[3*i+2] - before[k][2])); });
+    return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
+  }
+
+  return { bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -3086,10 +3191,16 @@ const SMOOTH_STEPS = { 1: 5, 2: 15 }; // Smooth surface: light, medium
 // View › Surface: smooths the loaded model (or undoes it); decals, cut lines and notches move onto the new surface
 function setSmooth(level) {
   if (!S.source) return; level = +level || 0; if ((S.source.raw.smooth || 0) === level) return;
-  setBusy(level ? 'Smoothing the surface…' : 'Restoring the surface…');
+  rebuildSurface(level ? 'Smoothing the surface…' : 'Restoring the surface…', () => { S.source.raw.smooth = level || undefined; },
+    mv => flash(level ? tr('Surface smoothed: moved {0} mm on average.').replace('{0}', mv.toFixed(2)) : 'Surface back as loaded.'),
+    e => alert(tr('Smoothing did not work: ') + (e?.message || e)));
+}
+// the model built again after a change to how it is prepared (smoothing, bumps); decals, cut lines and notches move onto the new surface
+function rebuildSurface(busy, change, done, fail) {
+  setBusy(busy);
   setTimeout(() => {
     try {
-      const before = S.model.mesh.pos; S.source.raw.smooth = level || undefined; buildModel(true);
+      const before = S.model.mesh.pos; change(); buildModel(true);
       const M = S.model, onto = p => Core.closestPoint(M.mesh, M.grid, p, 20);
       for (const d of S.decals) {
         for (const c of d.ctrl) { const h = onto(c.p); if (h) { c.p = h.point; c.face = h.face; } }
@@ -3098,12 +3209,14 @@ function setSmooth(level) {
       }
       for (const d of S.decals) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else updateDecalVisual(d, true); }
       let mv = 0, n = 0; const P = M.mesh.pos; if (before.length === P.length) { for (let i = 0; i < P.length; i += 3) { mv += Math.hypot(P[i] - before[i], P[i+1] - before[i+1], P[i+2] - before[i+2]); n++; } mv /= n; }
-      S.dirty = true; autosaveSoon(); renderHandles(); updateUI();
-      flash(level ? tr('Surface smoothed: moved {0} mm on average.').replace('{0}', mv.toFixed(2)) : 'Surface back as loaded.');
-    } catch (e) { alert(tr('Smoothing did not work: ') + (e?.message || e)); }
+      S.dirty = true; autosaveSoon(); renderBumps(); renderHandles(); updateUI();
+      done?.(mv);
+    } catch (e) { (fail || (e => alert(e?.message || e)))(e); }
     finally { setBusy(false); $('#smoothSel').value = String(S.source.raw.smooth || 0); }
   }, 30);
 }
+// a bump as stored (in the file's units) → in mm
+const bumpMM = (b, sc) => ({ ...b, c: b.c.map(x => x * sc), r: b.r * sc, l: (b.l || b.r) * sc });
 // the surface the tools work on: welded, evenly subdivided, with neighbours and a lookup grid (no drawing)
 function prepModel(raw, sc) {
   const pos = raw.pos.map(x => x * sc), idx = raw.idx;
@@ -3112,13 +3225,89 @@ function prepModel(raw, sc) {
   const size = mx.map((v,d) => v - mn[d]), diag = Math.hypot(...size);
   let mesh = Core.weld(pos, idx, diag * 1e-6);
   if (raw.smooth) mesh = Core.taubin(mesh, SMOOTH_STEPS[raw.smooth] || 5); // Settings of the model: Smooth surface
+  const bumps = (raw.bumps || []).map(b => bumpMM(b, sc)); // cable stops and bosses: filled, so the film's unwrap runs over them as if they weren't there
+  if (bumps.length) { const f = Core.fillBumps(mesh, bumps); mesh = { pos: Array.isArray(mesh.pos) ? Array.from(f.pos) : f.pos, tri: mesh.tri }; }
   const L = Math.min(Math.max(diag / 260, 0.6), 8);
   if (mesh.tri.length / 3 < 350000) mesh = Core.subdivide(mesh, L, 400000);
   const topo = Core.topology(mesh); mesh._topo = topo;
   const grid = Core.buildGrid(mesh, Math.max(L, topo.medianEdge) * 2); grid.L = L;
   const bvh = Core.buildBVH(mesh);
-  return { mesh, topo, grid, bvh, L, diag, mn, mx, size, lineR: Math.max(diag * 0.0011, L * 0.12), sym: raw.sym >= 0 && raw.sym <= 2 ? raw.sym : null };
+  return { bumps, mesh, topo, grid, bvh, L, diag, mn, mx, size, lineR: Math.max(diag * 0.0011, L * 0.12), sym: raw.sym >= 0 && raw.sym <= 2 ? raw.sym : null };
 }
+// ---------- bumps: cable stops and bosses on the tubes ----------
+// A click on one marks it. FitFlat fills it for the unwrap (the film's shape is worked out as if it weren't there) and
+// adds cuts that let the film go over it: a star of slits from the middle, a cross, one slit, or a hole round it.
+const armsOf = b => b.cut === 'star' ? Math.max(3, Math.min(16, b.k || 6)) : b.cut === 'cross' ? 4 : b.cut === 'slit' ? 2 : 0;
+const bumpKeyOf = () => JSON.stringify((S.model?.bumps || []).map(b => [b.c, b.r, b.l, b.a || 0, b.cut, armsOf(b)]));
+function inBump(b, p, f = 1) { const { e1, e2, l, r } = Core.bumpAxes(b), d = [0, 1, 2].map(i => p[i] - b.c[i]), x = d[0]*e1[0] + d[1]*e1[1] + d[2]*e1[2], y = d[0]*e2[0] + d[1]*e2[1] + d[2]*e2[2], h = d[0]*b.n[0] + d[1]*b.n[1] + d[2]*b.n[2];
+  return (x / l) ** 2 + (y / r) ** 2 < f * f && Math.abs(h) < 2 * Math.max(l, r); }
+// the bump's outline and cut lines on the (filled) surface: points with their faces
+function bumpGeo(b) {
+  const key = b.cut + '|' + armsOf(b); if (b._geo && b._geoKey === key) return b._geo;
+  const M = S.model, { e1, e2, l, r } = Core.bumpAxes(b), up = Math.max(l, r), on = q => Core.closestPoint(M.mesh, M.grid, q, up + 5);
+  const at = (x, y) => { const q = [0, 1, 2].map(i => b.c[i] + x * e1[i] + y * e2[i]), o = q.map((v, i) => v + b.n[i] * up), dn = b.n.map(v => -v); // straight down onto the surface: lines stay smooth over scan creases
+    const h = M.bvh && Core.rayBVH(M.bvh, M.mesh, o, dn); if (h && h.t < 2.5 * up) return { face: h.face, point: o.map((v, i) => v + dn[i] * h.t) }; return on(q); };
+  const ring = []; for (let k = 0; k < 72; k++) { const t = k / 72 * 2 * Math.PI; ring.push(at(l * Math.cos(t), r * Math.sin(t))); }
+  const n = armsOf(b), arms = [];
+  for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI, pts = []; for (let s = 0; s <= 12; s++) pts.push(at(s / 12 * l * Math.cos(t), s / 12 * r * Math.sin(t))); arms.push(pts); }
+  b._geo = { ring, mid: on(b.c), arms }; b._geoKey = key; return b._geo;
+}
+// the bumps' cuts inside one unwrap, in its piece coordinates (y down): slits as open lines, holes as rings
+function bumpCuts(res) {
+  const out = { slits: [], holes: [] }, M = S.model; if (!M?.bumps?.length || !res?.uvOf) return out;
+  for (const b of M.bumps) { if (!armsOf(b) && b.cut !== 'hole') continue; const g = bumpGeo(b);
+    const uv = h => { const q = h && uvAt(res, h.point, h.face); return q ? [q[0], -q[1]] : null; }, c = uv(g.mid); if (!c) continue;
+    if (b.cut === 'hole') { const R = g.ring.map(uv); if (R.every(Boolean)) out.holes.push(R); continue; } // a hole across the decal's edge: none (slits work there)
+    for (const arm of g.arms) { const pl = [c]; for (const h of arm.slice(1)) { const q = uv(h); if (!q) break; pl.push(q); } if (pl.length > 1) out.slits.push(pl); } }
+  return out;
+}
+function withBumps(pc, res) {
+  const B = bumpCuts(res); if (!B.slits.length && !B.holes.length) return pc;
+  const lines = ring => ring.map((q, i) => { const r2 = ring[(i + 1) % ring.length]; return [q, q, r2, r2]; });
+  return { ...pc, holes: [...(pc.holes || []), ...B.holes], curves: [...pc.curves, ...B.holes.map(lines)], slits: B.slits };
+}
+let bumpObj = null;
+function renderBumps() {
+  if (bumpObj) { scene.remove(bumpObj); bumpObj.children.forEach(disposeObj); bumpObj = null; }
+  const M = S.model; if (!M?.bumps?.length) return;
+  const grp = new THREE.Group(), k = hOff() * 1.5, show = S.mode === 'bump';
+  M.bumps.forEach((b, i) => { const g = bumpGeo(b), sel = show && S.bumpSel === i, pts = hs => hs.filter(Boolean).map(h => offsetPt(h.point, h.face, k));
+    if (show || b.cut === 'hole') { const ring = pts(g.ring); if (ring.length > 2) grp.add(fatLine(ring, true, lineMat(sel ? '#FFD60A' : b.cut === 'hole' ? '#FFFFFF' : '#5AC8FA', sel ? 2.5 : 1.5, 1, true))); }
+    for (const a of g.arms) { const l = pts(a); if (l.length > 1) grp.add(fatLine(l, false, lineMat(sel ? '#FFD60A' : '#FFFFFF', 1.5, 1, true))); } });
+  grp.children.forEach(o => o.renderOrder = 11); scene.add(grp); bumpObj = grp; wake?.(100);
+}
+let bumpDefault = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-bump') || 'null'); if (o && typeof o.cut === 'string') return o; } catch (e) {} return { cut: 'star', k: 6 }; })();
+function bumpClick(x, y) {
+  if (S.model && !S.source?.raw?.pos) { flash('Bumps work on an imported model or scan.'); return; }
+  const hit = S.model && pickAt(x, y); if (!hit) { S.bumpSel = null; renderBumps(); updateUI(); return; }
+  const M = S.model, i = M.bumps.findIndex(b => inBump(b, hit.p, 1.1));
+  if (i >= 0) { S.bumpSel = i; renderBumps(); updateUI(); return; }
+  setBusy('Finding the bump…');
+  setTimeout(() => {
+    let b = null; try { b = Core.bumpAt(M.mesh, hit.p); } catch (e) { console.warn(e); }
+    setBusy(false);
+    if (!b || b.h < 0.4) { flash('No bump found here. Click on top of a cable stop or boss.'); return; }
+    const sc = UNIT[S.units], rd = v => Math.round(v * 1e5) / 1e5, R = S.source.raw;
+    R.bumps = [...(R.bumps || []), { c: b.c.map(v => rd(v / sc)), n: b.n.map(rd), e: b.e.map(rd), r: rd(b.r / sc), l: rd(b.r / sc), a: 0, cut: bumpDefault.cut, k: bumpDefault.k }];
+    S.bumpSel = R.bumps.length - 1;
+    rebuildSurface('Filling the bump…', () => {}, () => flash(tr('Bump filled: Ø {0} mm, {1} mm high. Its cuts are on the flat pieces.').replace('{0}', (2 * b.r).toFixed(1)).replace('{1}', b.h.toFixed(1))));
+  }, 30);
+}
+// the selected bump's settings from the bar. Size, length and turn change the fill; the cut only the pieces
+function bumpSet(key, v) {
+  const R = S.source?.raw, i = S.bumpSel, raw = R?.bumps?.[i];
+  if (!raw) { if (key === 'cut' || key === 'k') { bumpDefault = { ...bumpDefault, [key]: v }; try { localStorage.setItem('fitflat-bump', JSON.stringify(bumpDefault)); } catch (e) {} flash(tr('New bumps get: {0}.').replace('{0}', tr(BUMP_CUTS[bumpDefault.cut] || bumpDefault.cut))); } updateUI(); return; }
+  const sc = UNIT[S.units];
+  if (key === 'cut' || key === 'k') { raw[key] = v; const b = S.model.bumps[i]; if (b) b[key] = v; S.dirty = true; autosaveSoon(); renderBumps(); renderSheet(); updateUI(); return; }
+  if (key === 'd') raw.r = Math.max(0.5, v / 2) / sc; else if (key === 'len') raw.l = Math.max(0.5, v / 2) / sc; else if (key === 'a') raw.a = ((v % 360) + 360) % 360;
+  rebuildSurface('Filling the bump…', () => {});
+}
+function bumpDelete() {
+  const R = S.source?.raw, i = S.bumpSel; if (!R?.bumps?.[i]) return;
+  R.bumps = R.bumps.filter((_, k) => k !== i); if (!R.bumps.length) delete R.bumps; S.bumpSel = null;
+  rebuildSurface('Restoring the surface…', () => {}, () => flash('Bump removed: the surface is back as it was there.'));
+}
+const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
   const src = S.source; $('#smoothSel').value = String(src.raw.smooth || 0);
   const M = prepModel(src.raw, UNIT[S.units]), { mesh, topo, grid, L, diag, mn, mx, size } = M;
@@ -3148,6 +3337,8 @@ function buildModel(keepView) {
   S.fit = { c, r: diag / 2 };
   if (!keepView) fitView();
   camera.far = diag * 50; camera.updateProjectionMatrix(); controls.minDistance = Math.min(8, Math.max(0.2, diag * 0.004)); // close-ups work at any model size
+  if (S.bumpSel != null && !(src.raw.bumps || [])[S.bumpSel]) S.bumpSel = null;
+  renderBumps();
 }
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3850,7 +4041,7 @@ function projectJSON() {
   const src = S.source;
   return JSON.stringify({
     app: 'decal-unwrap', version: 1, name: src.name, fmt: src.fmt, units: S.units,
-    model: { pos: b64(new Float32Array(src.raw.pos)), idx: b64(new Uint32Array(src.raw.idx)), sym: src.raw.sym ?? undefined, smooth: src.raw.smooth || undefined },
+    model: { pos: b64(new Float32Array(src.raw.pos)), idx: b64(new Uint32Array(src.raw.idx)), sym: src.raw.sym ?? undefined, smooth: src.raw.smooth || undefined, bumps: src.raw.bumps?.length ? src.raw.bumps : undefined },
     sheet: S.sheet, film: S.film, ref: S.ref, mirrorAxis: S.mirrorAxis, mirrorDefault: S.mirrorDefault, clipDist: S.clipDist, modelOpacity: S.modelOpacity, grid: S.grid, views: S.views,
     frame: src.tubes ? { tubes: src.tubes, geo: src.geo, tubeSizes: src.tubeSizes, presetName: src.presetName, sizeIndex: src.sizeIndex } : null,
     presets: userPresets,
@@ -4627,7 +4818,7 @@ function loadProject(text, fname) {
     restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
-    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth;
+    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'star', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))) })); if (B.length) raw.bumps = B; }
     $('#units').value = UNIT[pj.units] ? pj.units : 'auto';
     loadSource(raw, pj.fmt || 'obj', pj.name || fname, restore);
   } else if (S.model) { clearDecals(); restore(); }
@@ -5054,6 +5245,7 @@ function onDown(e) {
     const B = h ? h.d : hit ? S.decals.find(d => pickable(d) && d.res?.insideSet?.has(hit.face)) : null;
     if (B) { stopAll(e); runBoolean(S.boolOp.op, S.boolOp.a, [B]); return; }
   }
+  if (S.mode === 'bump') { stopAll(e); bumpClick(x, y); return; }
   if (S.mode === 'knife') { // the knife works in the view: clicks off the model are fine
     stopAll(e);
     if (S.knife.length >= 3 && !S.knifeClosed) { const f = screenOf(S.knife[0].w); if (Math.hypot(f.x - x, f.y - y) < 12) { closeKnifeLoop(); renderKnife(); updateUI(); flash('Loop closed. Apply cut removes its area from the decals it overlaps.'); return; } }
@@ -5277,7 +5469,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function hoverCursor(x, y, e) {
   if (!S.model || S.busy) return;
-  if (S.placing || S.mode === 'knife' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
+  if (S.placing || S.mode === 'knife' || S.mode === 'bump' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
   const hh = hitHandle(x, y);
   const add = e && (e.ctrlKey || e.metaKey);
   canvas.style.cursor = hh ? (e?.altKey && hh.kind === 'p' ? 'not-allowed' : hh.kind === 'p' ? 'move' : 'grab') : add && S.active ? 'copy' : S.mode === 'draw' ? 'crosshair' : '';
@@ -5446,6 +5638,8 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Backspace' || e.key === 'Delete') { const V = S.vline; V.pts.pop(); V.runs.pop(); if (!V.pts.length) S.vline = null; updateUI(); e.preventDefault(); return; }
     if (e.key === 'Escape') { S.vline = null; updateUI(); flash('Outline cancelled.'); return; }
   }
+  if (S.mode === 'bump' && S.bumpSel != null && (e.key === 'Backspace' || e.key === 'Delete')) { bumpDelete(); e.preventDefault(); return; }
+  if (S.mode === 'bump' && e.key === 'Escape' && S.bumpSel != null) { S.bumpSel = null; renderBumps(); updateUI(); return; }
   if (S.mode === 'knife') {
     if (e.key === 'Enter') { applyKnife(); e.preventDefault(); return; }
     if (e.key === 'Backspace' || e.key === 'Delete') { if (S.knifeClosed) { S.knifeClosed = false; S.knifeRuns.pop(); } else { S.knife.pop(); S.knifeRuns.pop(); } renderKnife(); updateUI(); e.preventDefault(); return; }
@@ -6170,13 +6364,19 @@ function setMode(m) {
   else if (S.active && !S.active.closed) S.drawing = S.active; // carry on drawing an open line
   if (m !== 'draw') S.vline = null;
   if (m !== 'knife') { S.knife = []; S.knifeRuns = []; S.knifeClosed = false; renderKnife(); }
-  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife']]) $(id).setAttribute('aria-pressed', m === k);
+  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump']]) $(id).setAttribute('aria-pressed', m === k);
+  if ((m === 'bump') !== (S.bumpOn || false)) { S.bumpOn = m === 'bump'; renderBumps(); if (m === 'bump') flash(S.model?.bumps?.length ? 'Bumps: click one to change it, or click another cable stop or boss to add it.' : 'Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it.'); }
   renderHandles(); updateUI();
 }
 $('#modeDraw').addEventListener('click', () => setMode('draw'));
 $('#modeEdit').addEventListener('click', () => setMode('edit'));
 $('#modeCut').addEventListener('click', () => setMode('cut'));
 $('#modeKnife').addEventListener('click', () => setMode('knife'));
+$('#modeBump').addEventListener('click', () => setMode('bump'));
+$('#bumpCut').addEventListener('change', e => bumpSet('cut', e.target.value));
+$('#bumpArms').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 3 && v <= 16) bumpSet('k', v); else updateUI(); });
+for (const [id, k] of [['#bumpD', 'd'], ['#bumpLen', 'len'], ['#bumpTurn', 'a']]) $(id).addEventListener('change', e => { const v = +e.target.value; if (Number.isFinite(v) && (k === 'a' || v > 0)) bumpSet(k, v); else updateUI(); });
+$('#bumpDel').addEventListener('click', bumpDelete);
 $('#knifeApply').addEventListener('click', applyKnife);
 $('#knifeClear').addEventListener('click', clearKnife);
 $('#simpBtn').addEventListener('click', simplifyCurve);
@@ -6294,6 +6494,7 @@ function hintText() {
   if (S.boolOp) return `${BOOL_NAMES[S.boolOp.op]}: click the second decal (on the model or in the list)${S.boolOp.op === 'difference' ? ' to cut away from ' + S.boolOp.a.name : ''}. Esc cancels.`;
   if (S.placing) return S.placeHit ? 'Check the orange preview. Alt + scroll resizes, Ctrl + scroll rotates (Shift for bigger steps). Apply (Enter) adds it; click elsewhere to move it.' : 'Move over the model to see the artwork, click to place a preview. Alt + scroll resizes, Ctrl + scroll rotates. Esc cancels.';
   if (S.mode === 'draw' && S.vline) return S.vline.pts.length < 3 ? 'Outline in the view: click on or off the model to add points, or drag to draw freehand. Where the line runs off the model, the decal follows the edge of the surface. Space + drag turns the view. Backspace removes the last point, Esc cancels.' : 'Keep clicking on or off the model. Click the first point, press Enter or Close shape to finish; the outline is projected onto the visible surface. Backspace removes the last point, Esc cancels.';
+  if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it. FitFlat fills it for the unwrap; the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
   if (S.mode === 'knife' && S.knifeClosed) return knifeThru() ? 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal under it, front and back, leaving a hole if it sits inside. Esc clears it.' : 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal it overlaps on the visible side, leaving a hole if it sits inside. Esc clears it.';
   if (S.mode === 'knife') return S.knife.length < 2 ? (knifeThru() ? 'Click to draw a knife line in the view, on or off the model; it cuts through every surface under it, front and back (T: visible side only). A line across a decal splits it; click the first point again to close a loop that cuts its area out.' : 'Click to draw a knife line in the view, on or off the model; it is projected onto the visible surface only (T: cut through). A line across a decal splits it; click the first point again to close a loop that cuts its area out.') : 'Keep clicking to bend the cut line. Apply cut (Enter) splits every decal it crosses; Backspace removes the last knife point, Esc clears it.';
   if (S.mode === 'cut') return S.cut ? 'Split: click a second spot on the same outline. The shape is divided along a straight line between the two spots. Esc cancels.' : 'Split: click two spots on an outline to divide it into two pieces along a straight line. Shift-click opens an outline at that spot; clicking an open line snips it. To cut one shape with another, use Subtract instead.';
@@ -6655,6 +6856,10 @@ function updateUI() {
   $('#circWrap').hidden = S.mode !== 'draw' || S.drawShape !== 'circle';
   if (!S.placing && !(S.mode === 'draw' && (S.drawShape === 'pill' || S.drawShape === 'circle')) && !(press && press.type === 'shape')) $('#placeGhost').hidden = true;
   $('#shapeMid').hidden = S.mode !== 'draw' || !S.drawShape || S.drawShape === 'free' || !S.mirrorDefault; $('#shapeMid').setAttribute('aria-pressed', !!S.shapeMid);
+  { const bb = S.mode === 'bump', raw = S.source?.raw?.bumps?.[S.bumpSel], sc = UNIT[S.units] || 1, cut = raw ? raw.cut : bumpDefault.cut; $('#bumpBar').hidden = !bb;
+    if (bb) { $('#bumpCut').value = cut; $('#bumpArmsWrap').hidden = cut !== 'star'; $('#bumpArms').value = (raw || bumpDefault).k || 6;
+      for (const id of ['#bumpD', '#bumpLen', '#bumpTurn', '#bumpDel']) $(id).disabled = !raw;
+      $('#bumpD').value = raw ? +(2 * raw.r * sc).toFixed(1) : ''; $('#bumpLen').value = raw ? +(2 * (raw.l || raw.r) * sc).toFixed(1) : ''; $('#bumpTurn').value = raw ? Math.round(raw.a || 0) : ''; } }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -6804,16 +7009,16 @@ function solvedPieces() {
     if (d.holeOf || d.partOf) continue; // holes are cut as part of their parent piece; parts of a live combination are not cut on their own
     const kids = cutsOf(d);
     const tol = Math.max(0.01, +S.sheet.tol || 0.1);
-    const pkey = [d.res?._v, d.twin?.res?._v, d.mirror ? 1 : 0, d.name, tol, JSON.stringify(d.notches || []), d.sheetRot ?? '', kids.map(k => `${k.res?._v}.${k.twin?.res?._v}.${(k.res?.samples || k.samples)?.length}`).join(',')].join('|');
+    const pkey = [d.res?._v, d.twin?.res?._v, d.mirror ? 1 : 0, d.name, tol, JSON.stringify(d.notches || []), d.sheetRot ?? '', kids.map(k => `${k.res?._v}.${k.twin?.res?._v}.${(k.res?.samples || k.samples)?.length}`).join(','), bumpKeyOf()].join('|');
     const pc = PIECES.get(d); if (pc && pc.key === pkey) { out.push(...pc.list); continue; }
     const start = out.length;
     const straightOf = x => { const C = x.mergedMap || x.ctrl, m = C.length; return sg => ptype(C[sg % m]) === 'corner' && ptype(C[(sg + 1) % m]) === 'corner'; };
     const cornerOf = x => { const C = x.mergedMap || x.ctrl, m = C.length; return sg => ptype(C[sg % m]) === 'corner' || C[sg % m].broken; };
     const fit = (pts, smp, owner) => pts && smp ? Core.fitCurves(pts, smp, tol, straightOf(owner), 3, cornerOf(owner)) : null;
     if (d.res && !d.res.error) { const poly = d.res.outline.map(([x, y]) => [x, -y]), hr = kids.map(k => ({ r: holeRings(d.res, k, false), s: k.res?.samples || k.samples, k })).filter(h => h.r);
-      out.push(withNotches(d, false, { id: 'd' + d.id, decal: d, name: d.name, rot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] })); }
+      out.push(withBumps(withNotches(d, false, { id: 'd' + d.id, decal: d, name: d.name, rot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] }), d.res)); }
     if (d.mirror && d.twin?.res && !d.twin.res.error) { const poly = d.twin.res.outline.map(([x, y]) => [x, -y]), hr = kids.map(k => ({ r: holeRings(d.twin.res, k, true), s: k.twin?.res?.samples, k })).filter(h => h.r);
-      out.push(withNotches(d, true, { id: 'm' + d.id, decal: d, name: d.name + ' mirror', rot: Number.isFinite(d.sheetRot) ? -d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.twin.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] })); }
+      out.push(withBumps(withNotches(d, true, { id: 'm' + d.id, decal: d, name: d.name + ' mirror', rot: Number.isFinite(d.sheetRot) ? -d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.twin.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] }), d.twin.res)); }
     PIECES.set(d, { key: pkey, list: out.slice(start) });
   }
   return out;
@@ -6846,7 +7051,7 @@ let heatClipN = 0;
 function cutSheetSVG(pieces, title) {
   const sh = S.sheet, pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
   const mx = p => ([x, y]) => [2*p.x + p.w - x, y];
-  const placed = sh.mirror ? pk.placed.map(p => ({ ...p, pts: p.pts.map(mx(p)), holes: (p.holes || []).map(h => h.map(mx(p))), curves: p.curves ? p.curves.map(r => r && r.map(sg => sg.map(mx(p)))) : null })) : pk.placed;
+  const placed = sh.mirror ? pk.placed.map(p => ({ ...p, pts: p.pts.map(mx(p)), holes: (p.holes || []).map(h => h.map(mx(p))), slits: p.slits ? p.slits.map(l => l.map(mx(p))) : null, curves: p.curves ? p.curves.map(r => r && r.map(sg => sg.map(mx(p)))) : null })) : pk.placed;
   const names = Object.fromEntries(Object.values(info).map(p => [p.id, p.name]));
   // with Stretch map on: each piece's stretch and excess in its own layer under the cut lines, for checking in other vector software
   let heatL = '';
@@ -6898,6 +7103,7 @@ function writeDXF(pk, W, names, sh) {
   for (const p of pk.placed) { const oy = p.sheet * (H + gapY), sft = r => r.map(([x, y]) => [x, y + oy]);
     const rings = sh.curves !== false && p.curves && p.curves.every(Boolean) ? p.curves.map(flat) : [p.pts, ...(p.holes || [])];
     for (const r of rings) poly(sft(r), 'CUT');
+    for (const l of p.slits || []) { out.push('0', 'POLYLINE', '8', 'CUT', '66', '1', '70', '0'); for (const [x, y] of sft(l)) out.push('0', 'VERTEX', '8', 'CUT', '10', f(x), '20', f(Y(y)), '30', '0'); out.push('0', 'SEQEND', '8', 'CUT'); } // bump cuts: open lines
     if (sh.weed) { const g = Math.max(1, sh.gap) / 2; poly([[p.x - g, oy + p.y - g], [p.x + p.w + g, oy + p.y - g], [p.x + p.w + g, oy + p.y + p.h + g], [p.x - g, oy + p.y + p.h + g]], 'WEED'); }
     if (sh.labels && names[p.id]) out.push('0', 'TEXT', '8', 'LABELS', '10', f(p.x + p.w / 2), '20', f(Y(oy + p.y + p.h / 2)), '30', '0', '40', f(Math.max(2.5, Math.min(8, p.h / 5))), '1', String(names[p.id]).replace(/[\r\n]/g, ' '), '72', '1', '11', f(p.x + p.w / 2), '21', f(Y(oy + p.y + p.h / 2)), '31', '0'); }
   out.push('0', 'ENDSEC', '0', 'EOF'); return out.join('\r\n') + '\r\n';
@@ -7504,6 +7710,7 @@ function renderSheet() {
     // the colours stay inside the piece: the triangles along the edge reach past the outline
     if (pImg) { const cid = 'hc' + p.id.replace(/[^\w-]/g, ''); s += `<clipPath id="${cid}"><path clip-rule="evenodd" d="${pd}"/></clipPath><g clip-path="url(#${cid})" pointer-events="none"><image href="${pImg.href}" x="${pImg.x.toFixed(2)}" y="${pImg.y.toFixed(2)}" width="${pImg.w.toFixed(2)}" height="${pImg.h.toFixed(2)}" preserveAspectRatio="none"/></g>`; }
     s += `<path data-id="${d.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch ? 0 : act ? 0.45 : 0.22}" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.65)'}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
+    if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.75)'}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none">${esc(info.name)}</text>`; }
   }
@@ -10102,7 +10309,33 @@ const DE = {
   "Smooth the surface": "Oberfläche glätten", "Off": "Aus", "Light smoothing": "Leicht glätten", "Medium smoothing": "Mittel glätten",
   "For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; the surface moves by about 0.3 mm. You can change it later under View.": "Für Scans: gleicht das Rauschen des Scans aus, sodass Linien und Abwicklungen sauberer werden. Größe und Form bleiben; die Oberfläche verschiebt sich um etwa 0,3 mm. Du kannst das später unter Ansicht ändern.",
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
-  "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.", "Surface back as loaded.": "Oberfläche wieder wie geladen.", "Smoothing did not work: ": "Glätten hat nicht geklappt: ",
+  "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
+"Bumps": "Buckel",
+"Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt",
+"Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it.": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt.",
+"Bumps: click one to change it, or click another cable stop or boss to add it.": "Buckel: Klicke einen an, um ihn zu ändern, oder klicke auf einen weiteren Zuganschlag, um ihn hinzuzufügen.",
+"How the film is cut to go over the bump: a star of slits from its middle, a cross, one slit, or a hole round it. With no bump selected: what new bumps get": "Wie die Folie über den Buckel geschnitten wird: ein Stern aus Schlitzen von der Mitte aus, ein Kreuz, ein Schlitz oder ein Loch drumherum. Ohne ausgewählten Buckel: was neue Buckel bekommen",
+"Cuts": "Schnitte",
+"Star": "Stern",
+"Cross": "Kreuz",
+"Hole": "Loch",
+"No cut": "Kein Schnitt",
+"Slits": "Schlitze",
+"Number of slits in the star": "Anzahl der Schlitze im Stern",
+"The bump's width, across the tube: the filled area and the length of the slits": "Breite des Buckels quer zum Rohr: die aufgefüllte Fläche und die Länge der Schlitze",
+"The bump's length, along the tube (the same as Ø for a round bump)": "Länge des Buckels entlang des Rohrs (bei einem runden Buckel gleich Ø)",
+"Turns the bump's outline and its slits": "Dreht den Umriss des Buckels und seine Schlitze",
+"Remove the bump: the surface is back as it was there (Delete)": "Buckel entfernen: Die Oberfläche ist dort wieder wie vorher (Entf)",
+"Finding the bump…": "Buckel wird gesucht …",
+"Filling the bump…": "Buckel wird aufgefüllt …",
+"Restoring the surface…": "Oberfläche wird wiederhergestellt …",
+"Bumps work on an imported model or scan.": "Buckel gehen bei einem importierten Modell oder Scan.",
+"No bump found here. Click on top of a cable stop or boss.": "Hier ist kein Buckel. Klicke oben auf einen Zuganschlag oder eine Öse.",
+"Bump filled: Ø {0} mm, {1} mm high. Its cuts are on the flat pieces.": "Buckel aufgefüllt: Ø {0} mm, {1} mm hoch. Seine Schnitte sind auf den flachen Teilen.",
+"New bumps get: {0}.": "Neue Buckel bekommen: {0}.",
+"Bump removed: the surface is back as it was there.": "Buckel entfernt: Die Oberfläche ist dort wieder wie vorher.",
+"Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.": "Buckel ausgewählt: Stelle Schnitt, Größe und Drehung oben in der Leiste ein. Entf entfernt ihn, Esc hebt die Auswahl auf.",
+"Click on top of a cable stop or boss to mark it. FitFlat fills it for the unwrap; the cut you pick (star, cross, slit or hole) appears on the flat pieces.": "Klicke oben auf einen Zuganschlag oder eine Öse, um ihn zu markieren. FitFlat füllt ihn für die Abwicklung auf; der gewählte Schnitt (Stern, Kreuz, Schlitz oder Loch) erscheint auf den flachen Teilen.", "Surface back as loaded.": "Oberfläche wieder wie geladen.", "Smoothing did not work: ": "Glätten hat nicht geklappt: ",
   "No frame yet": "Noch kein Rahmen",
   "Import a 3D model or scan of your frame, or open a saved project. You can also drop a file here.": "Importiere ein 3D-Modell oder einen Scan deines Rahmens, oder öffne ein gespeichertes Projekt. Du kannst eine Datei auch hier ablegen.",
   "Import model or scan…": "Modell oder Scan importieren…",
