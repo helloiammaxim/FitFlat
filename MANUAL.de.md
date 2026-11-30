@@ -328,7 +328,9 @@ Jede Zeile zeigt die Farbe des Decals (auf den Punkt klicken, um eine aus der Pa
 
 - grün — liegt flach ohne Dehnung;
 - gelb — leichte Dehnung, für Folie meist kein Problem;
-- rot — die Folie kann Falten werfen; setze einen Entlastungsschnitt oder teile das Decal.
+- rot — zu viel Dehnung: Die Folie kann sich dort lösen oder reißen; setze einen Schnitt oder teile das Decal.
+
+Das Dehnungs-Etikett zählt nur, wo die Folie gedehnt werden muss (das Rot in der Dehnungskarte). Zu viel Folie, die Falten wirft, zeigt das Falten-Etikett (das Blau).
 
 - ein lila **Falten**-Etikett — das flache Teil ist irgendwo größer als der Rahmen: dort hat die Folie zu viel Material und kann Falten werfen.
 

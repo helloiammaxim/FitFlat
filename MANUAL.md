@@ -328,7 +328,9 @@ Each row shows the decal's colour (click the dot to pick one from the palette, a
 
 - green — lies flat without stretching;
 - amber — slight stretch, usually fine for film;
-- red — the film may wrinkle; add a relief cut or split the decal.
+- red — too much stretch: the film may lift or tear there; add a cut or split the decal.
+
+The stretch badge counts only where the film has to stretch (the red in the stretch map). Too much film, which wrinkles, is the folds badge (the blue).
 
 - a purple **folds** badge — the flat piece is bigger than the frame somewhere: the film has too much material there and may fold or wrinkle.
 
