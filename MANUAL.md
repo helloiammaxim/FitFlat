@@ -191,6 +191,7 @@ Choose **Edit** and click a decal to select it.
 - **Drag** points to move them; hold Shift for fine moves; arrow keys nudge.
 - **Ctrl-click** on the line or the model adds a point; **Alt-click** a point deletes it.
 - Drop a point onto its neighbour to merge them, or select several and press **M** (*Merge*).
+- **Straighten** (**S**): select two or more points; the line from the first selected point to the last becomes one straight line, and the points in between go onto it. On a closed outline it takes the way round that holds the selected points (for two points: the shorter way). The two ends keep their curve on the outer side.
 - **Delete** removes the selected points.
 - **Split:** with two points of a closed outline selected — split it into two pieces between them.
 
@@ -454,6 +455,7 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 | Ctrl+A | Select all points of the decal |
 | Ctrl+D | Duplicate the selected decal |
 | M | Merge selected points |
+| S | Straighten the line from the first selected point to the last |
 | F | Zoom to selection |
 | L | Live unwrap on / off |
 | U or Shift+Space | Unwrap changed decals (when Live unwrap is off) |

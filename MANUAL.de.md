@@ -191,6 +191,7 @@ Wähle **Bearbeiten** und klicke ein Decal an.
 - **Ziehen** verschiebt Punkte; Umschalt für feine Bewegungen; Pfeiltasten schieben.
 - **Strg-Klick** auf die Linie oder das Modell fügt einen Punkt hinzu; **Alt-Klick** löscht einen Punkt.
 - Einen Punkt auf seinen Nachbarn ziehen führt beide zusammen, oder mehrere auswählen und **M** drücken (*Zusammenführen*).
+- **Begradigen** (**S**): zwei oder mehr Punkte auswählen; die Linie vom ersten bis zum letzten ausgewählten Punkt wird eine gerade Linie, und die Punkte dazwischen kommen darauf. Bei einer geschlossenen Kontur nimmt sie den Weg, der die ausgewählten Punkte enthält (bei zwei Punkten: den kürzeren). Die beiden Enden behalten ihre Kurve nach außen.
 - **Löschen** entfernt die ausgewählten Punkte.
 - **Teilen:** mit zwei ausgewählten Punkten einer geschlossenen Kontur — sie dazwischen in zwei Teile teilen.
 
@@ -455,6 +456,7 @@ Standardmäßig bleibt alles im Browser. In **Projekte** speichert **Ordner verw
 | Strg+A | Alle Punkte des Decals auswählen |
 | Strg+D | Ausgewähltes Decal duplizieren |
 | M | Ausgewählte Punkte zusammenführen |
+| S | Linie vom ersten bis zum letzten ausgewählten Punkt begradigen |
 | F | Auf Auswahl zoomen |
 | L | Live-Abwicklung an / aus |
 | U oder Umschalt+Leertaste | Geänderte Decals abwickeln (bei ausgeschalteter Live-Abwicklung) |
