@@ -324,15 +324,15 @@ Wandle Live-Text vorher in deinem Grafikprogramm in Pfade um.
 
 ## 11. Die Decal-Liste
 
-Jede Zeile zeigt die Farbe des Decals (auf den Punkt klicken, um eine aus der Palette, eine beliebige Farbe oder einen Hex-Code zu wählen; *Für neue Decals verwenden* gibt sie auch neuen Decals; Löcher behalten die Farbe ihres Decals), seinen Namen (anklicken zum Umbenennen), seine flache Größe in mm und seine **Dehnung**:
+Jede Zeile zeigt die Farbe des Decals (auf den Punkt klicken, um eine aus der Palette, eine beliebige Farbe oder einen Hex-Code zu wählen; *Für neue Decals verwenden* gibt sie auch neuen Decals; Löcher behalten die Farbe ihres Decals), seinen Namen (anklicken zum Umbenennen), seine flache Größe in mm und seine **Dehnungsspitze**, die am stärksten gedehnte Stelle des Teils (anklicken, um sie zu zeigen):
 
 - grün — liegt flach ohne Dehnung;
 - gelb — leichte Dehnung, für Folie meist kein Problem;
 - rot — zu viel Dehnung: Die Folie kann sich dort lösen oder reißen; setze einen Schnitt oder teile das Decal.
 
-Das Dehnungs-Etikett zählt nur, wo die Folie gedehnt werden muss (das Rot in der Dehnungskarte). Zu viel Folie, die Falten wirft, zeigt das Falten-Etikett (das Blau).
+Das Etikett Dehnungsspitze zählt nur, wo die Folie gedehnt werden muss (das Rot in der Dehnungskarte). Zu viel Folie, die Falten wirft, zeigt das Etikett Faltenspitze (das Blau).
 
-- ein lila **Falten**-Etikett — das flache Teil ist irgendwo größer als der Rahmen: dort hat die Folie zu viel Material und kann Falten werfen.
+- ein lila Etikett **Faltenspitze** — die Stelle, an der das flache Teil am meisten größer ist als der Rahmen: dort hat die Folie zu viel Material und kann Falten werfen (anklicken, um sie zu zeigen).
 
 Beide Zahlen sind die **schlimmste Stelle** des Teils, kein Durchschnitt (beim Darüberfahren zeigt das Etikett den Durchschnitt). **Klick ein Etikett** an, um die Ansicht zu dieser Stelle zu bringen; mit **Hinweise** an markiert ein Ring sie kurz.
 

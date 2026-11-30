@@ -324,15 +324,15 @@ Convert live text to outlines in your design app first.
 
 ## 11. The decal list
 
-Each row shows the decal's colour (click the dot to pick one from the palette, any colour, or a hex code; *Use for new decals* makes new decals take it too; holes keep their decal's colour), its name (click to rename), its flat size in mm and its **stretch**:
+Each row shows the decal's colour (click the dot to pick one from the palette, any colour, or a hex code; *Use for new decals* makes new decals take it too; holes keep their decal's colour), its name (click to rename), its flat size in mm and its **peak stretch**, the most stretched point of the piece (click it to show that point):
 
 - green — lies flat without stretching;
 - amber — slight stretch, usually fine for film;
 - red — too much stretch: the film may lift or tear there; add a cut or split the decal.
 
-The stretch badge counts only where the film has to stretch (the red in the stretch map). Too much film, which wrinkles, is the folds badge (the blue).
+The peak stretch badge counts only where the film has to stretch (the red in the stretch map). Too much film, which wrinkles, is the peak folds badge (the blue).
 
-- a purple **folds** badge — the flat piece is bigger than the frame somewhere: the film has too much material there and may fold or wrinkle.
+- a purple **peak folds** badge — the area where the flat piece is most bigger than the frame: the film has too much material there and may wrinkle (click it to show that area).
 
 Both numbers are the **worst spot** of the piece, not an average over it (hover the badge to see the average). **Click a badge** to fly the view to that spot; with **Hints** on, a ring marks it for a moment.
 

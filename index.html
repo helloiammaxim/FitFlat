@@ -6907,7 +6907,7 @@ function updateUI() {
 
 // the badges give the worst spot of the piece (not an average over it); a click shows that spot on the model
 function foldBadge(r, at) { const v = foldOf(r) * 100, lim = foldAt() * 100; if (v < lim * 0.5) return '';
-  return `<span class="badge fold spot" role="button" tabindex="0" data-spot="f" ${at || ''} title="${esc(tr('Too much film here: it may wrinkle. Add a V-notch or use Pull film tight. Click to show it.'))}">${v.toFixed(1)}% ${esc(tr('folds'))}</span>`; }
+  return `<span class="badge fold spot" role="button" tabindex="0" data-spot="f" ${at || ''} title="${esc(tr('Peak area of too much film: it may wrinkle here. Add a V-notch or use Pull film tight. Click to show it.'))}">${v.toFixed(1)}% ${esc(tr('peak folds'))}</span>`; }
 // how much the film has to stretch to fit: where the flat piece is shorter than the frame (the red in the map). Excess film,
 // where the piece is longer, is the folds badge (blue)
 function tensionOf(r) { if (r._ten) return r._ten; let mx = 0, ws = 0, as = 0; const A = S.model?.topo?.area;
@@ -6917,8 +6917,8 @@ function tensionOf(r) { if (r._ten) return r._ten; let mx = 0, ws = 0, as = 0; c
 function stretchBadge(r, at) {
   const T = tensionOf(r), pct = T.max * 100, lim = filmMax() * 100, cls = pct < lim * 0.25 ? 'ok' : pct < lim * 0.75 ? 'warn' : 'bad';
   const tip = (cls === 'ok' ? tr('Fits without noticeable stretch.') : cls === 'warn' ? tr('Some stretch. Fine for most films.') : tr('Too much stretch: the film may lift or tear here. Add a cut or split the decal.'))
-    + ' ' + tr('Worst spot {0}%, average {1}%. Click to show it.').replace('{0}', pct.toFixed(1)).replace('{1}', (T.mean * 100).toFixed(1));
-  return `<span class="badge ${cls}${pct >= 0.1 ? ' spot' : ''}" role="button" tabindex="0" data-spot="s" ${at || ''} title="${esc(tip)}">${pct < 0.1 ? '<0.1' : pct.toFixed(1)}% ${esc(tr('max stretch'))}</span>`;
+    + ' ' + tr('Peak point {0}%, average {1}%. Click to show it.').replace('{0}', pct.toFixed(1)).replace('{1}', (T.mean * 100).toFixed(1));
+  return `<span class="badge ${cls}${pct >= 0.1 ? ' spot' : ''}" role="button" tabindex="0" data-spot="s" ${at || ''} title="${esc(tip)}">${pct < 0.1 ? '<0.1' : pct.toFixed(1)}% ${esc(tr('peak stretch'))}</span>`;
 }
 // the worst spot of a piece: its most stretched face (s) or the one with the most film (f)
 function worstSpot(r, kind) {
@@ -10332,9 +10332,9 @@ const DE = {
   "Unwrap with the notch changes (Enter). Done by itself when you let go of the notch": "Mit den Kerbenänderungen abwickeln (Enter). Geschieht von selbst, wenn du die Kerbe loslässt",
   "Split the outline into two pieces between the two selected points": "Die Kontur zwischen den beiden ausgewählten Punkten in zwei Teile teilen",
   "Select two points on a closed outline to split between them.": "Zwei Punkte auf einer geschlossenen Kontur auswählen, um dazwischen zu teilen.",
-  "Too much film here: it may wrinkle. Add a V-notch or use Pull film tight. Click to show it.": "Zu viel Folie: Sie kann hier Falten werfen. V-Kerbe setzen oder Folie straff ziehen. Klicken, um die Stelle zu zeigen.",
-  "Worst spot {0}%, average {1}%. Click to show it.": "Schlimmste Stelle {0} %, Durchschnitt {1} %. Klicken, um sie zu zeigen.",
-  "max stretch": "max. Dehnung",
+  "Peak area of too much film: it may wrinkle here. Add a V-notch or use Pull film tight. Click to show it.": "Stelle mit der meisten überschüssigen Folie: Sie kann hier Falten werfen. V-Kerbe setzen oder Folie straff ziehen. Klicken, um sie zu zeigen.",
+  "Peak point {0}%, average {1}%. Click to show it.": "Spitzenstelle {0} %, Durchschnitt {1} %. Klicken, um sie zu zeigen.",
+  "peak stretch": "Dehnungsspitze",
   "Cut": "Schneiden",
   "New decals get a mirrored copy.": "Neue Decals bekommen eine gespiegelte Kopie.", "New decals are not mirrored.": "Neue Decals werden nicht gespiegelt.",
   "Surface": "Oberfläche", "As loaded": "Wie geladen", "Smoothed: light": "Geglättet: leicht", "Smoothed: medium": "Geglättet: mittel",
@@ -10429,7 +10429,7 @@ const DE = {
   "Deleted relief cut": "Entlastungsschnitt gelöscht",
   "Moved relief cut": "Entlastungsschnitt verschoben",
   "{0}%+ folds": "{0} %+ Falten",
-  "folds": "Falten",
+  "peak folds": "Faltenspitze",
   "The flat piece is bigger than the frame here: the film has too much material and may fold. A V-notch or Pull film tight helps": "Das flache Teil ist hier größer als der Rahmen: die Folie hat zu viel Material und kann Falten werfen. Eine V-Kerbe oder Folie auf Spannung hilft",
   "Zoom out": "Verkleinern",
   "Zoom in (or scroll over the sheet)": "Vergrößern (oder über dem Bogen scrollen)",
