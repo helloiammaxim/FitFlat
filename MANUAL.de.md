@@ -74,6 +74,8 @@ Noch kein Scan? **Rahmen aus Geometrie** baut einen Rahmen aus der Geometrietabe
 
 **Symmetrisch machen** (erscheint nach dem Ausrichten): behält eine Hälfte des Scans, die Nicht-Antriebsseite oder die Antriebsseite, und spiegelt sie auf die andere Seite, sodass beide Seiten genau gleich sind. Gespiegelte Decals und ihre Schnittteile passen dann exakt, und Scan-Rauschen kann die beiden Teile nicht unterscheiden lassen. Teile, die es nur auf einer Seite gibt, werden von der behaltenen Hälfte kopiert oder verschwinden, also behalte die Seite, die dem, was die Folie abdecken soll, am nächsten kommt.
 
+**Oberfläche glätten** (für Scans): gleicht das Rauschen des Scans aus, sodass Linien sauber dem Rohr folgen und die Abwicklung Rauschen nicht als Dehnung zählt. Größe und Form bleiben; die Oberfläche verschiebt sich um etwa 0,3 mm. **Leicht glätten** reicht für die meisten Scans, **Mittel** für raue. Du kannst es später unter **Ansicht › Oberfläche** ändern (Decals wandern auf die neue Oberfläche), und **Wie geladen** holt die ursprüngliche Oberfläche zurück.
+
 Das echte Rahmenmodell ergibt die genauesten Produktionsschnitte.
 
 ### Das Modell vorbereiten (Export-Einstellungen)

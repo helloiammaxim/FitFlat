@@ -73,6 +73,8 @@ No scan yet? **Frame from geometry** builds a frame from a brand's geometry char
 
 **Make symmetric** (appears after Auto-align): keeps one half of the scan, the non-drive or the drive side, and mirrors it to the other side, so both sides are exactly the same. Mirrored decals and their cut pieces then match exactly, and scan noise cannot make the two pieces differ. Parts that exist on one side only are copied from the kept half or disappear, so keep the side that is closest to what the film has to cover.
 
+**Smooth the surface** (for scans): evens out scan noise, so lines follow the tube cleanly and the unwrap does not count noise as stretch. Size and shape stay; the surface moves by about 0.3 mm. **Light smoothing** is enough for most scans; **Medium** for rough ones. You can change it later under **View › Surface** (decals move onto the new surface), and **As loaded** brings the original surface back.
+
 The real frame model gives the most accurate production patterns.
 
 

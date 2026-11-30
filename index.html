@@ -482,6 +482,9 @@ dialog.unitdlg .ufine label.inline{ font-weight:400; color:inherit; }
 dialog.unitdlg .usym{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:0 0 10px; }
 dialog.unitdlg .usym small{ flex-basis:100%; font-size:12px; color:var(--muted, #999); line-height:1.4; }
 dialog.unitdlg .usym select{ padding:3px 6px; }
+dialog.unitdlg .usmooth{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:0 0 10px; }
+dialog.unitdlg .usmooth small{ flex-basis:100%; font-size:12px; color:var(--muted, #999); line-height:1.4; }
+dialog.unitdlg .usmooth select{ padding:3px 6px; }
 dialog.unitdlg #unitAlignMsg{ margin:0 0 8px; }
 dialog.unitdlg .ax{ min-width:34px; font-weight:600; }
 dialog.unitdlg .ax-x{ color:#ff5a5a; } dialog.unitdlg .ax-y{ color:#6fd36f; } dialog.unitdlg .ax-z{ color:#5a9bff; }
@@ -876,6 +879,9 @@ select optgroup{ font-weight:600; color:#6E6E73; }
               <button class="btn tog" id="stretch" aria-pressed="false" title="Colour each decal by how much the film has to stretch">Stretch</button>
             </div>
             <label class="clip opac" title="Frame opacity: make it see-through so decals on the far side show (Alt+Z toggles)" aria-label="Frame opacity"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg> <input type="range" id="opac" min="5" max="100" value="100"> <span id="opacVal">100%</span></label>
+          </div>
+          <div class="vsec vsmooth"><span class="vlbl">Surface</span>
+            <select class="btn" id="smoothSel" aria-label="Smooth the surface" title="For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; decals move onto the new surface"><option value="0">As loaded</option><option value="1">Smoothed: light</option><option value="2">Smoothed: medium</option></select>
           </div>
           <div class="vsec vgrid"><span class="vlbl">Grid</span>
             <div class="vbtns">
@@ -1309,6 +1315,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="usym" id="unitSymWrap" hidden><label class="inline"><input type="checkbox" id="unitSym"> Make symmetric: use one half for both sides</label>
         <select class="btn" id="unitSymSide" aria-label="Half to keep"><option value="nd">Keep the non-drive side</option><option value="d">Keep the drive side</option></select>
         <small>Both sides become exactly the same, so mirrored decals and their cut pieces match exactly. Parts on one side only (derailleur hanger, brake mount) are copied from the kept half or disappear.</small></div>
+      <div class="usmooth"><label class="inline">Smooth the surface <select class="btn" id="unitSmooth" aria-label="Smooth the surface"><option value="0">Off</option><option value="1">Light smoothing</option><option value="2">Medium smoothing</option></select></label>
+        <small>For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; the surface moves by about 0.3 mm. You can change it later under View.</small></div>
       <div class="modes" id="unitList"></div>
     </div>
     <footer><span class="spacer"></span>
@@ -1399,6 +1407,25 @@ if (!/(^|\.)claude(usercontent)?\.(ai|com)$|^localhost$|^$/.test(location.hostna
 const Core = (() => {
 
   // ---------- mesh prep ----------
+  // smooths a scan's surface: Taubin's two-step filter (shrink, then grow back) evens out noise without shrinking the
+  // tubes. Vertices on open edges stay put, so the edge of a scan does not pull in. Returns a new mesh, same triangles.
+  function taubin(mesh, steps) {
+    const P = mesh.pos, T = mesh.tri, nv = P.length / 3, nf = T.length / 3;
+    const deg = new Int32Array(nv + 1), seen = new Map(), edge = (a, b) => a < b ? a * nv + b : b * nv + a;
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; deg[a + 1]++; deg[b + 1]++; const e = edge(a, b); seen.set(e, (seen.get(e) || 0) + 1); }
+    for (let i = 0; i < nv; i++) deg[i + 1] += deg[i];
+    const nb = new Int32Array(deg[nv]), fill = deg.slice(0, nv);
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; nb[fill[a]++] = b; nb[fill[b]++] = a; }
+    const fixed = new Uint8Array(nv); for (const [e, c] of seen) if (c !== 2) { fixed[Math.floor(e / nv)] = 1; fixed[e % nv] = 1; }
+    let cur = Float64Array.from(P), nxt = new Float64Array(P.length);
+    const pass = w => { for (let i = 0; i < nv; i++) { const a = deg[i], b = deg[i + 1];
+      if (fixed[i] || b === a) { nxt[3*i] = cur[3*i]; nxt[3*i+1] = cur[3*i+1]; nxt[3*i+2] = cur[3*i+2]; continue; }
+      let x = 0, y = 0, z = 0; for (let j = a; j < b; j++) { const v = nb[j]; x += cur[3*v]; y += cur[3*v+1]; z += cur[3*v+2]; } const n = b - a;
+      nxt[3*i] = cur[3*i] + w * (x / n - cur[3*i]); nxt[3*i+1] = cur[3*i+1] + w * (y / n - cur[3*i+1]); nxt[3*i+2] = cur[3*i+2] + w * (z / n - cur[3*i+2]); }
+      const t = cur; cur = nxt; nxt = t; };
+    for (let s = 0; s < steps; s++) { pass(0.5); pass(-0.53); }
+    return { pos: Array.isArray(P) ? Array.from(cur) : cur, tri: T };
+  }
   function weld(pos, idx, eps) {
     const map = new Map(), P = [], remap = new Int32Array(pos.length / 3);
     for (let i = 0; i < pos.length / 3; i++) {
@@ -2852,7 +2879,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos, idx, cells: blocks.size, field: (x, y, z) => field(T, x, y, z) };
   }
 
-  return { sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  return { sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -3055,6 +3082,28 @@ function guessUnits(raw, fmt) {
   return 'mm';
 }
 
+const SMOOTH_STEPS = { 1: 5, 2: 15 }; // Smooth surface: light, medium
+// View › Surface: smooths the loaded model (or undoes it); decals, cut lines and notches move onto the new surface
+function setSmooth(level) {
+  if (!S.source) return; level = +level || 0; if ((S.source.raw.smooth || 0) === level) return;
+  setBusy(level ? 'Smoothing the surface…' : 'Restoring the surface…');
+  setTimeout(() => {
+    try {
+      const before = S.model.mesh.pos; S.source.raw.smooth = level || undefined; buildModel(true);
+      const M = S.model, onto = p => Core.closestPoint(M.mesh, M.grid, p, 20);
+      for (const d of S.decals) {
+        for (const c of d.ctrl) { const h = onto(c.p); if (h) { c.p = h.point; c.face = h.face; } }
+        for (const n of d.notches || []) for (const k of ['m', 't']) if (n[k]) { const h = onto(n[k]); if (h) n[k] = h.point; }
+        if (d.darts) d.darts = d.darts.map(line => line.map(q => { const h = onto(q); return h ? h.point : q; }));
+      }
+      for (const d of S.decals) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else updateDecalVisual(d, true); }
+      let mv = 0, n = 0; const P = M.mesh.pos; if (before.length === P.length) { for (let i = 0; i < P.length; i += 3) { mv += Math.hypot(P[i] - before[i], P[i+1] - before[i+1], P[i+2] - before[i+2]); n++; } mv /= n; }
+      S.dirty = true; autosaveSoon(); renderHandles(); updateUI();
+      flash(level ? tr('Surface smoothed: moved {0} mm on average.').replace('{0}', mv.toFixed(2)) : 'Surface back as loaded.');
+    } catch (e) { alert(tr('Smoothing did not work: ') + (e?.message || e)); }
+    finally { setBusy(false); $('#smoothSel').value = String(S.source.raw.smooth || 0); }
+  }, 30);
+}
 // the surface the tools work on: welded, evenly subdivided, with neighbours and a lookup grid (no drawing)
 function prepModel(raw, sc) {
   const pos = raw.pos.map(x => x * sc), idx = raw.idx;
@@ -3062,6 +3111,7 @@ function prepModel(raw, sc) {
   for (let i = 0; i < pos.length; i += 3) for (let d = 0; d < 3; d++) { mn[d] = Math.min(mn[d], pos[i+d]); mx[d] = Math.max(mx[d], pos[i+d]); }
   const size = mx.map((v,d) => v - mn[d]), diag = Math.hypot(...size);
   let mesh = Core.weld(pos, idx, diag * 1e-6);
+  if (raw.smooth) mesh = Core.taubin(mesh, SMOOTH_STEPS[raw.smooth] || 5); // Settings of the model: Smooth surface
   const L = Math.min(Math.max(diag / 260, 0.6), 8);
   if (mesh.tri.length / 3 < 350000) mesh = Core.subdivide(mesh, L, 400000);
   const topo = Core.topology(mesh); mesh._topo = topo;
@@ -3069,8 +3119,8 @@ function prepModel(raw, sc) {
   const bvh = Core.buildBVH(mesh);
   return { mesh, topo, grid, bvh, L, diag, mn, mx, size, lineR: Math.max(diag * 0.0011, L * 0.12), sym: raw.sym >= 0 && raw.sym <= 2 ? raw.sym : null };
 }
-function buildModel() {
-  const src = S.source;
+function buildModel(keepView) {
+  const src = S.source; $('#smoothSel').value = String(src.raw.smooth || 0);
   const M = prepModel(src.raw, UNIT[S.units]), { mesh, topo, grid, L, diag, mn, mx, size } = M;
   // render geometry
   const g = new THREE.BufferGeometry();
@@ -3096,7 +3146,7 @@ function buildModel() {
   // fit view
   const c = new THREE.Vector3((mn[0]+mx[0])/2, (mn[1]+mx[1])/2, (mn[2]+mx[2])/2);
   S.fit = { c, r: diag / 2 };
-  fitView();
+  if (!keepView) fitView();
   camera.far = diag * 50; camera.updateProjectionMatrix(); controls.minDistance = Math.min(8, Math.max(0.2, diag * 0.004)); // close-ups work at any model size
 }
 
@@ -3579,6 +3629,7 @@ function askUnits(raw, fmt, name) {
   const looks = u => { const L = Math.max(...size) * UNIT[u]; return L < 100 ? 'very small' : L < 2500 ? 'bicycle size' : L < 7000 ? 'car size' : 'very large'; };
   const list = () => { const cur = dlg.querySelector('input[name=unitPick]:checked')?.value || guess;
     $('#unitList').innerHTML = ['mm', 'cm', 'm', 'in'].map(u => `<label><input type="radio" name="unitPick" value="${u}"${u === cur ? ' checked' : ''}><span>${{ mm: 'Millimetres', cm: 'Centimetres', m: 'Metres', in: 'Inches' }[u]}${u === guess ? ' <i>(detected)</i>' : ''}<small>${shown(u)} · ${looks(u)}</small></span></label>`).join(''); i18nTree?.($('#unitList')); };
+  try { $('#unitSmooth').value = localStorage.getItem('fitflat-smooth') || '0'; } catch (e) {}
   $('#unitName').textContent = name; $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`;
   // the preview: same view direction as the tool's first view (front of the bike to the right)
   const cv = $('#unitPrev'), rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -3656,7 +3707,7 @@ function askUnits(raw, fmt, name) {
   requestAnimationFrame(() => { size2(); look(); refit(); });
   $('#unitOk').onclick = () => { const u = dlg.querySelector('input[name=unitPick]:checked')?.value || guess; dlg.close(); close(); $('#units').value = u;
     if (Math.abs(q.w) < 0.9999) { const v = new THREE.Vector3(), p = raw.pos; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i+1], p[i+2]).applyQuaternion(q); p[i] = v.x; p[i+1] = v.y; p[i+2] = v.z; } }
-    delete raw.sym;
+    delete raw.sym; raw.smooth = +$('#unitSmooth').value || undefined; try { localStorage.setItem('fitflat-smooth', $('#unitSmooth').value); } catch (e) {}
     if (plane) { // move the fitted mirror plane to 0; if it lies across an axis, mirroring uses it from now on
       const n = new THREE.Vector3(...plane.n).applyQuaternion(q), k = [n.x, n.y, n.z].findIndex(c => Math.abs(c) > 0.999), p = raw.pos;
       if (k >= 0) { const sh = plane.d * Math.sign([n.x, n.y, n.z][k]); for (let i = k; i < p.length; i += 3) p[i] -= sh; raw.sym = k;
@@ -3799,7 +3850,7 @@ function projectJSON() {
   const src = S.source;
   return JSON.stringify({
     app: 'decal-unwrap', version: 1, name: src.name, fmt: src.fmt, units: S.units,
-    model: { pos: b64(new Float32Array(src.raw.pos)), idx: b64(new Uint32Array(src.raw.idx)), sym: src.raw.sym ?? undefined },
+    model: { pos: b64(new Float32Array(src.raw.pos)), idx: b64(new Uint32Array(src.raw.idx)), sym: src.raw.sym ?? undefined, smooth: src.raw.smooth || undefined },
     sheet: S.sheet, film: S.film, ref: S.ref, mirrorAxis: S.mirrorAxis, mirrorDefault: S.mirrorDefault, clipDist: S.clipDist, modelOpacity: S.modelOpacity, grid: S.grid, views: S.views,
     frame: src.tubes ? { tubes: src.tubes, geo: src.geo, tubeSizes: src.tubeSizes, presetName: src.presetName, sizeIndex: src.sizeIndex } : null,
     presets: userPresets,
@@ -4576,7 +4627,7 @@ function loadProject(text, fname) {
     restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
-    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym;
+    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth;
     $('#units').value = UNIT[pj.units] ? pj.units : 'auto';
     loadSource(raw, pj.fmt || 'obj', pj.name || fname, restore);
   } else if (S.model) { clearDecals(); restore(); }
@@ -8801,6 +8852,7 @@ $('#gridBtn').addEventListener('click', () => { S.grid.show = !S.grid.show; grid
 $('#gShow').addEventListener('change', e => { S.grid.show = e.target.checked; gridKey = ''; renderGrid(); updateGridUI(); });
 $('#gSnap').addEventListener('change', e => { S.grid.snap = e.target.checked; if (S.grid.snap && !S.grid.show) { S.grid.show = true; renderGrid(); } updateGridUI(); flash(S.grid.snap ? `Points snap to a ${S.grid.step} mm grid on the ${['front (YZ)', 'ground (XY)', 'side (XZ)'][gridAxis()]} plane, then onto the surface.` : 'Grid snapping off.'); });
 $('#gStep').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) S.grid.step = v; gridKey = ''; renderGrid(); updateGridUI(); });
+$('#smoothSel').addEventListener('change', e => setSmooth(e.target.value));
 $('#gPlane').addEventListener('change', e => { S.grid.plane = e.target.value; gridKey = ''; renderGrid(); updateGridUI(); });
 
 // split a closed decal between two of its points (straight cut), or open it at one point
@@ -10043,6 +10095,12 @@ const DE = {
   "{0}% is the worst spot of the piece; on average it stretches {1}%. Click to show the spot": "{0} % ist die schlimmste Stelle des Teils; im Durchschnitt dehnt es sich {1} %. Klicken, um die Stelle zu zeigen",
   "max stretch": "max. Dehnung",
   "Cut": "Schneiden",
+  "Surface": "Oberfläche", "As loaded": "Wie geladen", "Smoothed: light": "Geglättet: leicht", "Smoothed: medium": "Geglättet: mittel",
+  "For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; decals move onto the new surface": "Für Scans: gleicht das Rauschen des Scans aus, sodass Linien und Abwicklungen sauberer werden. Größe und Form bleiben; Dekore wandern auf die neue Oberfläche",
+  "Smooth the surface": "Oberfläche glätten", "Off": "Aus", "Light smoothing": "Leicht glätten", "Medium smoothing": "Mittel glätten",
+  "For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; the surface moves by about 0.3 mm. You can change it later under View.": "Für Scans: gleicht das Rauschen des Scans aus, sodass Linien und Abwicklungen sauberer werden. Größe und Form bleiben; die Oberfläche verschiebt sich um etwa 0,3 mm. Du kannst das später unter Ansicht ändern.",
+  "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
+  "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.", "Surface back as loaded.": "Oberfläche wieder wie geladen.", "Smoothing did not work: ": "Glätten hat nicht geklappt: ",
   "No frame yet": "Noch kein Rahmen",
   "Import a 3D model or scan of your frame, or open a saved project. You can also drop a file here.": "Importiere ein 3D-Modell oder einen Scan deines Rahmens, oder öffne ein gespeichertes Projekt. Du kannst eine Datei auch hier ablegen.",
   "Import model or scan…": "Modell oder Scan importieren…",
