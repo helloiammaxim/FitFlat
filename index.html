@@ -470,8 +470,14 @@ dialog.geo{ border:0; border-radius:18px; padding:0; width:min(760px, calc(100vw
 #liveTip .ltrow{ display:flex; gap:8px; justify-content:flex-end; }
 #liveTip #liveTipOn{ background:#2f343d; color:#e8eaee; border-color:#3a404b; }
 dialog.unitdlg{ width:min(640px, calc(100vw - 24px)); }
-dialog.unitdlg .uprev{ position:relative; margin:8px 0; border-radius:10px; overflow:hidden; background:#16181c; }
-dialog.unitdlg .uprev canvas{ display:block; width:100%; height:260px; cursor:grab; }
+dialog.unitdlg .body > *{ flex-shrink:0; } /* the content scrolls; the preview never gets squeezed */
+dialog.unitdlg .uprev{ position:relative; margin:8px 0; border-radius:10px; overflow:hidden; background:#16181c; height:260px; min-height:160px; max-height:85vh; resize:vertical; }
+dialog.unitdlg .uprev canvas{ display:block; width:100%; height:100%; cursor:grab; }
+dialog.unitdlg.big{ width:min(1280px, calc(100vw - 24px)); }
+dialog.unitdlg.big .uprev{ height:min(66vh, 760px); }
+dialog.unitdlg .ubig{ position:absolute; right:8px; top:8px; width:30px; height:30px; padding:0; display:grid; place-items:center; border:0; border-radius:8px; background:rgba(255,255,255,.1); color:#dfe3ea; cursor:pointer; }
+dialog.unitdlg .ubig:hover{ background:rgba(255,255,255,.2); }
+dialog.unitdlg .ubig .shrink, dialog.unitdlg.big .ubig .grow{ display:none; } dialog.unitdlg.big .ubig .shrink{ display:block; }
 dialog.unitdlg .uhint{ position:absolute; left:10px; bottom:8px; font-size:12px; color:#aab; pointer-events:none; }
 dialog.unitdlg .urot{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
 dialog.unitdlg .urot span{ font-size:12px; color:var(--muted, #999); margin-right:2px; }
@@ -1308,6 +1314,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
     <div class="body">
       <p class="note"><b id="unitName"></b> · <span id="unitTris"></span></p>
       <div class="uprev"><canvas id="unitPrev" aria-label="Preview of the model as it will open"></canvas>
+        <button type="button" class="ubig" id="unitBig" aria-pressed="false" title="Make the preview bigger or smaller. You can also drag its bottom right corner"><svg class="grow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="shrink" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>
         <div class="uhint">Front of the bike to the right, standing upright. Drag to look around.</div></div>
       <div class="urot"><span>Turn 90°</span>
         <button type="button" class="btn ax ax-x" data-ax="x" title="Turn 90° around X (red, front to back)">X</button>
@@ -3834,6 +3841,11 @@ function askUnits(raw, fmt, name) {
   const ctr = new THREE.OrbitControls(cam, cv); ctr.enableDamping = false;
   const render = () => rd.render(sc, cam);
   ctr.addEventListener('change', render);
+  // the preview follows its box: the enlarge button, dragging its corner, or the window changing size
+  const box = cv.parentElement, ro = new ResizeObserver(() => { if (!cv.clientWidth || !cv.clientHeight) return; size2(); render(); }); ro.observe(cv);
+  const setBig = on => { dlg.classList.toggle('big', on); $('#unitBig').setAttribute('aria-pressed', String(on)); box.style.height = ''; try { localStorage.setItem('fitflat-prevbig', on ? '1' : '0'); } catch (e) {} };
+  $('#unitBig').onclick = () => setBig(!dlg.classList.contains('big'));
+  setBig((() => { try { return localStorage.getItem('fitflat-prevbig') === '1'; } catch (e) { return false; } })());
   const refit = () => { // ground under the model, axes at its corner, sizes, camera
     grp.quaternion.copy(q); grp.position.set(0, 0, 0);
     let pn = null; if (plane) { // after Auto-align the found centre plane goes through the middle of the preview
@@ -3891,7 +3903,7 @@ function askUnits(raw, fmt, name) {
     for (const r of rots) { const m = new THREE.Matrix4().makeRotationFromQuaternion(r).elements, sz = [0, 1, 2].map(row => [0, 1, 2].reduce((a, col) => a + Math.abs(m[col * 4 + row]) * s0[col], 0));
       const ok = sz[0] >= sz[1] - 1e-6 && sz[1] >= sz[2] - 1e-6; if (!ok) continue; const sc2 = 1 - Math.abs(r.dot(q)); if (sc2 < bs) { bs = sc2; best = r; } }
     if (best) { q.copy(best); commit(); refit(); } };
-  const close = () => { ctr.dispose(); rd.dispose(); geo.dispose(); unitPv = null; };
+  const close = () => { ro.disconnect(); ctr.dispose(); rd.dispose(); geo.dispose(); unitPv = null; };
   unitPv = { render };
   i18nTree?.(dlg);
   dlg.returnValue = ''; dlg.showModal();
@@ -10311,6 +10323,7 @@ const DE = {
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
+"Make the preview bigger or smaller. You can also drag its bottom right corner": "Vorschau vergrößern oder verkleinern. Du kannst auch an ihrer unteren rechten Ecke ziehen",
 "Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt",
 "Bumps: click a cable stop or boss on a tube. FitFlat fills it for the unwrap and cuts the film to fit over it.": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt.",
 "Bumps: click one to change it, or click another cable stop or boss to add it.": "Buckel: Klicke einen an, um ihn zu ändern, oder klicke auf einen weiteren Zuganschlag, um ihn hinzuzufügen.",
