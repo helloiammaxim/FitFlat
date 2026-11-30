@@ -252,7 +252,7 @@ In Edit mode, with a closed decal selected, the **Decal** panel lets you type ex
 
 ## 7. Mirror mode
 
-**Mirror** is on by default. Decals get a mirrored copy on the other side of the frame.
+**Mirror** is on by default. Decals get a mirrored copy on the other side of the frame. Each decal keeps its own setting: **Mirror** (M) or the Mirror button in its row turns it on or off for the selected decal only. With nothing selected, Mirror sets whether new decals get a copy.
 
 - **Plane** chooses the mirror plane (auto, left | right, front | back, top | bottom).
 - Points near the pink centre plane snap to it and join their mirror there. **Snap** sets the distance in mm.

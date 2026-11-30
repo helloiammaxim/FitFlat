@@ -842,7 +842,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
             <button class="ib" id="cbSwap" title="Swap which shape is cut out of which" aria-label="Swap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l-3 3 3 3"/><path d="M4 7h13"/><path d="M17 20l3-3-3-3"/><path d="M20 17H7"/></svg></button>
           </div>
           <div class="grp" aria-label="Symmetry">
-            <button class="btn tog" id="mirror" aria-pressed="false" title="Mirror the selected decal to the other side of the frame">Mirror</button>
+            <button class="btn tog" id="mirror" aria-pressed="false" title="Mirror the selected decal to the other side of the frame. With nothing selected: whether new decals get a mirrored copy">Mirror</button>
             <select class="btn" id="mirrorAxis" aria-label="Mirror plane" hidden>
               <option value="auto">Plane: auto</option><option value="z">Plane: left | right</option><option value="x">Plane: front | back</option><option value="y">Plane: top | bottom</option>
             </select>
@@ -6270,8 +6270,9 @@ function renderViews() {
 }
 $('#stretch').addEventListener('click', () => { S.showStretch = !S.showStretch; for (const d of S.decals) if (d.closed) updateDecalVisual(d, false); updateUI(); });
 $('#mirror').addEventListener('click', () => {
-  if (S.active) { pushHistory('Mirror'); S.active.mirror = !S.active.mirror; S.mirrorDefault = S.active.mirror; if (S.active.closed) solve(S.active); else updateDecalVisual(S.active, true); }
-  else S.mirrorDefault = !S.mirrorDefault;
+  // the selected decal only: others keep their own setting, and new decals follow the default (set with nothing selected)
+  if (S.active) { pushHistory('Mirror'); S.active.mirror = !S.active.mirror; if (S.active.closed) solve(S.active); else updateDecalVisual(S.active, true); }
+  else { S.mirrorDefault = !S.mirrorDefault; flash(S.mirrorDefault ? 'New decals get a mirrored copy.' : 'New decals are not mirrored.'); }
   if (S.mode === 'knife') renderKnife(); renderHandles(); updateUI();
 });
 function setSeamSnap(on) { S.seamSnap = on; $('#seamSnap').setAttribute('aria-pressed', String(on)); $('#clipWrap').classList.toggle('off', !on); flash(on ? 'Seam snap on: points near the centre plane snap onto it.' : 'Seam snap off: points stay where you put them; they only stop at the plane instead of crossing it.'); }
@@ -10095,6 +10096,7 @@ const DE = {
   "{0}% is the worst spot of the piece; on average it stretches {1}%. Click to show the spot": "{0} % ist die schlimmste Stelle des Teils; im Durchschnitt dehnt es sich {1} %. Klicken, um die Stelle zu zeigen",
   "max stretch": "max. Dehnung",
   "Cut": "Schneiden",
+  "New decals get a mirrored copy.": "Neue Decals bekommen eine gespiegelte Kopie.", "New decals are not mirrored.": "Neue Decals werden nicht gespiegelt.",
   "Surface": "Oberfläche", "As loaded": "Wie geladen", "Smoothed: light": "Geglättet: leicht", "Smoothed: medium": "Geglättet: mittel",
   "For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; decals move onto the new surface": "Für Scans: gleicht das Rauschen des Scans aus, sodass Linien und Abwicklungen sauberer werden. Größe und Form bleiben; Dekore wandern auf die neue Oberfläche",
   "Smooth the surface": "Oberfläche glätten", "Off": "Aus", "Light smoothing": "Leicht glätten", "Medium smoothing": "Mittel glätten",

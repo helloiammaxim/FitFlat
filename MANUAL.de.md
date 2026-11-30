@@ -252,7 +252,7 @@ Im Bearbeiten-Modus, mit einem geschlossenen Decal ausgewählt, gibst du im Pane
 
 ## 7. Spiegelmodus
 
-**Spiegeln** ist standardmäßig an. Decals bekommen eine gespiegelte Kopie auf der anderen Rahmenseite.
+**Spiegeln** ist standardmäßig an. Decals bekommen eine gespiegelte Kopie auf der anderen Rahmenseite. Jedes Decal behält seine eigene Einstellung: **Spiegeln** (M) oder der Spiegeln-Knopf in seiner Zeile schaltet es nur für das ausgewählte Decal ein oder aus. Ohne Auswahl legt Spiegeln fest, ob neue Decals eine Kopie bekommen.
 
 - **Ebene** wählt die Spiegelebene (auto, links | rechts, vorne | hinten, oben | unten).
 - Punkte nahe der pinken Mittelebene rasten dort ein und verbinden sich mit ihrem Spiegelbild. **Fangen** stellt den Abstand in mm ein.
