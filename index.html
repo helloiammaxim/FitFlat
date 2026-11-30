@@ -5754,7 +5754,7 @@ function insertMapped(d, s) {
   const mc = d.mergedMap; if (!mc) return insertPoint(d, s);
   const N = mc.length, n = d.ctrl.length, A = mc[s.seg].map, B = mc[(s.seg + 1) % N].map;
   const isP = m => d.ctrl[m.o].plane;
-  if (!A.m && !B.m && (A.o + 1) % n === B.o) return insertPoint(d, s);
+  if (!A.m && !B.m && (A.o + 1) % n === B.o) return insertPoint(d, { ...s, seg: A.o }); // the merged outline is numbered from a point on the centre line: back to the decal's own segment
   if ((A.m || isP(A)) && (B.m || isP(B)) && (B.o + 1) % n === A.o) {
     const h = Core.closestPoint(S.model.mesh, S.model.grid, reflect(s.point), 80);
     s.ghostSide = true;
