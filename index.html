@@ -7733,10 +7733,10 @@ function renderSheet() {
       + `<mask id="pvMask" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><circle id="pvLens" cx="${S.pvLens ? S.pvLens[0] : -1e5}" cy="${S.pvLens ? S.pvLens[1] : -1e5}" r="40" fill="url(#pvGrad)"/></mask></defs>`
       + `<g filter="url(#pvBlur)">${pm}</g><g mask="url(#pvMask)">${pm}</g>`;
   }
-  if (previewWarpOn() && S.packing.placed.length) { // say so on the sheet itself
-    const fs = Math.max(6, sh.w / 48), txt = esc(tr('Preview · not to scale · export for the exact pattern')); let wm = '';
-    for (let i = 0; i < n; i++) for (let y = fs * 2; y < SH; y += fs * 5) for (let x = -sh.w * 0.2; x < sh.w; x += fs * 22) wm += `<text x="${x.toFixed(1)}" y="${(i * (SH + gapY) + y).toFixed(1)}" font-size="${fs.toFixed(1)}" transform="rotate(-18 ${x.toFixed(1)} ${(i * (SH + gapY) + y).toFixed(1)})">${txt}</text>`;
-    s += `<g class="wmark" fill="#FFFFFF" fill-opacity=".1" font-family="Barlow, Arial, sans-serif" font-weight="600" pointer-events="none">${wm}</g>`; }
+  if (previewWarpOn() && S.packing.placed.length) { // say so on the sheet itself: one line in the middle of each sheet
+    const txt = esc(tr('Fully functional preview available with the licence')), fs = Math.max(6, Math.min(sh.w / 30, SH / 6)); let wm = '';
+    for (let i = 0; i < n; i++) wm += `<text x="${(sh.w / 2).toFixed(1)}" y="${(i * (SH + gapY) + SH / 2).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${txt}</text>`;
+    s += `<g class="wmark" fill="#FFFFFF" fill-opacity=".6" stroke="#000000" stroke-opacity=".35" stroke-width="${(fs / 30).toFixed(2)}" paint-order="stroke" font-family="Barlow, Arial, sans-serif" font-weight="600" pointer-events="none">${wm}</g>`; }
   svg.innerHTML = s + sugg; sheetVB(); renderNotches3D();
   const ssugGo = g => { if (!g || S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); };
   svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); ssugGo(ssugAt(e) || g); }));
@@ -10357,7 +10357,7 @@ const DE = {
   "Show the Frame builder": "Rahmen-Baukasten anzeigen",
   "Frame builder on.": "Rahmen-Baukasten an.",
   "Frame builder off. Turn it back on in Settings.": "Rahmen-Baukasten aus. In den Einstellungen wieder einschalten.",
-  "Preview · not to scale · export for the exact pattern": "Vorschau · nicht maßstäblich · für den exakten Schnitt exportieren",
+  "Fully functional preview available with the licence": "Voll funktionsfähige Vorschau mit Lizenz verfügbar",
   "Suggested cut: click to make it": "Vorgeschlagener Schnitt: anklicken, um ihn zu setzen",
   "Start the cut on a piece, at its edge.": "Fang den Schnitt auf einem Teil an, an seinem Rand.",
   "Start the cut at the edge of the piece (or just outside it), then drag inwards.": "Fang den Schnitt am Rand des Teils (oder knapp außerhalb) an und zieh nach innen.",
