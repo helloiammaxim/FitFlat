@@ -33,6 +33,7 @@ body{ margin:0; height:100%; background:var(--paper); color:var(--ink); font:14p
 button,input,select{ font:inherit; color:inherit; }
 :focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:8px; }
 [hidden]{ display:none !important; }
+#sheet.measuring{ cursor:crosshair; }
 .bumpbar{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .bumpbar select{ font:inherit; }
 
@@ -1055,7 +1056,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       </div>
       <div class="tabpane" data-pane="sheet">
       <div class="mat" id="matBox">
-        <div class="matbar" role="group" aria-label="Sheet zoom"><button type="button" id="shOut" title="Zoom out">−</button><button type="button" id="shIn" title="Zoom in (or scroll over the sheet)">+</button><button type="button" id="shFit" title="Show the whole sheet (double-click)">Fit</button><button type="button" id="shNotch" aria-pressed="false" title="Notch tool: click the edge of a piece to cut a V-notch there"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg></button><button type="button" id="shCut" hidden title="Drag from the edge of a piece into it to cut it. The cut goes back onto the frame" aria-pressed="false">✂</button><button type="button" id="shBig" title="Big view (Esc closes)" aria-pressed="false">⤢</button></div>
+        <div class="matbar" role="group" aria-label="Sheet zoom"><button type="button" id="shOut" title="Zoom out">−</button><button type="button" id="shIn" title="Zoom in (or scroll over the sheet)">+</button><button type="button" id="shFit" title="Show the whole sheet (double-click)">Fit</button><button type="button" id="shNotch" aria-pressed="false" title="Notch tool: click the edge of a piece to cut a V-notch there"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg></button><button type="button" id="shCut" hidden title="Drag from the edge of a piece into it to cut it. The cut goes back onto the frame" aria-pressed="false">✂</button><button type="button" id="shRuler" aria-pressed="false" title="Ruler: drag on the sheet to measure. It snaps to the corners of pieces; Shift keeps 15° steps (R)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button><button type="button" id="shBig" title="Big view (Esc closes)" aria-pressed="false">⤢</button></div>
         <svg id="sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cut sheet preview"></svg>
         <div class="matmeta"><span id="matSize"></span><span id="matCount"></span></div>
       </div>
@@ -7179,7 +7180,7 @@ function piecesView() {
   let w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m; if (w / h < asp) w = h * asp; else h = w / asp; // keep the screen's shape so the pieces fill it
   return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
 }
-function sheetVB() {
+function sheetVB() { queueMicrotask(renderRuler);
   const v = S.sheetView || S.sheetFull, svg = $('#sheet'); if (!v) return;
   svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); placeTurnKnob();
   // the grid is a pattern, which doesn't keep its line weight by itself: set it from the zoom
@@ -7194,6 +7195,45 @@ function ssugAt(e) { const svg = $('#sheet'), q = sheetPt(e.clientX, e.clientY);
   svg.querySelectorAll('.ssug').forEach(g => { const l = g.querySelector('line'), [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a)), dx = x2 - x1, dy = y2 - y1;
     const t = Math.max(0, Math.min(1, ((q.x - x1) * dx + (q.y - y1) * dy) / (dx * dx + dy * dy || 1))), dd = Math.hypot(q.x - x1 - dx * t, q.y - y1 - dy * t); if (dd < bd) { bd = dd; best = g; } });
   return best; }
+// ---------- ruler on the sheet ----------
+S.ruler = { on: false, a: null, b: null, drag: false };
+function setRuler(on) {
+  if (on && previewWarpOn()) { flash('Measuring needs the licence: the preview is not to scale.'); return; }
+  S.ruler.on = on; if (!on) { S.ruler.a = S.ruler.b = null; S.ruler.drag = false; }
+  if (on) { if (S.notch?.on) setNotchMode(false); if (S.sheetCut) $('#shCut').click(); }
+  $('#shRuler').setAttribute('aria-pressed', String(on)); $('#sheet').classList.toggle('measuring', on); renderRuler();
+  if (on) flash('Ruler: drag on the sheet to measure. Esc clears it.');
+}
+// the points to snap to: every corner of the pieces' cut outlines, as drawn on the sheet
+function rulerSnap(q, tol) {
+  let best = null, bd = tol; const SH = S.packing?.H || 0, gapY = Math.max(SH * 0.06, 20);
+  for (const p of S.packing?.placed || []) { const oy = p.sheet * (SH + gapY), mf = sheetMf(p);
+    for (const ring of [p.pts, ...(p.holes || [])]) for (const v of ring || []) { const [x, y] = mf(v), d = Math.hypot(x - q.x, y + oy - q.y); if (d < bd) { bd = d; best = { x, y: y + oy }; } } }
+  return best;
+}
+const rulerPx = () => { const svg = $('#sheet'), v = S.sheetView || S.sheetFull, r = svg.getBoundingClientRect(); return v ? Math.max(v.w / Math.max(1, r.width), v.h / Math.max(1, r.height)) : 1; };
+function rulerAt(e, from) { let q = sheetPt(e.clientX, e.clientY); if (!q) return null; q = { x: q.x, y: q.y };
+  const sn = !e.altKey && rulerSnap(q, rulerPx() * 9); if (sn) return { ...sn, snap: true };
+  if (from && e.shiftKey) { const dx = q.x - from.x, dy = q.y - from.y, L = Math.hypot(dx, dy), a = Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * (Math.PI / 12); return { x: from.x + L * Math.cos(a), y: from.y + L * Math.sin(a) }; }
+  return q; }
+function rulerDown(e) { const a = rulerAt(e); if (!a) return; S.ruler.a = a; S.ruler.b = a; S.ruler.drag = true; try { $('#sheet').setPointerCapture(e.pointerId); } catch (er) {} renderRuler(); }
+function rulerMove(e) { const b = rulerAt(e, S.ruler.a); if (b) { S.ruler.b = b; renderRuler(); } }
+function renderRuler() {
+  const svg = $('#sheet'); svg.querySelector('#rulerG')?.remove(); const { a, b } = S.ruler; if (!S.ruler.on || !a || !b) return;
+  const px = rulerPx(), dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); if (L < px * 2 && !S.ruler.drag) return;
+  const ang = ((-Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 180, nx = L ? -dy / L : 0, ny = L ? dx / L : 1, t = px * 6, fs = px * 12;
+  const txt = `${L.toFixed(1)} mm`, sub = `Δx ${Math.abs(dx).toFixed(1)} · Δy ${Math.abs(dy).toFixed(1)} · ${ang.toFixed(1)}°`, mx = (a.x + b.x) / 2 + nx * px * 18, my = (a.y + b.y) / 2 + ny * px * 18;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'rulerG'; g.setAttribute('pointer-events', 'none');
+  const w1 = txt.length * fs * 0.6 + px * 12, w2 = sub.length * fs * 0.45 + px * 12, bw = Math.max(w1, sub.length * fs * 0.5 + px * 12);
+  g.innerHTML = `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#FFD60A" stroke-width="${px * 2}"/>`
+    + [a, b].map(q => `<line x1="${q.x - nx * t}" y1="${q.y - ny * t}" x2="${q.x + nx * t}" y2="${q.y + ny * t}" stroke="#FFD60A" stroke-width="${px * 2}"/><circle cx="${q.x}" cy="${q.y}" r="${px * (q.snap ? 4 : 2.5)}" fill="${q.snap ? '#FFD60A' : '#1C1C1E'}" stroke="#FFD60A" stroke-width="${px * 1.5}"/>`).join('')
+    + `<rect x="${mx - bw / 2}" y="${my - fs * 1.25}" width="${bw}" height="${fs * 2.5}" rx="${px * 6}" fill="rgba(28,28,30,.9)"/>`
+    + `<text x="${mx}" y="${my - fs * 0.15}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif">${txt}</text>`
+    + `<text x="${mx}" y="${my + fs * 0.95}" text-anchor="middle" font-size="${fs * 0.75}" fill="#D1D1D6" font-family="Barlow, Arial, sans-serif">${sub}</text>`;
+  svg.appendChild(g);
+}
+document.addEventListener('keydown', e => { if (e.target.closest?.('input, textarea, select')) return;
+  if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && !S.placing && $('#matBox')?.classList.contains('big')) { setRuler(!S.ruler.on); e.preventDefault(); e.stopPropagation(); } }, true);
 function sheetPt(cx, cy) { const svg = $('#sheet'), m = svg.getScreenCTM(); if (!m) return null; const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m.inverse()); }
 function sheetZoom(k, cx, cy) {
   const F = S.sheetFull; if (!F) return; const v = S.sheetView || { ...F }, r = $('#sheet').getBoundingClientRect();
@@ -7208,12 +7248,14 @@ function sheetZoom(k, cx, cy) {
   svg.addEventListener('pointerdown', e => { if (e.button !== 0 || !S.sheetFull) return;
     S.notch.ate = false; if (S.notch.on && notchDown(e)) { S.notch.ate = true; return; } // the click that follows must not select the piece under it
     if (S.sheetCut) { sheetCutStart(e); return; }
+    if (S.ruler.on) { rulerDown(e); return; }
     pan = { x: e.clientX, y: e.clientY, v: { ...(S.sheetView || S.sheetFull) } }; moved = false; });
   window.addEventListener('pointermove', e => { if (S.notch.size) { notchSizeMove(e); return; } if (S.notch.turn) { notchTurnMove(e); return; } if (S.notch.on && S.notch.add && e.target.closest?.('#sheet') || S.notch.drag) { notchGhost(sheetPt(e.clientX, e.clientY)); if (S.notch.drag) return; } else if (S.notch.on) notchGhost(null);
-    if (S.sheetCutDrag) { sheetCutMove(e); return; } if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (S.sheetCutDrag) { sheetCutMove(e); return; } if (S.ruler.drag) { rulerMove(e); return; } if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!moved && Math.hypot(dx, dy) < 4) return;
     if (!moved) { moved = true; svg.classList.add('panning'); try { svg.setPointerCapture(e.pointerId); } catch (er) {} }
     const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pan.v.w, r.height / pan.v.h) || 1; S.sheetView = { ...pan.v, x: pan.v.x - dx / sc, y: pan.v.y - dy / sc }; sheetVB(); });
-  window.addEventListener('pointerup', e => { if (S.notch.size) { notchSizeEnd(); return; } if (S.notch.turn) { notchTurnEnd(); return; } if (S.notch.drag) { notchUp(e); return; } if (S.sheetCutDrag) { sheetCutEnd(e); return; } if (pan) { pan = null; svg.classList.remove('panning'); } });
+  window.addEventListener('pointerup', e => { if (S.notch.size) { notchSizeEnd(); return; } if (S.notch.turn) { notchTurnEnd(); return; } if (S.notch.drag) { notchUp(e); return; } if (S.sheetCutDrag) { sheetCutEnd(e); return; } if (S.ruler.drag) { S.ruler.drag = false; renderRuler(); return; } if (pan) { pan = null; svg.classList.remove('panning'); } });
+  $('#shRuler').addEventListener('click', () => setRuler(!S.ruler.on));
   $('#shCut').addEventListener('click', () => { S.sheetCut = !S.sheetCut; $('#shCut').setAttribute('aria-pressed', String(S.sheetCut)); svg.classList.toggle('cutting', S.sheetCut);
     renderSheet(); if (S.sheetCut) flash(tr('Cut on the sheet: drag from the edge of a piece into it, or click a dashed suggestion. FitFlat cuts it on the frame and unwraps again.')); });
   svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
@@ -7256,6 +7298,7 @@ function sheetZoom(k, cx, cy) {
   $('#notchBig').addEventListener('click', () => big(!$('#matBox').classList.contains('big')));
   $('#shBig').addEventListener('click', () => big(!$('#matBox').classList.contains('big')));
   window.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.target.closest?.('input, textarea, select')) return;
+    if (S.ruler.on && S.ruler.a) { S.ruler.a = S.ruler.b = null; renderRuler(); e.stopPropagation(); return; } // Esc: first clears the measurement
     if (S.notch.on && S.notch.sel) { deselectNotch(); e.stopPropagation(); return; } // Esc: first lets go of the notch, then leaves the big view
     if ($('#matBox').classList.contains('big')) { big(false); e.stopPropagation(); } }, true);
 }
@@ -7786,7 +7829,7 @@ function renderSheet() {
     const txt = esc(tr('Fully functional preview available with the licence')), fs = Math.max(6, Math.min(sh.w / 30, SH / 6)); let wm = '';
     for (let i = 0; i < n; i++) wm += `<text x="${(sh.w / 2).toFixed(1)}" y="${(i * (SH + gapY) + SH / 2).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${txt}</text>`;
     s += `<g class="wmark" fill="#FFFFFF" fill-opacity=".6" stroke="#000000" stroke-opacity=".35" stroke-width="${(fs / 30).toFixed(2)}" paint-order="stroke" font-family="Barlow, Arial, sans-serif" font-weight="600" pointer-events="none">${wm}</g>`; }
-  svg.innerHTML = s + sugg; sheetVB(); renderNotches3D();
+  svg.innerHTML = s + sugg; sheetVB(); renderNotches3D(); renderRuler();
   const ssugGo = g => { if (!g || S.notch.on) return; const d = S.decals.find(x => x.id === +g.dataset.d); if (d) applyRelief(d, [+g.dataset.i]); };
   svg.querySelectorAll('.ssug').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); ssugGo(ssugAt(e) || g); }));
   svg.querySelectorAll('.vh circle').forEach(cEl => { const g = cEl.parentNode;
@@ -10384,6 +10427,9 @@ const DE = {
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
+"Ruler: drag on the sheet to measure. It snaps to the corners of pieces; Shift keeps 15° steps (R)": "Lineal: auf dem Bogen ziehen, um zu messen. Es rastet an den Ecken der Teile ein; Umschalt hält 15°-Schritte (R)",
+"Measuring needs the licence: the preview is not to scale.": "Messen braucht die Lizenz: Die Vorschau ist nicht maßstäblich.",
+"Ruler: drag on the sheet to measure. Esc clears it.": "Lineal: auf dem Bogen ziehen, um zu messen. Esc löscht die Messung.",
 "Fill under": "Darunter auffüllen",
 "Smooth the surface inside this outline for the unwrap, as if a lump there were not there": "Glättet die Oberfläche innerhalb dieser Kontur für die Abwicklung, als wäre ein Buckel dort nicht da",
 "Filled area, drawn from a decal": "Aufgefüllte Fläche, aus einem Decal gezeichnet",
