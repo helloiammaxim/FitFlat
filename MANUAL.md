@@ -130,6 +130,8 @@ Use a generated frame for layout and sizing; for production cuts use the real fr
 
 ## 3. Moving around the 3D view
 
+**Style** in Settings: **Classic** keeps the sidebar on the right. **Glass** lets frosted panels float over the whole 3D view and shows one panel at a time: pick it with **1 … 4** or the tabs at the bottom (Decal, View, Sheet, Export). The tools sit in the middle of the top bar. Hold **Tab** over the view for a pie menu of the panels and tools, hold **`** for the views; move toward an item and let go. A quick tap of Tab goes back to the last panel. The views moved to **Alt + digit** or the number pad, in both styles.
+
 **Navigation** in Settings chooses how the mouse moves the view: **FitFlat** (below) or **Blender**: middle mouse turns, Shift + middle slides, Ctrl + middle (drag up and down) or scroll zooms, and Alt + left drag stands in for a missing middle button. Numpad 1 / 3 / 7 / 5, Home and Numpad . (zoom to the selection) work as in Blender. **Trackpad** (on by default): on a trackpad two fingers turn the view, Shift + two fingers slide it, a pinch zooms. A mouse wheel still zooms: FitFlat tells a trackpad from a mouse wheel by itself, so the switch is only for turning the gestures off (then two fingers zoom too). **Ctrl + `** hides the move, turn and size handles (the gizmo) on the selected decal for the moment; press it again, or reload, to bring them back.
 
 - **Turn:** drag the background, or hold Alt or Space and drag (also over the model).
@@ -465,9 +467,12 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 | Alt + scroll / drag (nothing selected in Edit) | Precision: zoom, turn and slide the view at a fifth of the speed |
 | T | Cut: cut through on/off |
 | Q | Mirror: seam snap on/off |
-| 1 / 3 / 7 | Right / front / top view (Ctrl: left / back / bottom) |
-| 4 / 6, 8 / 2 | Turn / tilt the view by 45° |
-| 5 | Perspective / ortho |
+| 1 … 4 | Panels: Decal, View, Sheet, Export |
+| Alt+1 / 3 / 7 or Numpad 1 / 3 / 7 | Right / front / top view (Ctrl: left / back / bottom) |
+| Alt+4 / 6, 8 / 2 or Numpad | Turn / tilt the view by 45° |
+| Alt+5 or Numpad 5 | Perspective / ortho |
+| Tab (hold) | Glass style: pie menu of the panels and tools; a quick tap goes back to the last panel |
+| ` (hold) | Glass style: pie menu of the views |
 | 0 (Home) | Fit the frame |
 | G | Grid on/off |
 | Alt+Z | Frame see-through on/off |

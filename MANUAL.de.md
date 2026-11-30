@@ -130,6 +130,8 @@ Nutze einen erzeugten Rahmen für Layout und Größen; für Produktionsschnitte 
 
 ## 3. In der 3D-Ansicht bewegen
 
+**Stil** in den Einstellungen: **Klassisch** behält die Seitenleiste rechts. **Glas** lässt Milchglas-Bereiche über der ganzen 3D-Ansicht schweben und zeigt immer einen Bereich: wähle ihn mit **1 … 4** oder den Reitern unten (Decal, Ansicht, Bogen, Export). Die Werkzeuge sitzen in der Mitte der oberen Leiste. Halte **Tab** über der Ansicht für ein Kreismenü der Bereiche und Werkzeuge, halte **`** für die Ansichten; zieh zu einem Eintrag und lass los. Kurz Tab tippen springt zum letzten Bereich. Die Ansichten liegen jetzt auf **Alt + Ziffer** oder dem Ziffernblock, in beiden Stilen.
+
 **Navigation** in den Einstellungen bestimmt, wie die Maus die Ansicht bewegt: **FitFlat** (unten) oder **Blender**: mittlere Maustaste dreht, Umschalt + Mitte verschiebt, Strg + Mitte (hoch und runter ziehen) oder Scrollen zoomt, und Alt + links ziehen ersetzt eine fehlende mittlere Taste. Ziffernblock 1 / 3 / 7 / 5, Pos1 und Ziffernblock , (auf die Auswahl zoomen) funktionieren wie in Blender. **Trackpad** (standardmäßig an): auf einem Trackpad drehen zwei Finger die Ansicht, Umschalt + zwei Finger verschieben sie, Spreizen zoomt. Ein Mausrad zoomt weiter: FitFlat unterscheidet Trackpad und Mausrad selbst, der Schalter ist also nur zum Ausschalten der Gesten da (dann zoomen auch zwei Finger). **Strg + `** versteckt die Griffe zum Verschieben, Drehen und Skalieren (den Gizmo) am gewählten Dekor vorübergehend; nochmal drücken oder neu laden bringt sie zurück.
 
 - **Drehen:** Hintergrund ziehen, oder Alt bzw. Leertaste halten und ziehen (auch über dem Modell).
@@ -466,9 +468,12 @@ Standardmäßig bleibt alles im Browser. In **Projekte** speichert **Ordner verw
 | Alt + Scrollen / Ziehen (in Bearbeiten nichts ausgewählt) | Präzision: Ansicht mit einem Fünftel der Geschwindigkeit zoomen, drehen und verschieben |
 | T | Schneiden: Durchschneiden an/aus |
 | Q | Spiegel: Naht-Fang an/aus |
-| 1 / 3 / 7 | Ansicht rechts / vorne / oben (Strg: links / hinten / unten) |
-| 4 / 6, 8 / 2 | Ansicht um 45° drehen / kippen |
-| 5 | Perspektive / Ortho |
+| 1 … 4 | Bereiche: Decal, Ansicht, Bogen, Export |
+| Alt+1 / 3 / 7 oder Ziffernblock 1 / 3 / 7 | Ansicht rechts / vorne / oben (Strg: links / hinten / unten) |
+| Alt+4 / 6, 8 / 2 oder Ziffernblock | Ansicht um 45° drehen / kippen |
+| Alt+5 oder Ziffernblock 5 | Perspektive / Ortho |
+| Tab (halten) | Stil Glas: Kreismenü der Bereiche und Werkzeuge; kurz tippen springt zum letzten Bereich |
+| ` (halten) | Stil Glas: Kreismenü der Ansichten |
 | 0 (Pos1) | Rahmen einpassen |
 | G | Raster an/aus |
 | Alt+Z | Rahmen durchsichtig an/aus |

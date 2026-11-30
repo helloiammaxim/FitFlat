@@ -728,6 +728,67 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .tmenu select.btn{ width:auto; min-width:120px; background:var(--fill); }
 @media (max-width: 900px){ .tbtn.wide span{ display:none; } .titleblock .modelinfo{ display:none; } }
 
+/* ---------- Glass style (Settings → Style): floating frosted panels over a full 3D view ---------- */
+:root[data-style="glass"]{ --glass:rgba(255,255,255,.6); --gedge:rgba(255,255,255,.7); --shadow:0 0 0 .5px rgba(0,0,0,.05), 0 8px 24px rgba(30,32,40,.10); --gsec:linear-gradient(160deg, rgba(247,247,249,.9), rgba(228,229,233,.88)); --gpill:#FFFFFF; }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]){ --glass:rgba(36,36,40,.58); --gedge:rgba(255,255,255,.09); --gsec:linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); --gpill:rgba(255,255,255,.12); --shadow:0 8px 24px rgba(0,0,0,.32); } }
+:root[data-style="glass"][data-theme="dark"]{ --glass:rgba(36,36,40,.58); --gedge:rgba(255,255,255,.09); --gsec:linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); --gpill:rgba(255,255,255,.12); --shadow:0 8px 24px rgba(0,0,0,.32); }
+:root[data-style="glass"] body{ font-family:Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif; font-size:13px; }
+:root[data-style="glass"] .app{ display:block; position:relative; height:100%; }
+:root[data-style="glass"] .top{ position:absolute; z-index:30; top:10px; left:10px; right:10px; min-height:44px; padding:4px 6px 4px 12px; border:1px solid var(--gedge); border-radius:22px; box-shadow:var(--shadow); }
+:root[data-style="glass"] .layout{ position:absolute; inset:0; display:block; }
+:root[data-style="glass"] .stage{ position:absolute; inset:0; }
+:root[data-style="glass"] aside.panel{ position:absolute; z-index:6; top:64px; right:10px; bottom:58px; width:340px; border:1px solid var(--gedge); border-radius:22px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:var(--shadow); scrollbar-width:thin; }
+:root[data-style="glass"] body.sheetbig aside.panel{ backdrop-filter:none; -webkit-backdrop-filter:none; z-index:40; }
+:root[data-style="glass"] .stabs{ display:none; }
+:root[data-style="glass"] .panel .sec, :root[data-style="glass"] .panel .mat{ margin:0 10px 10px; border-radius:16px; }
+:root[data-style="glass"] .panel .sec{ background:var(--gsec); }
+:root[data-style="glass"] .tabpane > :first-child, :root[data-style="glass"] .tabpane > .gpfirst{ margin-top:10px; }
+:root[data-style="glass"] .tabpane .paneslot > .sec{ margin-top:10px; }
+:root[data-style="glass"] .gphide{ display:none !important; }
+:root[data-style="glass"] .hud{ top:58px; padding:6px 362px 0 12px; }
+:root[data-style="glass"] .rail{ position:absolute !important; z-index:31; top:50% !important; left:50% !important; right:auto !important; bottom:auto !important; transform:translate(-50%,-50%); padding:3px !important; border-radius:14px; min-height:0 !important; }
+:root[data-style="glass"] .rail > .phead{ display:none; }
+:root[data-style="glass"] .railgrp{ flex-direction:row; gap:2px; }
+:root[data-style="glass"] .railgrp button{ width:36px; height:30px; padding:0; justify-content:center; border-radius:10px; }
+:root[data-style="glass"] .railgrp button > span{ display:none; }
+:root[data-style="glass"] .railgrp button svg{ width:18px; height:18px; }
+:root[data-style="glass"] .topbar, :root[data-style="glass"] .viewbar, :root[data-style="glass"] .pointbar, :root[data-style="glass"] .placebar{ border-radius:18px; border-color:var(--gedge); }
+:root[data-style="glass"] .legend{ right:362px; bottom:60px; border-radius:14px; }
+:root[data-style="glass"] .hint{ margin-bottom:48px; }
+:root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .sum, :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
+:root[data-style="glass"] .badge{ border-radius:10px; color:#fff !important; font-weight:500; background:radial-gradient(90% 160% at 55% 60%, #F26B1F 0%, #F5962C 40%, #E8A878 75%, #C9D1DB 100%) !important; }
+:root[data-style="glass"] .badge.ok{ background:radial-gradient(120% 140% at 50% 120%, #1FA67A 0%, #23966F 60%, #17835F 100%) !important; }
+:root[data-style="glass"] .badge.fold{ background:radial-gradient(90% 160% at 55% 60%, #0E9F98 0%, #23B0C4 40%, #7FC3D6 75%, #C9D1DB 100%) !important; }
+:root[data-style="glass"] .btn, :root[data-style="glass"] .tbtn, :root[data-style="glass"] .seg button, :root[data-style="glass"] .railgrp button, :root[data-style="glass"] .field, :root[data-style="glass"] label{ font-weight:400; }
+:root[data-style="glass"] .sec h2, :root[data-style="glass"] .sec summary h2, :root[data-style="glass"] .projname, :root[data-style="glass"] .phead{ font-weight:300; font-size:15px; letter-spacing:-.01em; }
+:root[data-style="glass"] .note, :root[data-style="glass"] .modelinfo, :root[data-style="glass"] .sum{ font-weight:300; }
+:root[data-style="glass"] .pie .it{ font-weight:400; }
+:root[data-style="glass"] .panel .btn:not(.primary):not([aria-pressed="true"]){ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.08); border-radius:12px; }
+:root[data-style="glass"] .panel .row{ border-radius:14px; } :root[data-style="glass"] .panel .row:not(.active){ background:var(--gpill); box-shadow:0 .5px 2px rgba(0,0,0,.06); }
+/* the panel tabs (1–4) and the pie menus */
+.gpbar{ display:none; }
+:root[data-style="glass"] .gpbar{ position:absolute; z-index:7; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
+.gpbar button{ all:unset; position:relative; z-index:1; box-sizing:border-box; height:30px; padding:0 12px; border-radius:15px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:300; color:var(--muted); cursor:pointer; transition:color .2s; }
+.gpbar button:hover{ color:var(--ink); }
+.gpbar button[aria-selected="true"]{ color:var(--ink); }
+.gpbar .lens{ position:absolute; z-index:0; top:-7px; height:44px; left:0; width:0; border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(244,244,246,.8)); border:1px solid #fff; box-shadow:0 8px 20px rgba(20,22,30,.14), inset 0 1px 0 rgba(255,255,255,.9); backdrop-filter:blur(10px) saturate(160%); -webkit-backdrop-filter:blur(10px) saturate(160%); transition:left .32s cubic-bezier(.3,1.3,.5,1), width .32s cubic-bezier(.3,1.3,.5,1); pointer-events:none; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08)); border-color:rgba(255,255,255,.25); box-shadow:0 8px 20px rgba(0,0,0,.4); } }
+:root[data-theme="dark"] .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08)); border-color:rgba(255,255,255,.25); box-shadow:0 8px 20px rgba(0,0,0,.4); }
+.gpbar button:focus-visible{ outline:2px solid var(--accent); }
+.gpbar kbd{ font:400 10px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; width:16px; height:16px; border-radius:8px; display:grid; place-items:center; border:1px solid var(--line); }
+.gpbar button[aria-selected="true"] kbd{ border-color:var(--accent); }
+body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ display:grid; }
+.pie{ position:fixed; z-index:80; width:330px; height:330px; margin:-165px 0 0 -165px; border-radius:50%; pointer-events:none; display:none; }
+.pie.on{ display:block; }
+.pie .disc{ position:absolute; inset:0; border-radius:50%; background:var(--glass); backdrop-filter:saturate(180%) blur(22px); -webkit-backdrop-filter:saturate(180%) blur(22px); border:1px solid var(--gedge, var(--line)); box-shadow:var(--shadow); }
+.pie.small{ width:230px; height:230px; margin:-115px 0 0 -115px; }
+.pie .hub{ position:absolute; left:50%; top:50%; width:40px; height:40px; margin:-20px 0 0 -20px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; }
+.pie .hub::after{ content:""; width:6px; height:6px; border-radius:3px; background:var(--accent); }
+.pie .it{ position:absolute; transform:translate(-50%,-50%); height:24px; padding:0 10px; border-radius:12px; display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); }
+.pie .it.in{ height:20px; padding:0 7px; font-size:11px; color:var(--muted); }
+.pie .it kbd{ font:500 10px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; opacity:.55; }
+.pie .it.hot{ background:var(--accent); color:#fff; }
+.pie .it.off{ opacity:.35; }
 </style>
 </head>
 <body>
@@ -791,6 +852,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       <div class="trow webonly" id="dlRow" hidden><span>Desktop app</span><a class="btn" id="getApp" href="https://fitflat.app/download.html" target="_blank" rel="noopener" title="FitFlat for Mac and Windows: free to download and try">Download</a></div>
       <div class="trow"><span>Language</span><div class="seg" id="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true" title="English">EN</button><button data-lang="de" aria-pressed="false" title="Deutsch">DE</button></div></div>
       <div class="trow"><span>Appearance</span><div class="seg" id="theme" role="group" aria-label="Colours"><button data-theme="auto" aria-pressed="true" title="Colours: same as your system" aria-label="Same as your system"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button><button data-theme="light" aria-pressed="false" title="Light" aria-label="Light"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></g></svg></button><button data-theme="dark" aria-pressed="false" title="Dark" aria-label="Dark"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
+      <div class="trow"><span>Style</span><div class="seg" id="uiStyle" role="group" aria-label="Style"><button data-style="classic" aria-pressed="true" title="The classic FitFlat look: sidebar on the right">Classic</button><button data-style="glass" aria-pressed="false" title="Glass: frosted panels floating over the whole 3D view, one panel at a time">Glass</button></div></div>
       <div class="trow"><span>Accent</span><div class="accents" id="accents" role="radiogroup" aria-label="Accent colour"></div></div>
       <div class="trow"><span>Panel layout</span><select class="btn" id="layoutSel" aria-label="Panel layout" title="Where the panels sit and which are folded. Keep current saves your own">
         <option value="draw">Drawing</option><option value="edit">Editing</option><option value="clean">Clean</option>
@@ -881,23 +943,23 @@ select optgroup{ font-weight:600; color:#6E6E73; }
         <div class="viewbar" id="viewPanel" aria-label="View">
           <div class="vsec vlookw"><span class="vlbl">Look from</span>
             <div class="axes vlook">
-              <button class="ax-x" data-axis="0" data-sign="1" title="From the front, looking along −X (3)">Front</button>
-              <button class="ax-z" data-axis="1" data-sign="1" title="From above, looking down −Z (7)">Top</button>
-              <button class="ax-y" data-axis="2" data-sign="1" title="From the right side (1)">Right</button>
+              <button class="ax-x" data-axis="0" data-sign="1" title="From the front, looking along −X (Alt 3)">Front</button>
+              <button class="ax-z" data-axis="1" data-sign="1" title="From above, looking down −Z (Alt 7)">Top</button>
+              <button class="ax-y" data-axis="2" data-sign="1" title="From the right side (Alt 1)">Right</button>
               <button class="ax-x" data-axis="0" data-sign="-1" title="From behind, looking along +X (Ctrl+3)">Back</button>
               <button class="ax-z" data-axis="1" data-sign="-1" title="From below, looking up +Z (Ctrl+7)">Bottom</button>
               <button class="ax-y" data-axis="2" data-sign="-1" title="From the left side (Ctrl+1)">Left</button>
             </div></div>
           <div class="vsec"><span class="vlbl">Turn</span>
             <div class="axes vturn">
-              <button data-orbit="yaw:-45" title="Turn left 45° (4)">↺</button>
-              <button data-orbit="pitch:-45" title="Tilt up 45° (8)">⤒</button>
-              <button data-orbit="pitch:45" title="Tilt down 45° (2)">⤓</button>
-              <button data-orbit="yaw:45" title="Turn right 45° (6)">↻</button>
+              <button data-orbit="yaw:-45" title="Turn left 45° (Alt 4)">↺</button>
+              <button data-orbit="pitch:-45" title="Tilt up 45° (Alt 8)">⤒</button>
+              <button data-orbit="pitch:45" title="Tilt down 45° (Alt 2)">⤓</button>
+              <button data-orbit="yaw:45" title="Turn right 45° (Alt 6)">↻</button>
             </div></div>
           <div class="vsec vtools"><span class="vlbl">Display</span>
             <div class="vbtns">
-              <button class="btn tog" id="ortho" aria-pressed="false" title="Switch between perspective and orthographic view (5)">Ortho</button>
+              <button class="btn tog" id="ortho" aria-pressed="false" title="Switch between perspective and orthographic view (Alt 5)">Ortho</button>
               <button class="btn" id="fit" title="Fit the whole frame in view (0)">Fit</button>
               <button class="btn tog" id="stretch" aria-pressed="false" title="Colour each decal by how much the film has to stretch">Stretch</button>
             </div>
@@ -1147,6 +1209,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
       </div>
       </div>
     </aside>
+    <nav class="gpbar" id="gpBar" role="tablist" aria-label="Panels"></nav>
+    <div class="pie" id="pie" aria-hidden="true"><div class="disc"></div><div class="hub"></div></div>
   </main>
 </div>
 <dialog class="geo libdlg" id="libDlg" aria-labelledby="libTitle">
@@ -3036,10 +3100,11 @@ const KEYMAP = [ // id, group, label, built-in keys, where it works
   ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
   ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
   ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['Q']],
-  ['vFront', 'View', 'Front view', ['1']], ['vSide', 'View', 'Side view', ['3']], ['vTop', 'View', 'Top view', ['7']],
+  ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'View panel', ['2']], ['p3', 'Panels', 'Sheet panel', ['3']], ['p4', 'Panels', 'Export panel', ['4']],
+  ['vFront', 'View', 'Front view', ['Alt+1', 'Numpad1']], ['vSide', 'View', 'Side view', ['Alt+3', 'Numpad3']], ['vTop', 'View', 'Top view', ['Alt+7', 'Numpad7']],
   ['vBack', 'View', 'Back view', ['Ctrl+1']], ['vSide2', 'View', 'Other side view', ['Ctrl+3']], ['vBottom', 'View', 'Bottom view', ['Ctrl+7']],
-  ['turnL', 'View', 'Turn the view left by 45°', ['4']], ['turnR', 'View', 'Turn the view right by 45°', ['6']], ['tiltU', 'View', 'Tilt the view up by 45°', ['8']], ['tiltD', 'View', 'Tilt the view down by 45°', ['2']],
-  ['ortho', 'View', 'Perspective or flat (orthographic)', ['5']], ['fit', 'View', 'Show everything', ['0', 'Home']], ['zoomSel', 'View', 'Zoom to the selection', ['F', '.']],
+  ['turnL', 'View', 'Turn the view left by 45°', ['Alt+4', 'Numpad4']], ['turnR', 'View', 'Turn the view right by 45°', ['Alt+6', 'Numpad6']], ['tiltU', 'View', 'Tilt the view up by 45°', ['Alt+8', 'Numpad8']], ['tiltD', 'View', 'Tilt the view down by 45°', ['Alt+2', 'Numpad2']],
+  ['ortho', 'View', 'Perspective or flat (orthographic)', ['Alt+5', 'Numpad5']], ['fit', 'View', 'Show everything', ['0', 'Home']], ['zoomSel', 'View', 'Zoom to the selection', ['F', '.']],
   ['gizmo', 'View', 'Gizmo on or off', ['Ctrl+`']], ['grid', 'View', 'Grid on or off', ['G']], ['xray', 'View', 'See through the model (X-ray)', ['Alt+Z']],
   ['dup', 'Decals and points', 'Duplicate the decal', ['Ctrl+D']], ['selAll', 'Decals and points', 'Select all its points', ['Ctrl+A']], ['merge', 'Decals and points', 'Merge the selected points', ['M']], ['straight', 'Decals and points', 'Straighten the line from the first selected point to the last', ['S']],
   ['snapDec', 'Decals and points', 'Snap to decals on or off (points and decals snap to other decals)', ['N']],
@@ -4327,6 +4392,7 @@ function openKeys() {
   const fixed = {
     'View': [['Turn the view (hold Space to turn it over a decal)', 'drag / Space drag'], ['Slide the view', 'right-drag'], ['Zoom (Alt: finer)', 'scroll']],
     'Blender navigation (Settings)': [['Turn the view', 'middle drag / Alt drag'], ['Slide the view', 'Shift middle drag'], ['Zoom', 'Ctrl middle drag / scroll'], ['Trackpad: turn, slide, zoom', 'two fingers / Shift two fingers / pinch']],
+    'Panels and pie menus (Glass style)': [['Pie menu: panels and tools (hold, then flick)', 'Tab'], ['Pie menu: views (hold, then flick)', '`'], ['Back to the last panel', 'Tab (tap)']],
     'Decals and points': [['Select several points', 'Shift drag'], ['Add a point', 'Ctrl click'], ['Delete a point', 'Alt click'], ['Delete the selected points', 'Delete'], ['Nudge the selection (Shift: 10×)', '← → ↑ ↓'], ['Turn the decal (Shift: bigger steps)', 'Ctrl scroll'], ['Size the decal (Shift: bigger steps)', 'Alt scroll'], ['Close a drawn outline / apply the cut', 'Enter'], ['Stop, cancel, let go', 'Esc']],
     'Placing artwork': [['Place it', 'Enter']], 'Cut': [['Take back the last point', 'Delete']],
     'Sheet and notches': [['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']],
@@ -5719,9 +5785,12 @@ window.addEventListener('keydown', e => {
   if (!mod && e.key.toLowerCase() === 'f' && S.model) { zoomToSelection(); e.preventDefault(); }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (arrows && selList().length) { nudge(arrows[0] * (e.shiftKey ? 10 : 1), arrows[1] * (e.shiftKey ? 10 : 1)); e.preventDefault(); return; }
-  const num = { '1': [2, 1], '3': [0, 1], '7': [1, 1] }[e.key] || ({ Numpad1: [2, 1], Numpad3: [0, 1], Numpad7: [1, 1] })[e.code];
+  // 1–4: the panels. The views: Alt + digit or the number pad (Ctrl: the opposite side)
+  if (/^Digit[1-4]$/.test(e.code) && !mod && !e.altKey && !e.shiftKey) { showPanel(GP[+e.code[5] - 1][0]); e.preventDefault(); return; }
+  const vk = /^Numpad\d$/.test(e.code) ? e.code.slice(6) : /^Digit\d$/.test(e.code) && (e.altKey || mod) ? e.code.slice(5) : null;
+  const num = { '1': [2, 1], '3': [0, 1], '7': [1, 1] }[vk];
   if (num && S.model) { axisView(num[0], mod ? -num[1] : num[1]); e.preventDefault(); }
-  if ((e.key === '0' || e.code === 'Numpad0' || e.key === 'Home') && S.model) { fitView(); e.preventDefault(); }
+  if ((vk === '0' || e.code === 'Digit0' || e.key === 'Home') && S.model) { fitView(); e.preventDefault(); }
   if (e.altKey && e.key.toLowerCase() === 'z' || e.code === 'KeyZ' && e.altKey) { setModelOpacity(S.modelOpacity < 1 ? 1 : S.lastXray); e.preventDefault(); return; }
   // tools: D draw, V edit (select, as in most design apps), K knife
   const tool = !mod && !e.altKey && !S.placing && S.model && { d: 'draw', v: 'edit', k: 'knife' }[e.key.toLowerCase()];
@@ -5732,8 +5801,8 @@ window.addEventListener('keydown', e => {
   if (!mod && e.key.toLowerCase() === 'e' && S.model && window.__sheetEdit) { window.__sheetEdit(); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'n' && S.model) { const c = $('#dpSnap'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); e.preventDefault(); return; } // N: snap to decals on or off
   if (!mod && e.key.toLowerCase() === 'g' && S.model) { S.grid.show = !S.grid.show; gridKey = ''; renderGrid(); updateGridUI(); e.preventDefault(); return; }
-  if ((e.key === '5' || e.code === 'Numpad5') && S.model) { setOrtho(!camera.isOrthographicCamera); e.preventDefault(); }
-  const orb = { '4': ['yaw', -45], '6': ['yaw', 45], '8': ['pitch', -45], '2': ['pitch', 45] }[e.key];
+  if (vk === '5' && S.model) { setOrtho(!camera.isOrthographicCamera); e.preventDefault(); }
+  const orb = { '4': ['yaw', -45], '6': ['yaw', 45], '8': ['pitch', -45], '2': ['pitch', 45] }[vk];
   if (orb && S.model && !arrows) { orbitBy(...orb); e.preventDefault(); }
 });
 window.addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
@@ -7806,7 +7875,9 @@ function renderSheet() {
   if (!S.sheetFull || S.sheetFull.w !== full.w || S.sheetFull.h !== full.h) S.sheetView = null; // the sheet changed size: show all of it
   S.sheetFull = full; sheetVB();
   const step = sh.w > 2000 ? 50 : 10;
+  if (isGlass()) { const r1 = step * 0.07, r5 = step * 0.16; var gridDefs = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><circle cx="${step/2}" cy="${step/2}" r="${r1}" style="fill:var(--mat-grid-strong)"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><circle cx="${step/2}" cy="${step/2}" r="${r5}" fill="#FFFFFF" fill-opacity=".35"/></pattern></defs>`; }
   let s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
+  if (isGlass()) s = gridDefs;
   for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="url(#g5)" stroke="#CFE3DA" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
   if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="#FFFFFF" fill-opacity=".9"/>`;
   let area = 0;
@@ -10157,6 +10228,90 @@ const PANEL_IDS = ['railPanel', 'topPanel']; // the View, Points and Decal panel
   show(['decals', 'view', 'sheet'].includes(t0) ? t0 : 'decals');
   window.__showTab = show;
 })();
+// ---------- Style (Settings): Classic, or Glass with frosted panels floating over the whole 3D view ----------
+// In Glass one panel shows at a time: 1–4 or the tabs at the bottom pick it (Decal, View, Sheet, Export). Hold Tab over the view for a pie menu of the panels and tools, hold ` for the views.
+function isGlass() { return document.documentElement.dataset.style === 'glass'; }
+const GP = [['decal', 'Decal'], ['view', 'View'], ['sheet', 'Sheet'], ['export', 'Export']];
+const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'], export: ['#export', '#secSizes'] };
+let gpCur = 'decal', gpLast = 'view';
+try { const g = localStorage.getItem('fitflat-gp'); if (GP_EL[g]) gpCur = g; } catch (e) {}
+function gpOf(el) { // the panel a block of the sidebar belongs to
+  for (const [k, sels] of Object.entries(GP_EL)) for (const q of sels) { const t = $(q); if (t && (t === el || el.contains(t))) return k; }
+  return el.closest('[data-pane="sheet"]') ? 'sheet' : el.closest('[data-pane="view"]') ? 'view' : 'decal';
+}
+function applyGP() {
+  const g = isGlass();
+  document.querySelectorAll('aside.panel .tabpane > *').forEach(el => el.classList.toggle('gphide', g && gpOf(el) !== gpCur));
+  document.querySelectorAll('#gpBar [data-gp]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.gp === gpCur)));
+  const on = $(`#gpBar [data-gp="${gpCur}"]`), lens = $('#gpBar .lens'); // the raised glass lens slides to the panel shown
+  if (on && lens && on.offsetWidth) { lens.style.left = (on.offsetLeft - 8) + "px"; lens.style.width = (on.offsetWidth + 16) + "px"; }
+}
+function showPanel(k) {
+  const sels = GP_EL[k], el = sels && $(sels[0]); if (!el) return;
+  if (document.activeElement?.matches?.('button')) document.activeElement.blur();
+  if (k !== gpCur) gpLast = gpCur; gpCur = k; try { localStorage.setItem('fitflat-gp', k); } catch (e) {}
+  const pane = el.closest('.tabpane')?.dataset.pane; if (pane) window.__showTab?.(pane);
+  applyGP();
+  if (isGlass()) $('aside.panel').scrollTop = 0; else el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('#gpBar').innerHTML = '<span class="lens" aria-hidden="true"></span>' + GP.map(([k, l], i) => `<button role="tab" data-gp="${k}" aria-selected="false" title="${esc(tr(l))} (${i + 1})"><kbd>${i + 1}</kbd><span data-gpl="${l}">${esc(tr(l))}</span></button>`).join('');
+$('#gpBar').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) showPanel(b.dataset.gp); });
+// a tab picked at the top of the classic sidebar: Glass follows with the first panel of that tab
+document.querySelectorAll('.stabs [data-tab]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.tab; const k = t === 'view' ? 'view' : t === 'sheet' ? 'sheet' : 'decal'; if (gpOf($(GP_EL[gpCur][0]) || document.body) !== k && $(GP_EL[gpCur][0])?.closest('.tabpane')?.dataset.pane !== t) { gpCur = k; applyGP(); } }));
+function setStyle(v, keep) {
+  v = v === 'glass' ? 'glass' : 'classic';
+  if (v === 'glass') document.documentElement.dataset.style = 'glass'; else delete document.documentElement.dataset.style;
+  document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === v)));
+  if (!keep) try { localStorage.setItem('fitflat-style', v); } catch (e) {}
+  // the tools sit in the middle of the top bar in Glass, on the left of the view in Classic
+  const rail = $('#railPanel'); if (v === 'glass') { if (rail.parentElement !== $('.top')) $('.top').insertBefore(rail, $('.top .spacer')); } else if (rail.parentElement === $('.top')) $('.hud').prepend(rail);
+  if (v === 'glass') showPanel(gpCur); else applyGP();
+  try { renderSheet(); } catch (e) {}
+  dispatchEvent(new Event('resize'));
+}
+document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
+{ let v = 'classic'; try { v = localStorage.getItem('fitflat-style') || 'classic'; } catch (e) {} setStyle(v, true); }
+document.fonts?.ready?.then(() => applyGP());
+
+// the pie menus: hold the key, flick toward an item, let go (or click). A quick tap of Tab goes back to the last panel
+const pie = $('#pie'), pieAt = { x: innerWidth / 2, y: innerHeight / 2 };
+let pieKind = null, pieItems = [], pieHot = -1, pieC = null, pieTimer = 0, pieDown = 0;
+addEventListener('pointermove', e => { pieAt.x = e.clientX; pieAt.y = e.clientY; if (pieKind) pieTrack(); }, true);
+function pieOpen(kind) {
+  const big = kind === 'tab', W = big ? 330 : 230, R = big ? 128 : 84;
+  const ring = (n, r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
+  if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(4, R, i), run: () => showPanel(k) })),
+    ...[['edit', 'Edit'], ['draw', 'Draw'], ['knife', 'Cut'], ['bump', 'Bumps']].map(([m, l], i) => ({ label: tr(l), inner: true, ...ring(4, 66, i + 0.5), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
+  else pieItems = [['Top', () => axisView(1, 1)], ['Front', () => axisView(0, 1)], ['Right', () => axisView(2, 1)], ['Perspective', () => setOrtho(false)], ['Bottom', () => axisView(1, -1)], ['Back', () => axisView(0, -1)], ['Left', () => axisView(2, -1)], ['Selection', () => zoomToSelection()]]
+    .map(([l, run], i) => ({ label: tr(l), ...ring(8, R, i), run, off: !S.model }));
+  pie.innerHTML = '<div class="disc"></div><div class="hub"></div>' + pieItems.map((it, i) => `<div class="it${it.inner ? ' in' : ''}${it.off ? ' off' : ''}" style="left:${it.x.toFixed(1)}px;top:${it.y.toFixed(1)}px">${it.key ? `<kbd>${it.key}</kbd>` : ''}${esc(it.label)}</div>`).join('');
+  const m = W / 2 + 6; pieC = { x: Math.min(innerWidth - m, Math.max(m, pieAt.x)), y: Math.min(innerHeight - m, Math.max(m, pieAt.y)) };
+  pie.className = 'pie on' + (big ? '' : ' small'); pie.style.left = pieC.x + 'px'; pie.style.top = pieC.y + 'px';
+  pieKind = kind; pieHot = -1; pieTrack();
+}
+function pieTrack() {
+  const dx = pieAt.x - pieC.x, dy = pieAt.y - pieC.y, d = Math.hypot(dx, dy); let best = -1;
+  if (d > 16) {
+    const a = Math.atan2(dy, dx), inner = pieKind === 'tab' && d < 100; let bd = 9;
+    pieItems.forEach((it, i) => { if (!!it.inner !== inner || it.off) return; let x = Math.abs(a - it.a) % (2 * Math.PI); x = Math.min(x, 2 * Math.PI - x); if (x < bd) { bd = x; best = i; } });
+  }
+  if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); }
+}
+function pieClose(run) { const it = run && pieHot >= 0 ? pieItems[pieHot] : null; pieKind = null; pie.className = 'pie'; if (it && !it.off) it.run(); }
+const pieKeyOk = e => isGlass() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea, select, [contenteditable="true"], .tmenu');
+addEventListener('keydown', e => {
+  const kind = e.code === 'Tab' ? 'tab' : e.code === 'Backquote' ? 'view' : null; if (!kind || !pieKeyOk(e)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || pieKind || pieTimer) return;
+  pieDown = performance.now(); pieTimer = setTimeout(() => { pieTimer = 0; pieOpen(kind); }, 170);
+}, true);
+addEventListener('keyup', e => {
+  const kind = e.code === 'Tab' ? 'tab' : e.code === 'Backquote' ? 'view' : null; if (!kind) return;
+  if (pieTimer) { clearTimeout(pieTimer); pieTimer = 0; if (kind === 'tab' && isGlass()) showPanel(gpLast); e.preventDefault(); return; }
+  if (pieKind === kind) { pieClose(true); e.preventDefault(); }
+}, true);
+addEventListener('pointerdown', e => { if (pieKind) { e.preventDefault(); e.stopImmediatePropagation(); pieClose(true); } }, true);
+addEventListener('keydown', e => { if (pieKind && e.key === 'Escape') { pieClose(false); e.stopImmediatePropagation(); } }, true);
+addEventListener('blur', () => { clearTimeout(pieTimer); pieTimer = 0; if (pieKind) pieClose(false); });
 const PANEL_NAMES = { railPanel: 'Tools', topPanel: 'Options', viewPanel: 'View', pointbar: 'Points', decalPanel: 'Decal' };
 const floatLayer = document.createElement('div'); floatLayer.id = 'floatLayer'; stage.appendChild(floatLayer);
 const dockHint = document.createElement('div'); dockHint.id = 'dockHint'; dockHint.hidden = true; stage.appendChild(dockHint);
@@ -10466,6 +10621,11 @@ const DE = {
   "Smoothing the surface…": "Oberfläche wird geglättet …", "Restoring the surface…": "Oberfläche wird zurückgesetzt …",
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
+"Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
+"Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export panel": "Bereich Export", "Export": "Export",
+"Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Tab (tap)": "Tab (kurz)",
+"The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
 "Select two or more points to straighten the line between them.": "Wähle zwei oder mehr Punkte, um die Linie dazwischen zu begradigen.",
@@ -11045,16 +11205,16 @@ const DE = {
   'Plane: auto': 'Ebene: auto', 'Plane: left | right': 'Ebene: links | rechts', 'Plane: front | back': 'Ebene: vorne | hinten', 'Plane: top | bottom': 'Ebene: oben | unten',
   'How close to the centre plane a point snaps onto it. 0: only when dragged across': 'Wie nah ein Punkt an der Mittelebene sein muss, um daran einzurasten. Bei 0 rastet er nur ein, wenn du ihn über die Ebene ziehst.',
   'Snap': 'Fangen', 'View': 'Ansicht', 'Views': 'Ansichten', 'Look from': 'Blick von',
-  'From the front, looking along −X (3)': 'Von vorne, Blick entlang −X (3)', 'Front': 'Vorne', 'From above, looking down −Z (7)': 'Von oben, Blick entlang −Z (7)', 'Top': 'Oben',
-  'From the right side (1)': 'Von rechts (1)', 'Right': 'Rechts', 'From behind, looking along +X (Ctrl+3)': 'Von hinten, Blick entlang +X (Strg+3)', 'Back': 'Hinten',
+  'From the front, looking along −X (Alt 3)': 'Von vorne, Blick entlang −X (Alt 3)', 'Front': 'Vorne', 'From above, looking down −Z (Alt 7)': 'Von oben, Blick entlang −Z (Alt 7)', 'Top': 'Oben',
+  'From the right side (Alt 1)': 'Von rechts (Alt 1)', 'Right': 'Rechts', 'From behind, looking along +X (Ctrl+3)': 'Von hinten, Blick entlang +X (Strg+3)', 'Back': 'Hinten',
   'From below, looking up +Z (Ctrl+7)': 'Von unten, Blick entlang +Z (Strg+7)', 'Bottom': 'Unten', 'From the left side (Ctrl+1)': 'Von links (Strg+1)', 'Left': 'Links',
-  'Turn the view': 'Ansicht drehen', 'Turn left 45° (4)': '45° nach links drehen (4)', 'Tilt up 45° (8)': '45° nach oben kippen (8)', 'Turn right 45° (6)': '45° nach rechts drehen (6)', 'Tilt down 45° (2)': '45° nach unten kippen (2)',
+  'Turn the view': 'Ansicht drehen', 'Turn left 45° (Alt 4)': '45° nach links drehen (Alt 4)', 'Tilt up 45° (Alt 8)': '45° nach oben kippen (Alt 8)', 'Turn right 45° (Alt 6)': '45° nach rechts drehen (Alt 6)', 'Tilt down 45° (Alt 2)': '45° nach unten kippen (Alt 2)',
   'Saved views': 'Gespeicherte Ansichten', 'Save current view': 'Aktuelle Ansicht speichern',
   'Keys: 1, 3, 7 look from the right, front and top (Ctrl for the opposite side). 4 and 6 turn, 8 and 2 tilt by 45°. 5 switches ortho. 0 fits the frame.': 'Tasten: 1, 3, 7 zeigen von rechts, vorne und oben (Strg für die Gegenseite). 4 und 6 drehen, 8 und 2 kippen um 45°. 5 schaltet Ortho um. 0 zeigt den ganzen Rahmen.',
   'Grid and grid snapping (G shows or hides the grid)': 'Raster und Rasterfang (G blendet das Raster ein oder aus)', 'Grid': 'Raster', 'Show grid': 'Raster zeigen', 'Snap points to grid': 'Punkte am Raster fangen',
   'Step (mm)': 'Schritt (mm)', 'Plane': 'Ebene', 'Facing the view': 'Zur Ansicht gedreht', 'Ground (XY)': 'Boden (XY)', 'Side (XZ)': 'Seite (XZ)', 'Front (YZ)': 'Vorne (YZ)',
   'Snapping rounds a point\'s position on the grid plane to the step, then drops it straight onto the surface, so depth comes from the frame (2.5D). Use it with an axis view and Ortho for exact layouts.': 'Der Fang rundet die Position eines Punkts auf der Rasterebene auf den Schritt und legt ihn dann direkt auf die Fläche, die Tiefe kommt also vom Rahmen (2,5D). Für genaue Layouts mit einer Achsenansicht und Ortho verwenden.',
-  'Switch between perspective and orthographic view (5)': 'Zwischen perspektivischer und orthografischer Ansicht wechseln (5)', 'Ortho': 'Ortho',
+  'Switch between perspective and orthographic view (Alt 5)': 'Zwischen perspektivischer und orthografischer Ansicht wechseln (Alt 5)', 'Ortho': 'Ortho',
   'Colour each decal by how much the film has to stretch': 'Decals danach einfärben, wie stark sich die Folie dehnen muss', 'Stretch': 'Dehnung',
   'Frame opacity: make it see-through so decals on the far side show (Alt+Z toggles)': 'Rahmendeckkraft: durchsichtig machen, damit Decals auf der Rückseite sichtbar sind (Alt+Z schaltet um)', 'Frame opacity': 'Rahmendeckkraft',
   'Fit the whole frame in view (0)': 'Ganzen Rahmen einpassen (0)', 'Fit': 'Einpassen', 'with': 'mit',
