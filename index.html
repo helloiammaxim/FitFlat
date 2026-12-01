@@ -737,7 +737,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .top{ position:absolute; z-index:30; top:10px; left:10px; right:10px; min-height:44px; padding:4px 6px 4px 12px; border:1px solid var(--gedge); border-radius:22px; box-shadow:var(--shadow); }
 :root[data-style="glass"] .layout{ position:absolute; inset:0; display:block; }
 :root[data-style="glass"] .stage{ position:absolute; inset:0; }
-:root[data-style="glass"] aside.panel{ position:absolute; z-index:6; top:64px; right:10px; bottom:58px; width:340px; border:1px solid var(--gedge); border-radius:22px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:var(--shadow); scrollbar-width:thin; }
+:root[data-style="glass"] aside.panel{ position:absolute; z-index:6; top:62px; right:10px; bottom:10px; width:340px; border:1px solid var(--gedge); border-radius:22px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:var(--shadow); scrollbar-width:thin; }
 :root[data-style="glass"] body.sheetbig aside.panel{ backdrop-filter:none; -webkit-backdrop-filter:none; z-index:40; }
 :root[data-style="glass"] .stabs{ display:none; }
 :root[data-style="glass"] .panel .sec, :root[data-style="glass"] .panel .mat{ margin:0 10px 10px; border-radius:16px; }
@@ -756,9 +756,6 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .legend{ right:362px; bottom:60px; border-radius:14px; }
 :root[data-style="glass"] .hint{ margin-bottom:48px; }
 :root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
-:root[data-style="glass"] .badge{ border-radius:10px; color:#fff !important; font-weight:500; background:radial-gradient(90% 160% at 55% 60%, #F26B1F 0%, #F5962C 40%, #E8A878 75%, #C9D1DB 100%) !important; }
-:root[data-style="glass"] .badge.ok{ background:radial-gradient(120% 140% at 50% 120%, #1FA67A 0%, #23966F 60%, #17835F 100%) !important; }
-:root[data-style="glass"] .badge.fold{ background:radial-gradient(90% 160% at 55% 60%, #0E9F98 0%, #23B0C4 40%, #7FC3D6 75%, #C9D1DB 100%) !important; }
 :root[data-style="glass"] .btn, :root[data-style="glass"] .tbtn, :root[data-style="glass"] .seg button, :root[data-style="glass"] .railgrp button, :root[data-style="glass"] .field, :root[data-style="glass"] label{ font-weight:400; }
 :root[data-style="glass"] .sec h2, :root[data-style="glass"] .sec summary h2, :root[data-style="glass"] .projname, :root[data-style="glass"] .phead{ font-weight:300; font-size:15px; letter-spacing:-.01em; }
 :root[data-style="glass"] .note, :root[data-style="glass"] .modelinfo, :root[data-style="glass"] .sum{ font-weight:300; }
@@ -796,6 +793,14 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"].gpcollapsed aside.panel{ transform:translateX(calc(100% + 24px)); opacity:0; pointer-events:none; }
 :root[data-style="glass"].gpcollapsed .hud{ padding-right:12px; }
 :root[data-style="glass"].gpcollapsed .legend{ right:12px; }
+:root[data-style="glass"] .badge{ display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:600; letter-spacing:.01em; border:0 !important; box-shadow:none !important; color:#B25E00 !important; background:rgba(255,149,0,.16) !important; }
+:root[data-style="glass"] .badge::before{ content:""; width:6px; height:6px; border-radius:3px; background:currentColor; }
+:root[data-style="glass"] .badge.ok{ color:#1E7F45 !important; background:rgba(52,199,89,.16) !important; }
+:root[data-style="glass"] .badge.bad{ color:#C4302B !important; background:rgba(255,59,48,.14) !important; }
+:root[data-style="glass"] .badge.fold{ color:#0B6E7D !important; background:rgba(48,176,199,.16) !important; }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; } }
+:root[data-style="glass"][data-theme="dark"] .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"][data-theme="dark"] .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; }
+:root[data-style="glass"] .badge.stale{ color:var(--muted) !important; background:var(--fill) !important; }
 /* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:66px; left:calc(50% - 175px); transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
