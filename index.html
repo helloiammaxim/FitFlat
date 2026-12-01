@@ -796,7 +796,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"].gpcollapsed aside.panel{ transform:translateX(calc(100% + 24px)); opacity:0; pointer-events:none; }
 :root[data-style="glass"].gpcollapsed .hud{ padding-right:12px; }
 :root[data-style="glass"].gpcollapsed .legend{ right:12px; }
-/* the panel tabs (1–4) and the pie menus */
+/* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:66px; left:calc(50% - 175px); transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
 .gpbar button{ all:unset; position:relative; z-index:1; box-sizing:border-box; height:30px; padding:0 12px; border-radius:15px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:300; color:var(--muted); cursor:pointer; transition:color .2s; }
@@ -3132,7 +3132,7 @@ const KEYMAP = [ // id, group, label, built-in keys, where it works
   ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
   ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
   ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['Q']],
-  ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'View panel', ['2']], ['p3', 'Panels', 'Sheet panel', ['3']], ['p4', 'Panels', 'Export panel', ['4']],
+  ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'View panel', ['2']], ['p3', 'Panels', 'Sheet panel', ['3']],
   ['vFront', 'View', 'Front view', ['Alt+1', 'Numpad1']], ['vSide', 'View', 'Side view', ['Alt+3', 'Numpad3']], ['vTop', 'View', 'Top view', ['Alt+7', 'Numpad7']],
   ['vBack', 'View', 'Back view', ['Ctrl+1']], ['vSide2', 'View', 'Other side view', ['Ctrl+3']], ['vBottom', 'View', 'Bottom view', ['Ctrl+7']],
   ['turnL', 'View', 'Turn the view left by 45°', ['Alt+4', 'Numpad4']], ['turnR', 'View', 'Turn the view right by 45°', ['Alt+6', 'Numpad6']], ['tiltU', 'View', 'Tilt the view up by 45°', ['Alt+8', 'Numpad8']], ['tiltD', 'View', 'Tilt the view down by 45°', ['Alt+2', 'Numpad2']],
@@ -5817,8 +5817,8 @@ window.addEventListener('keydown', e => {
   if (!mod && e.key.toLowerCase() === 'f' && S.model) { zoomToSelection(); e.preventDefault(); }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (arrows && selList().length) { nudge(arrows[0] * (e.shiftKey ? 10 : 1), arrows[1] * (e.shiftKey ? 10 : 1)); e.preventDefault(); return; }
-  // 1–4: the panels. The views: Alt + digit or the number pad (Ctrl: the opposite side)
-  if (/^Digit[1-4]$/.test(e.code) && !mod && !e.altKey && !e.shiftKey) { showPanel(GP[+e.code[5] - 1][0]); e.preventDefault(); return; }
+  // 1–3: the panels. The views: Alt + digit or the number pad (Ctrl: the opposite side)
+  if (/^Digit[1-3]$/.test(e.code) && !mod && !e.altKey && !e.shiftKey) { showPanel(GP[+e.code[5] - 1][0]); e.preventDefault(); return; }
   const vk = /^Numpad\d$/.test(e.code) ? e.code.slice(6) : /^Digit\d$/.test(e.code) && (e.altKey || mod) ? e.code.slice(5) : null;
   const num = { '1': [2, 1], '3': [0, 1], '7': [1, 1] }[vk];
   if (num && S.model) { axisView(num[0], mod ? -num[1] : num[1]); e.preventDefault(); }
@@ -10261,10 +10261,10 @@ const PANEL_IDS = ['railPanel', 'topPanel']; // the View, Points and Decal panel
   window.__showTab = show;
 })();
 // ---------- Style (Settings): Classic, or Glass with frosted panels floating over the whole 3D view ----------
-// In Glass one panel shows at a time: 1–4 or the tabs at the bottom pick it (Decal, View, Sheet, Export). Hold Tab over the view for a pie menu of the panels and tools, hold ` for the views.
+// In Glass one panel shows at a time: 1–3 or the tabs pick it (Decal, View, Sheet). Hold Tab over the view for a pie menu of the panels and tools, hold ` for the views.
 function isGlass() { return document.documentElement.dataset.style === 'glass'; }
-const GP = [['decal', 'Decal'], ['view', 'View'], ['sheet', 'Sheet'], ['export', 'Export']];
-const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'], export: ['#sw', '#export', '#secSizes'] };
+const GP = [['decal', 'Decal'], ['view', 'View'], ['sheet', 'Sheet']];
+const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'] };
 let gpCur = 'decal', gpLast = 'view';
 try { const g = localStorage.getItem('fitflat-gp'); if (GP_EL[g]) gpCur = g; } catch (e) {}
 function gpOf(el) { // the panel a block of the sidebar belongs to
@@ -10340,7 +10340,7 @@ function setStyle(v, keep) {
 document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
 { let v = 'classic'; try { v = localStorage.getItem('fitflat-style') || 'classic'; } catch (e) {} setStyle(v, true); }
 document.fonts?.ready?.then(() => applyGP());
-// Glass: hide the panel for a full view of the model (\ or the button in the top bar); a tab or 1–4 brings it back
+// Glass: hide the panel for a full view of the model (\ or the button in the top bar); a tab or 1–3 brings it back
 function setPanelHidden(on) {
   document.documentElement.classList.toggle('gpcollapsed', !!on);
   const b = $('#gpHide'); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-label', tr(on ? 'Show the panel' : 'Hide the panel'));
@@ -10360,7 +10360,7 @@ addEventListener('pointermove', e => { pieAt.x = e.clientX; pieAt.y = e.clientY;
 function pieOpen(kind) {
   const big = kind === 'tab', W = big ? 330 : 230, R = big ? 128 : 84;
   const ring = (n, r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
-  if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(4, R, i), run: () => showPanel(k) })),
+  if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(3, R, i), run: () => showPanel(k) })),
     ...[['edit', 'Edit'], ['draw', 'Draw'], ['knife', 'Cut'], ['bump', 'Bumps']].map(([m, l], i) => ({ label: tr(l), inner: true, ...ring(4, 66, i + 0.5), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
   else pieItems = [['Top', () => axisView(1, 1)], ['Front', () => axisView(0, 1)], ['Right', () => axisView(2, 1)], ['Perspective', () => setOrtho(false)], ['Bottom', () => axisView(1, -1)], ['Back', () => axisView(0, -1)], ['Left', () => axisView(2, -1)], ['Selection', () => zoomToSelection()]]
     .map(([l, run], i) => ({ label: tr(l), ...ring(8, R, i), run, off: !S.model }));
@@ -10702,7 +10702,7 @@ const DE = {
   "Surface smoothed: moved {0} mm on average.": "Oberfläche geglättet: im Schnitt um {0} mm verschoben.",
 "Bumps": "Buckel",
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
-"Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export panel": "Bereich Export", "Export": "Export",
+"Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
 "Back to the last panel": "Zurück zum letzten Bereich", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
