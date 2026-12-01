@@ -745,11 +745,11 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .tabpane > :first-child, :root[data-style="glass"] .tabpane > .gpfirst{ margin-top:10px; }
 :root[data-style="glass"] .tabpane .paneslot > .sec{ margin-top:10px; }
 :root[data-style="glass"] .gphide{ display:none !important; }
-:root[data-style="glass"] .hud{ top:150px; padding:6px 362px 0 12px; }
-:root[data-style="glass"] .rail{ position:absolute !important; z-index:31; top:50% !important; left:50% !important; right:auto !important; bottom:auto !important; transform:translate(-50%,-50%); padding:3px !important; border-radius:14px; min-height:0 !important; }
+:root[data-style="glass"] .hud{ top:58px; padding:6px 362px 0 68px; }
+:root[data-style="glass"] .rail{ padding:4px !important; border-radius:16px; min-height:0 !important; }
 :root[data-style="glass"] .rail > .phead{ display:none; }
-:root[data-style="glass"] .railgrp{ flex-direction:row; gap:2px; }
-:root[data-style="glass"] .railgrp button{ width:36px; height:30px; padding:0; justify-content:center; border-radius:10px; }
+:root[data-style="glass"] .railgrp{ gap:2px; }
+:root[data-style="glass"] .railgrp button{ width:38px; height:36px; padding:0; justify-content:center; border-radius:12px; }
 :root[data-style="glass"] .railgrp button > span{ display:none; }
 :root[data-style="glass"] .railgrp button svg{ width:18px; height:18px; }
 :root[data-style="glass"] .topbar, :root[data-style="glass"] .viewbar, :root[data-style="glass"] .pointbar, :root[data-style="glass"] .placebar{ border-radius:18px; border-color:var(--gedge); }
@@ -782,18 +782,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .tmenu{ border-radius:18px; border:1px solid var(--gedge); }
 :root[data-style="glass"] .topbar .seg, :root[data-style="glass"] .top .seg{ border-radius:12px; } :root[data-style="glass"] .topbar .seg button{ border-radius:10px; }
 
-/* the tool options hang under the top bar as one fused shape; drag the grip to slide them along it */
-.gponly, .tbgrip{ display:none; }
+.gponly{ display:none; }
 :root[data-style="glass"] .gponly{ display:inline-flex; }
-:root[data-style="glass"] .top{ border-color:transparent; }
-:root[data-style="glass"] #topPanel{ position:fixed !important; z-index:31; top:53px !important; left:var(--tbx, 50%) !important; right:auto !important; bottom:auto !important; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 420px); margin:0 !important; padding:4px 10px 6px; border:0; border-radius:0 0 18px 18px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:0 10px 24px -8px rgba(30,32,40,.16); }
-:root[data-style="glass"].gpcollapsed #topPanel{ max-width:calc(100vw - 60px); }
-:root[data-style="glass"] #topPanel::before, :root[data-style="glass"] #topPanel::after{ content:""; position:absolute; top:0; width:18px; height:18px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); pointer-events:none; }
-:root[data-style="glass"] #topPanel::before{ left:-18px; -webkit-mask:radial-gradient(circle at 0 100%, transparent 17.5px, #000 18px); mask:radial-gradient(circle at 0 100%, transparent 17.5px, #000 18px); }
-:root[data-style="glass"] #topPanel::after{ right:-18px; -webkit-mask:radial-gradient(circle at 100% 100%, transparent 17.5px, #000 18px); mask:radial-gradient(circle at 100% 100%, transparent 17.5px, #000 18px); }
-:root[data-style="glass"] #topPanel > .phead{ display:none; }
-:root[data-style="glass"] .tbgrip{ display:inline-flex; align-self:stretch; align-items:center; justify-content:center; width:14px; margin-right:2px; padding:0; border:0; background:none; color:var(--muted); cursor:grab; opacity:.55; touch-action:none; }
-:root[data-style="glass"] .tbgrip:hover{ opacity:1; } :root[data-style="glass"] .tbgrip:active{ cursor:grabbing; }
 /* the panel folds away for a full view of the model */
 :root[data-style="glass"] aside.panel{ transition:transform .32s cubic-bezier(.3,1,.4,1), opacity .25s; }
 :root[data-style="glass"].gpcollapsed aside.panel{ transform:translateX(calc(100% + 24px)); opacity:0; pointer-events:none; }
@@ -10299,9 +10289,7 @@ function setStyle(v, keep) {
   document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === v)));
   if (!keep) try { localStorage.setItem('fitflat-style', v); } catch (e) {}
   // the tools sit in the middle of the top bar in Glass, on the left of the view in Classic
-  const rail = $('#railPanel'); if (v === 'glass') { if (rail.parentElement !== $('.top')) $('.top').insertBefore(rail, $('.top .spacer')); } else if (rail.parentElement === $('.top')) $('.hud').prepend(rail);
-  // the tool options leave the view's corner and hang under the top bar
-  const tp = $('#topPanel'); if (v === 'glass') { if (tp.parentElement !== $('.app')) { tp.__home = tp.parentElement; $('.app').append(tp); } placeTopbar(); } else if (tp.__home && tp.parentElement === $('.app')) tp.__home.prepend(tp);
+  const rail = $('#railPanel'); if (rail.parentElement === $('.top')) $('.hud').prepend(rail); // the tools stay in the view, in both styles
   if (v === 'glass') showPanel(gpCur); else applyGP();
   try { renderSheet(); } catch (e) {}
   dispatchEvent(new Event('resize'));
@@ -10309,36 +10297,11 @@ function setStyle(v, keep) {
 document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
 { let v = 'classic'; try { v = localStorage.getItem('fitflat-style') || 'classic'; } catch (e) {} setStyle(v, true); }
 document.fonts?.ready?.then(() => applyGP());
-// Glass: the tool options slide along the top bar by their grip; where they sit is remembered
-var tbFrac = 0.5; try { const f = parseFloat(localStorage.getItem('fitflat-tbx')); if (f >= 0 && f <= 1) tbFrac = f; } catch (e) {}
-function placeTopbar() {
-  const tp = $('#topPanel'); if (!isGlass() || !tp) return;
-  if (tbFrac === undefined) tbFrac = 0.5;
-  const right = document.documentElement.classList.contains('gpcollapsed') ? 30 : 372; // keep clear of the panel
-  const w = tp.offsetWidth, lo = 30 + w / 2, hi = innerWidth - right - w / 2;
-  const x = hi > lo ? Math.min(hi, Math.max(lo, tbFrac * innerWidth)) : innerWidth / 2;
-  document.documentElement.style.setProperty('--tbx', x + 'px');
-}
-{ const tp = $('#topPanel'), g = document.createElement('button');
-  g.className = 'tbgrip'; g.type = 'button'; g.title = tr('Drag to move the tool options along the top bar'); g.setAttribute('aria-label', g.title);
-  g.innerHTML = '<svg width="8" height="16" viewBox="0 0 8 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.2"/><circle cx="6" cy="3" r="1.2"/><circle cx="2" cy="8" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="2" cy="13" r="1.2"/><circle cx="6" cy="13" r="1.2"/></svg>';
-  tp.prepend(g);
-  g.addEventListener('pointerdown', e => {
-    e.preventDefault(); g.setPointerCapture(e.pointerId);
-    const x0 = e.clientX, f0 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbx')) || innerWidth / 2;
-    const mv = ev => { tbFrac = (f0 + ev.clientX - x0) / innerWidth; placeTopbar(); };
-    const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); tbFrac = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbx')) || innerWidth / 2) / innerWidth; try { localStorage.setItem('fitflat-tbx', String(tbFrac)); } catch (err) {} };
-    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-  });
-  g.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { tbFrac += e.key === 'ArrowLeft' ? -0.02 : 0.02; tbFrac = Math.min(1, Math.max(0, tbFrac)); placeTopbar(); try { localStorage.setItem('fitflat-tbx', String(tbFrac)); } catch (err) {} e.preventDefault(); } });
-  addEventListener('resize', placeTopbar); new ResizeObserver(placeTopbar).observe(tp);
-}
 // Glass: hide the panel for a full view of the model (\ or the button in the top bar); a tab or 1–4 brings it back
 function setPanelHidden(on) {
   document.documentElement.classList.toggle('gpcollapsed', !!on);
   const b = $('#gpHide'); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-label', tr(on ? 'Show the panel' : 'Hide the panel'));
   try { localStorage.setItem('fitflat-gphide', on ? '1' : '0'); } catch (e) {}
-  requestAnimationFrame(placeTopbar);
 }
 $('#gpHide').addEventListener('click', () => setPanelHidden(!document.documentElement.classList.contains('gpcollapsed')));
 try { if (localStorage.getItem('fitflat-gphide') === '1') setPanelHidden(true); } catch (e) {}
@@ -10698,7 +10661,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export panel": "Bereich Export", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Drag to move the tool options along the top bar": "Ziehen, um die Werkzeugoptionen entlang der oberen Leiste zu verschieben", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
