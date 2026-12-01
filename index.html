@@ -784,6 +784,13 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 
 .gponly{ display:none; }
 :root[data-style="glass"] .gponly{ display:inline-flex; }
+/* the panel tabs sit at the top of the view, the tool options at the bottom */
+:root[data-style="glass"].gpcollapsed .gpbar{ left:50%; }
+:root[data-style="glass"] .gpbar{ transition:left .32s cubic-bezier(.3,1,.4,1); }
+:root[data-style="glass"] #topPanel{ position:fixed !important; z-index:6; top:auto !important; bottom:14px !important; right:auto !important; left:calc(50% - 175px) !important; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 470px); margin:0 !important; border-radius:18px; transition:left .32s cubic-bezier(.3,1,.4,1); }
+:root[data-style="glass"].gpcollapsed #topPanel{ left:50% !important; max-width:calc(100vw - 120px); }
+:root[data-style="glass"] #topPanel > .phead{ display:none; }
+:root[data-style="glass"] .hint{ margin-bottom:0; bottom:84px !important; }
 /* the panel folds away for a full view of the model */
 :root[data-style="glass"] aside.panel{ transition:transform .32s cubic-bezier(.3,1,.4,1), opacity .25s; }
 :root[data-style="glass"].gpcollapsed aside.panel{ transform:translateX(calc(100% + 24px)); opacity:0; pointer-events:none; }
@@ -791,7 +798,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"].gpcollapsed .legend{ right:12px; }
 /* the panel tabs (1–4) and the pie menus */
 .gpbar{ display:none; }
-:root[data-style="glass"] .gpbar{ position:absolute; z-index:7; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
+:root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:66px; left:calc(50% - 175px); transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
 .gpbar button{ all:unset; position:relative; z-index:1; box-sizing:border-box; height:30px; padding:0 12px; border-radius:15px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:300; color:var(--muted); cursor:pointer; transition:color .2s; }
 .gpbar button:hover{ color:var(--ink); }
 .gpbar button[aria-selected="true"]{ color:var(--ink); }
