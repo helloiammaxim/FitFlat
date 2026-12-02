@@ -741,7 +741,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .top{ position:absolute; z-index:30; top:10px; left:10px; right:10px; min-height:44px; padding:4px 6px 4px 12px; border:1px solid var(--gedge); border-radius:22px; box-shadow:var(--shadow); }
 :root[data-style="glass"] .layout{ position:absolute; inset:0; display:block; }
 :root[data-style="glass"] .stage{ position:absolute; inset:0; }
-:root[data-style="glass"] aside.panel{ position:absolute; z-index:6; top:62px; right:10px; bottom:10px; width:340px; border:1px solid var(--gedge); border-radius:22px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:var(--shadow); scrollbar-width:thin; }
+:root[data-style="glass"] aside.panel{ position:absolute; z-index:6; top:62px; right:10px; bottom:10px; width:360px; border:1px solid var(--gedge); border-radius:22px; background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); box-shadow:var(--shadow); scrollbar-width:thin; }
 :root[data-style="glass"] body.sheetbig aside.panel{ backdrop-filter:none; -webkit-backdrop-filter:none; z-index:40; }
 :root[data-style="glass"] .stabs{ display:none; }
 :root[data-style="glass"] .panel .sec, :root[data-style="glass"] .panel .mat{ margin:0 10px 10px; border-radius:16px; }
@@ -749,7 +749,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .tabpane > :first-child, :root[data-style="glass"] .tabpane > .gpfirst{ margin-top:10px; }
 :root[data-style="glass"] .tabpane .paneslot > .sec{ margin-top:10px; }
 :root[data-style="glass"] .gphide{ display:none !important; }
-:root[data-style="glass"] .hud{ top:58px; padding:6px 362px 0 68px; }
+:root[data-style="glass"] .hud{ top:58px; padding:6px 382px 0 68px; }
 :root[data-style="glass"] .rail{ padding:4px !important; border-radius:16px; min-height:0 !important; }
 :root[data-style="glass"] .rail > .phead{ display:none; }
 :root[data-style="glass"] .railgrp{ gap:2px; }
@@ -757,7 +757,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .railgrp button > span{ display:none; }
 :root[data-style="glass"] .railgrp button svg{ width:18px; height:18px; }
 :root[data-style="glass"] .topbar, :root[data-style="glass"] .viewbar, :root[data-style="glass"] .pointbar, :root[data-style="glass"] .placebar{ border-radius:18px; border-color:var(--gedge); }
-:root[data-style="glass"] .legend{ right:362px; bottom:60px; border-radius:14px; }
+:root[data-style="glass"] .legend{ right:382px; bottom:60px; border-radius:14px; }
 :root[data-style="glass"] .hint{ margin-bottom:48px; }
 :root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
 :root[data-style="glass"] .btn, :root[data-style="glass"] .tbtn, :root[data-style="glass"] .seg button, :root[data-style="glass"] .railgrp button, :root[data-style="glass"] .field, :root[data-style="glass"] label{ font-weight:400; }
@@ -786,7 +786,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .gponly{ display:none; }
 :root[data-style="glass"] .gponly{ display:inline-flex; }
 /* the panel tabs sit at the top of the view, the tool options at the bottom */
-:root[data-style="glass"] #topPanel{ position:fixed !important; z-index:6; top:auto !important; bottom:14px !important; right:auto !important; left:calc(50% - 175px) !important; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 470px); margin:0 !important; border-radius:18px; transition:left .32s cubic-bezier(.3,1,.4,1); }
+:root[data-style="glass"] #topPanel{ position:fixed !important; z-index:6; top:auto !important; bottom:14px !important; right:auto !important; left:calc(50% - 185px) !important; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 490px); margin:0 !important; border-radius:18px; transition:left .32s cubic-bezier(.3,1,.4,1); }
 :root[data-style="glass"].gpcollapsed #topPanel{ left:50% !important; max-width:calc(100vw - 120px); }
 :root[data-style="glass"] #topPanel > .phead{ display:none; }
 :root[data-style="glass"] .hint{ margin-bottom:0; bottom:84px !important; }
@@ -812,7 +812,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 /* decal rows: name with eye and lock at its right; the other actions on the line below */
 :root[data-style="glass"] .panel .row{ position:relative; }
 :root[data-style="glass"] .panel .row input.name{ width:calc(100% - 64px); }
-:root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ position:absolute; top:9px; width:26px; height:26px; padding:0; display:grid; place-items:center; border-radius:8px; }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ position:absolute; top:4px; width:26px; height:26px; padding:0; display:grid; place-items:center; border-radius:8px; }
 :root[data-style="glass"] .panel .row .acts [data-a="vis"]{ right:10px; } :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ right:38px; }
 :root[data-style="glass"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:var(--accent); }
 @media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; } }
@@ -836,8 +836,10 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .vlook [data-axis="2"][data-sign="1"]{ grid-area:right; } :root[data-style="glass"] .vlook [data-axis="2"][data-sign="-1"]{ grid-area:left; }
 :root[data-style="glass"] .panel .vlook button{ height:28px; }
 /* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
-.row .acts .more{ display:none; }
-:root[data-style="glass"] .panel .row .acts .more{ display:inline-grid; place-items:center; margin-left:auto; width:28px; padding:3px 0; color:var(--muted); }
+.row .more{ display:none; }
+:root[data-style="glass"] .panel .row .more{ display:inline-grid; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
+:root[data-style="glass"] .panel .row .more:hover{ background:var(--fill); }
+:root[data-style="glass"] .panel .row .info{ padding-right:28px; }
 :root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="flip"], [data-a="undart"], [data-a="dup"], [data-a="del"]){ display:none; }
 :root[data-style="glass"] .panel .row .acts{ order:2; opacity:1; align-items:center; margin-top:2px; }
 :root[data-style="glass"] .panel .row .info, :root[data-style="glass"] .panel .row .err{ order:1; }
@@ -848,16 +850,20 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .combmenu button.danger{ color:#FF3B30; }
 /* Glass: the combine controls (Union, Subtract, Intersect) in the middle of the top bar */
 .topbool{ display:none; }
-:root[data-style="glass"] .topbool{ display:flex; align-items:center; gap:6px; margin:0 auto; padding:0 12px; }
-:root[data-style="glass"] .top .spacer{ display:none; }
+:root[data-style="glass"].boolready .topbool{ display:flex; align-items:center; gap:6px; margin:0 auto; padding:0 12px; }
+:root[data-style="glass"].boolready .top .spacer{ display:none; }
+:root[data-style="glass"] .dhead .boolseg{ display:none; }
+:root[data-style="glass"] .topbool .combo{ display:flex; align-items:center; gap:8px; }
+:root[data-style="glass"] .topbool .combo[hidden]{ display:none; }
 :root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; }
 :root[data-style="glass"] .row .acts .combine{ display:none !important; }
 /* Glass: the logo mark alone, no wordmark and no hover block */
 :root[data-style="glass"] .brand .bname{ display:none; }
 :root[data-style="glass"] .brand{ margin-right:10px; } :root[data-style="glass"] .brand:hover{ background:none; }
+.pair label.radius, .pointbar label.inline{ display:inline-flex; align-items:center; gap:6px; }
 /* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
-:root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:316px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
+:root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:336px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
 :root[data-style="glass"] .gpbar button{ flex:1; justify-content:center; }
 :root[data-style="glass"] aside.panel{ padding-top:52px; }
 :root[data-style="glass"].gpcollapsed .gpbar{ background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
@@ -7124,6 +7130,7 @@ function updateUI() {
   $('#legend').classList.toggle('on', S.showStretch);
   $('#save').disabled = !has; updateProjName();
   const canBool = has && S.active && S.active.closed && !S.active.holeOf && !S.active.partOf && S.decals.filter(d => d.closed && !d.holeOf && !d.partOf).length > 1;
+  document.documentElement.classList.toggle('boolready', !!(S.boolOp || (S.active && S.picked.length))); // Glass shows Union, Subtract, Intersect only with two or more decals selected
   for (const id of ['#bUnion', '#bSub', '#bInt']) { $(id).disabled = !canBool; $(id).setAttribute('aria-pressed', !!S.boolOp && BOOL_NAMES[S.boolOp.op] === $(id).textContent); }
   $('#bCancel').hidden = !S.boolOp;
   S.picked = S.picked.filter(d => S.decals.includes(d) && d !== S.active && d.closed);
@@ -10457,9 +10464,10 @@ function setStyle(v, keep) {
   // the tools sit in the middle of the top bar in Glass, on the left of the view in Classic
   const rail = $('#railPanel'); if (rail.parentElement === $('.top')) $('.hud').prepend(rail); // the tools stay in the view, in both styles
   // Glass: Union, Subtract and Intersect sit in the middle of the top bar; Classic keeps them at the Decals heading
-  const bs = $('.boolseg'), bc = $('#bCancel'), dh = $('.dhead');
-  if (v === 'glass') { let w = $('.topbool'); if (!w) { w = document.createElement('div'); w.className = 'topbool'; $('.top').insertBefore(w, $('.top .spacer')); } w.append(bs, bc); }
-  else if (bs.parentElement !== dh) dh.append(bs, bc);  if (v === 'glass') showPanel(gpCur); else applyGP();
+  // Glass: with two or more decals selected, their combine bar (names, Union, Subtract, Intersect, swap) shows in the middle of the top bar
+  const cb = $('#combineBar'), bc = $('#bCancel'), dh = $('.dhead');
+  if (v === 'glass') { let w = $('.topbool'); if (!w) { w = document.createElement('div'); w.className = 'topbool'; $('.top').insertBefore(w, $('.top .spacer')); } if (!cb.__home) cb.__home = cb.parentElement; w.append(cb, bc); }
+  else { if (cb.__home && cb.parentElement !== cb.__home) cb.__home.append(cb); if (bc.parentElement !== dh) dh.append(bc); }  if (v === 'glass') showPanel(gpCur); else applyGP();
   try { renderSheet(); } catch (e) {}
   dispatchEvent(new Event('resize'));
 }
