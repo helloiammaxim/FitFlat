@@ -845,6 +845,20 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 /* iOS-like continuous corners (squircles) everywhere in Glass; true capsules and circles stay round. Browsers without corner-shape keep plain rounding */
 :root[data-style="glass"] *, :root[data-style="glass"] *::before, :root[data-style="glass"] *::after{ corner-shape:superellipse(1.4); }
 :root[data-style="glass"] #colorPop .cgrid button, :root[data-style="glass"] #cutMarks .h.tip, :root[data-style="glass"] #cutMarks .x, :root[data-style="glass"] .accents button, :root[data-style="glass"] .accents label, :root[data-style="glass"] .flatdock .fdhead .grip i, :root[data-style="glass"] .idots i, :root[data-style="glass"] .pie, :root[data-style="glass"] .pie .disc, :root[data-style="glass"] .pie .hub, :root[data-style="glass"] .sizechips label, :root[data-style="glass"] .snapdot, :root[data-style="glass"] .swatch, :root[data-style="glass"] .tclose, :root[data-style="glass"] .tsw i::after, :root[data-style="glass"] .badge, :root[data-style="glass"] .panel .row .acts [data-a="mir"], :root[data-style="glass"] .panel .row .acts .combine, :root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ corner-shape:round; }
+/* concentric corners: an inner radius is the outer radius minus the gap between them, so curves run parallel */
+:root[data-style="glass"] aside.panel{ border-radius:32px; scrollbar-width:none; } /* no scrollbar track eating the right inset: both sides 11px, like macOS overlay scrolling */
+:root[data-style="glass"] aside.panel::-webkit-scrollbar{ display:none; }          /* cards sit 11px in, the tab bar 12px */
+:root[data-style="glass"] .gpbar{ border-radius:20px; }               /* 32 − 12 */
+:root[data-style="glass"] .gpbar .lens{ border-radius:23px; }         /* the lens stands 3px out of the bar */
+:root[data-style="glass"] .panel .sec, :root[data-style="glass"] .panel .mat{ border-radius:21px; } /* 32 − 11 */
+:root[data-style="glass"] .panel .row{ border-radius:9px; }           /* 21 − 12 card padding */
+:root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ border-radius:5px; } /* 9 − 4 */
+:root[data-style="glass"] .panel input:not([type=checkbox]):not([type=radio]):not([type=range]), :root[data-style="glass"] .panel select{ border-radius:9px; } /* 21 − 12 */
+:root[data-style="glass"] .panel .btn{ border-radius:999px !important; corner-shape:round; } /* buttons are capsules, like the top bar's */
+:root[data-style="glass"] .panel .seg{ border-radius:999px; corner-shape:round; } :root[data-style="glass"] .panel .seg button{ border-radius:999px; corner-shape:round; }
+:root[data-style="glass"] .top .tbtn.wide, :root[data-style="glass"] .top .split{ border-radius:999px; corner-shape:round; } /* top bar 22, pills 7px in: 15 = capsule */
+:root[data-style="glass"] .top .savebtn{ border-radius:999px 0 0 999px; corner-shape:round; } :root[data-style="glass"] .top .savemore{ border-radius:0 999px 999px 0; corner-shape:round; }
+:root[data-style="glass"] .railgrp button{ border-radius:11px; }      /* rail 16 − 5 */
 :root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="flip"], [data-a="undart"], [data-a="dup"], [data-a="del"]){ display:none; }
 :root[data-style="glass"] .panel .row .acts{ order:2; opacity:1; align-items:center; margin-top:2px; }
 :root[data-style="glass"] .panel .row .info, :root[data-style="glass"] .panel .row .err{ order:1; }
