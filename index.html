@@ -5464,7 +5464,11 @@ function onDown(e) {
     }
     startDrag(e, hh, x, y); renderHandles(); updateUI(); return;
   }
-  if (e.shiftKey && S.active) { const o = hitLineAny(x, y); if (o && o.d !== S.active) { stopAll(e); toggleSecond(o.d); return; } }
+  if (e.shiftKey && S.active) {
+    const o = hitLineAny(x, y); if (o && o.d !== S.active) { stopAll(e); toggleSecond(o.d); return; }
+    const hf = pickAt(x, y), f = hf && S.decals.find(g => g !== S.active && g.closed && !g.hidden && !g.partOf && (g.res?.insideSet?.has(hf.face) || g.twin?.res?.insideSet?.has(hf.face)));
+    if (f) { stopAll(e); toggleSecond(f); return; }
+  }
   if (e.shiftKey) { stopAll(e); press = { type: 'box', x0: x, y0: y, x, y }; canvas.setPointerCapture(e.pointerId); return; }
 const lineHit = hitLine(x, y);
   if (lineHit && !addKey) { stopAll(e); return; } // clicking its own line keeps the decal selected
@@ -5485,11 +5489,12 @@ const lineHit = hitLine(x, y);
     if (hit) { stopAll(e); press = { type: 'stroke', x0: x, y0: y, pts: [{ x, y, hit }], moved: false }; canvas.setPointerCapture(e.pointerId); return; }
     if (!S.drawShape || S.drawShape === 'free') { stopAll(e); canvas.setPointerCapture(e.pointerId); press = { type: 'vline', x0: x, y0: y, moved: false, lx: x, ly: y }; return; } // a click off the model starts an outline drawn in the view, like the shapes
   }
-  if (S.mode === 'edit' && S.active && !S.active.locked && S.active.closed && !addKey) { // dragging inside the selected decal moves all of it
-    const hit = pickAt(x, y), d = S.active;
-    if (hit && (d.res?.insideSet?.has(hit.face) || d.twin?.res?.insideSet?.has(hit.face))) {
+  if (S.mode === 'edit' && S.active && !S.active.locked && S.active.closed && !addKey) { // dragging inside a selected decal moves it, and every other selected decal with it
+    const hit = pickAt(x, y), group = [S.active, ...S.picked].filter(g => g.closed && !g.locked && !g.hidden);
+    const d = hit && group.find(g => g.res?.insideSet?.has(hit.face) || g.twin?.res?.insideSet?.has(hit.face));
+    if (d) {
       stopAll(e); canvas.setPointerCapture(e.pointerId);
-      press = { type: 'move', d, x0: x, y0: y, last: hit.p, twin: !d.res?.insideSet?.has(hit.face), moved: false };
+      press = { type: 'move', d, x0: x, y0: y, last: hit.p, c0: ctrOf(d), twin: !d.res?.insideSet?.has(hit.face), moved: false };
       return;
     }
   }
@@ -5681,7 +5686,13 @@ function endPress(e) {
     else flash('Drag to size the shape.');
     return; }
   if (p.type === 'vline') { if (!p.moved) addViewPoint(p.x0, p.y0); else if (S.vline && S.lastMouse && Math.hypot(p.lx - S.lastMouse.x, p.ly - S.lastMouse.y) > 4) addViewPoint(S.lastMouse.x, S.lastMouse.y, true); return; }
-  if (p.type === 'move') { if (p.moved && xform && xform.d === p.d) { solve(p.d); flash(`${p.d.name} moved.`); } return; }
+  if (p.type === 'move') {
+    if (p.moved && xform && xform.d === p.d) {
+      solve(p.d);
+      if (!moveGroupWith(p.d, p.c0)) flash(`${p.d.name} moved.`);
+    }
+    return;
+  }
   if (p.type === 'place') { if (!p.moved) { const hit = pickAt(p.x0, p.y0); if (hit) placeSVG(hit); } return; }
   if (p.type === 'stroke') {
     clearStrokePreview(); pushHistory();
@@ -6713,7 +6724,7 @@ $('#mirrorAxis').addEventListener('change', e => {
 
 function hintText() {
   if (!S.model) return 'Open a model or start a new file.';
-  if (S.active && S.picked.length) return `${S.picked.length + 1} decals selected. Union joins them, Subtract cuts the blue ones out of ${S.active.name}, Intersect keeps only where all of them overlap. Shift-click another decal to add it, or a blue one to drop it.`;
+  if (S.active && S.picked.length) return `${S.picked.length + 1} decals selected. Union joins them, Subtract cuts the blue ones out of ${S.active.name}, Intersect keeps only where all of them overlap. Drag inside one to move them all. Shift-click another decal to add it, or a blue one to drop it.`;
   if (S.active && !S.drawing && S.mode !== 'knife' && reliefTargets().includes(S.active) && reliefSuggest(S.active).some(c => c.kind === 'notch')) return tr('{0} has too much film in places. The Sheet tab shows suggested V-notches as red dashed lines: click one to cut it With the V notch tool you can also cut your own V-notches into the flat piece. With the Cut tool on, the same lines show on the model.').replace('{0}', S.active.name);
   if (S.boolOp) return `${BOOL_NAMES[S.boolOp.op]}: click the second decal (on the model or in the list)${S.boolOp.op === 'difference' ? ' to cut away from ' + S.boolOp.a.name : ''}. Esc cancels.`;
   if (S.placing) return S.placeHit ? 'Check the orange preview. Alt + scroll resizes, Ctrl + scroll rotates (Shift for bigger steps). Apply (Enter) adds it; click elsewhere to move it.' : 'Move over the model to see the artwork, click to place a preview. Alt + scroll resizes, Ctrl + scroll rotates. Esc cancels.';
@@ -7225,6 +7236,7 @@ function renderList() {
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
     li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
     li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
+    li.querySelector('input').addEventListener('mousedown', e => { if (!e.shiftKey) return; e.preventDefault(); if (S.active && S.active !== d) toggleSecond(d); else setActive(d); }); // Shift-click on the name adds the decal to the selection
     li.querySelector('input').addEventListener('focus', () => { if (S.active !== d) { S.active = d; renderHandles(); li.classList.add('active'); } });
     li.querySelector('input').addEventListener('change', e => { d.name = e.target.value || d.name; renderSheet(); });
     li.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
@@ -10012,6 +10024,15 @@ function tubeSpan(d) {
   return { name: tb.name, start: lo, end: b.len - hi, u: [b.u.x, b.u.y, b.u.z] };
 }
 // move a whole decal by a 3D vector, in short steps along the surface so it follows the curve
+// several selected decals (Shift-click) move together: the others follow the dragged one by the same step over the surface
+const ctrOf = d => { const C = d.ctrl, n = C.length || 1, a = [0, 0, 0]; for (const c of C) { a[0] += c.p[0]; a[1] += c.p[1]; a[2] += c.p[2]; } return a.map(v => v / n); };
+function moveGroupWith(d, c0) {
+  const others = [S.active, ...S.picked].filter(g => g && g !== d && g.closed && !g.locked && !g.hidden && !g.partOf);
+  if (!others.length || !c0) return false;
+  const dl = v3.sub(ctrOf(d), c0); if (v3.len(dl) < 1e-4) return false;
+  xform = null; let n = 0; for (const o of others) if (moveDecalBy(o, dl.slice(), tr('Moved {0}').replace('{0}', o.name))) n++;
+  flash(tr('{0} decals moved together.').replace('{0}', n + 1)); return true;
+}
 function moveDecalBy(d, dl, label) {
   const X = startXform(d); if (!X) { flash('This decal cannot be moved here.'); return false; }
   if (X.sym) dl[mirrorPlane().k] = 0;
@@ -10185,7 +10206,7 @@ $('#gizmo').addEventListener('pointerdown', e => {
   const scr = Math.sign((a1.x - c0.x) * (a2.y - c0.y) - (a1.y - c0.y) * (a2.x - c0.x)) || 1;
   const sym = !idx && d.mirror && d.ctrl.some(c => c.plane);
   if (g === 'rot' && sym) { flash('A symmetric decal stays on the centre line, so it cannot turn. Apply the mirror first to turn it freely.'); return; }
-  gzDrag = { d, idx, g, cx, cy, x0: x, y0: y, a0: Math.atan2(y - cy, x - cx), r0: Math.max(4, Math.hypot(x - cx, y - cy)), ang0: X.ang, sc0: X.sc, scr, last: null, label: '' };
+  gzDrag = { d, idx, g, c0: g === 'move' && !(idx && idx.length) ? ctrOf(d) : null, cx, cy, x0: x, y0: y, a0: Math.atan2(y - cy, x - cx), r0: Math.max(4, Math.hypot(x - cx, y - cy)), ang0: X.ang, sc0: X.sc, scr, last: null, label: '' };
   if (g === 'move') { const h = pickAt(x, y) || pickAt(cx, cy); gzDrag.p = { d, idx, last: h ? h.p : X.C.slice(), twin: false }; }
   $('#gizmo').setPointerCapture(e.pointerId);
 });
@@ -10205,7 +10226,7 @@ $('#gizmo').addEventListener('pointermove', e => {
   }
   applyXform(); gizmoKey = ''; measureXform(X, x, y);
 });
-const endGizmo = () => { hideMeasure(); if (!gzDrag) return; const d = gzDrag.d; gzDrag = null; gizmoKey = ''; if (xform && xform.d === d) { clearTimeout(xformT); xformT = null; solve(d); } };
+const endGizmo = () => { hideMeasure(); if (!gzDrag) return; const d = gzDrag.d, c0 = gzDrag.c0; gzDrag = null; gizmoKey = ''; if (xform && xform.d === d) { clearTimeout(xformT); xformT = null; solve(d); if (c0) moveGroupWith(d, c0); } };
 $('#gizmo').addEventListener('pointerup', endGizmo); $('#gizmo').addEventListener('pointercancel', endGizmo);
 // idx: only these points (a selection), or the whole decal
 function ensureXform(d, idx) {
@@ -10761,7 +10782,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
@@ -11007,7 +11028,7 @@ const DE = {
   "By name": "Nach Name",
   "Newest first": "Neueste zuerst",
   "Sort": "Sortieren",
-  "Combine": "Kombinieren",
+  "Combine": "Kombinieren", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
   "Decal templates": "Decal-Vorlagen",
   "Distance to tube ends": "Abstand zu den Rohrenden",
   "Move by": "Verschieben um",
