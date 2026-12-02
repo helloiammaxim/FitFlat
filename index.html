@@ -836,6 +836,17 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .vlook [data-axis="1"][data-sign="1"]{ grid-area:top; } :root[data-style="glass"] .vlook [data-axis="1"][data-sign="-1"]{ grid-area:bottom; }
 :root[data-style="glass"] .vlook [data-axis="2"][data-sign="1"]{ grid-area:right; } :root[data-style="glass"] .vlook [data-axis="2"][data-sign="-1"]{ grid-area:left; }
 :root[data-style="glass"] .panel .vlook button{ height:28px; }
+/* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
+.row .acts .more{ display:none; }
+:root[data-style="glass"] .panel .row .acts .more{ display:inline-grid; place-items:center; margin-left:auto; width:28px; padding:3px 0; color:var(--muted); }
+:root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="flip"], [data-a="undart"], [data-a="dup"], [data-a="del"]){ display:none; }
+:root[data-style="glass"] .panel .row .acts{ order:2; opacity:1; align-items:center; margin-top:2px; }
+:root[data-style="glass"] .panel .row .info, :root[data-style="glass"] .panel .row .err{ order:1; }
+:root[data-style="glass"] .panel .row .acts [data-a="mir"], :root[data-style="glass"] .panel .row .acts .combine{ border-radius:999px; padding:3px 10px; background:var(--fill); }
+:root[data-style="glass"] .panel .row .acts [data-a="mir"][aria-pressed="true"]{ background:var(--accent-soft, rgba(0,122,255,.14)); }
+:root[data-style="glass"] .panel .row .info .both{ color:var(--muted); font-size:11px; }
+.combmenu hr{ border:0; height:1px; margin:4px 8px; background:var(--line); }
+.combmenu button.danger{ color:#FF3B30; }
 /* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:316px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
@@ -7213,6 +7224,23 @@ function openCombineMenu(btn) {
   setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', esc1, true); }, 0);
   m.querySelector('button').focus();
 }
+
+// Glass: the actions a decal needs less often wait in its ⋯ menu; each item clicks the row's own button
+const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
+function openMoreMenu(btn, li) {
+  document.querySelector('.combmenu')?.remove();
+  const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
+  const m = document.createElement('div'); m.className = 'combmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = items.map(([b, a, l]) => `${a === 'del' ? '<hr>' : ''}<button role="menuitem" data-m="${a}" class="${a === 'del' ? 'danger' : ''}" title="${esc(b.title)}">${esc(tr(l))}${b.getAttribute('aria-pressed') === 'true' ? ' ✓' : ''}</button>`).join('');
+  document.body.append(m);
+  const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px';
+  const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
+  const out = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); e.preventDefault(); } };
+  m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close(); orig?.click(); });
+  setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', key, true); }, 0);
+  m.querySelector('button')?.focus();
+}
 function renderList() {
   const ul = $('#list'); ul.innerHTML = '';
   if (!S.decals.length) { ul.innerHTML = `<li class="empty">${S.model ? 'No decals yet. Click on the model to place the first point.' : 'Load a model to begin.'}</li>`; return; }
@@ -7221,6 +7249,7 @@ function renderList() {
   const order = [];
   for (const d of S.decals) { if (d.partOf) continue; order.push(d);
     if (d.liveOf != null && comboPieces(d.liveOf)[0] === d && comboFocus() === d.liveOf) order.push(...S.decals.filter(x => x.partOf?.cid === d.liveOf)); }
+  const glassRow = isGlass();
   for (const d of order) {
     const li = document.createElement('li'); li.className = 'row' + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !partShown(d) ? ' folded' : '') + (d.hidden ? ' off' : '');
     let info = '';
@@ -7230,11 +7259,17 @@ function renderList() {
     else if (!d.closed) info += `<div class="info">${S.drawing === d ? 'Drawing' : 'Open line'}, ${d.ctrl.length} point${d.ctrl.length === 1 ? '' : 's'}${d.ctrl.length >= 3 ? '. Close shape to cut it' : ''}</div>`;
     else if (d.res?.error) info += `<div class="err">${d.res.error}</div>`;
     else if (d.stale && !d.partOf) info += `<div class="info"><span class="badge stale" title="${esc(tr('Changed since the last unwrap. Press Unwrap (U) to update it'))}">${esc(tr('not unwrapped'))}</span></div>`;
+    else if (d.res && !d.partOf && glassRow && d.mirror && d.twin?.res && !d.twin.res.error && !d.merged) {
+      const worse = tensionOf(d.twin.res).max > tensionOf(d.res).max ? ['m', d.twin.res] : ['d', d.res];
+      const pc = S.packing?.placed.find(q => q.id === 'd' + d.id), at = `data-pid="${worse[0]}${d.id}"`;
+      info += `<div class="info">${pc ? `<span>${Math.round(pc.w)} × ${Math.round(pc.h)} mm</span><span class="both" title="${esc(tr('both sides'))}">×2</span>` : ''}${stretchBadge(worse[1], at)}${foldBadge(worse[1], at)}</div>`;
+    }
     else if (d.res && !d.partOf) info += `<div class="info">${dims('d' + d.id, d.res)}</div>`;
-    if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
+    if (glassRow && d.mirror && d.twin && !d.twin.res?.error && !d.merged) {} // shown on the line above
+    else if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
-    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
+    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}<button class="more" data-a="more" aria-haspopup="menu" title="${esc(tr('More actions'))}" aria-label="${esc(tr('More actions'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></span>${info}`;
     li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
     li.querySelector('input').addEventListener('mousedown', e => { if (!e.shiftKey) return; e.preventDefault(); if (S.active && S.active !== d) toggleSecond(d); else setActive(d); }); // Shift-click on the name adds the decal to the selection
     li.querySelector('input').addEventListener('focus', () => { if (S.active !== d) { S.active = d; renderHandles(); li.classList.add('active'); } });
@@ -7248,6 +7283,7 @@ function renderList() {
       if (b.dataset.a === 'undart') { pushHistory('Removed relief cuts'); delete d.darts; delete d.dartV; solve(d); return; }
       if (b.dataset.a === 'dup') { duplicateDecal(d); return; }
       if (b.dataset.a === 'combine') { openCombineMenu(b); return; }
+      if (b.dataset.a === 'more') { openMoreMenu(b, li); return; }
       if (b.dataset.a === 'vis') { setHidden(d, !d.hidden); return; }
       if (b.dataset.a === 'lock') { pushHistory(d.locked ? 'Unlocked' : 'Locked'); d.locked = !d.locked; if (d.locked && S.active === d) { S.active = null; S.sel = null; } renderHandles(); updateUI(); flash(d.locked ? `${d.name} is locked. You can draw over it now.` : `${d.name} is unlocked.`); }
       if (b.dataset.a === 'applymir') applyMirror(d);
@@ -10782,7 +10818,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
@@ -11028,7 +11064,7 @@ const DE = {
   "By name": "Nach Name",
   "Newest first": "Neueste zuerst",
   "Sort": "Sortieren",
-  "Combine": "Kombinieren", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
+  "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
   "Decal templates": "Decal-Vorlagen",
   "Distance to tube ends": "Abstand zu den Rohrenden",
   "Move by": "Verschieben um",
