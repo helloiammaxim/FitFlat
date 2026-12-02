@@ -34,6 +34,10 @@ button,input,select{ font:inherit; color:inherit; }
 :focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:8px; }
 [hidden]{ display:none !important; }
 #sheet, #sheet text{ -webkit-user-select:none; user-select:none; }
+/* the interface is not text to select: dragging over buttons, labels and panels never highlights them.
+   Fields, the manual, the privacy text and error messages stay selectable so they can be copied */
+body{ -webkit-user-select:none; user-select:none; }
+input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .selectable{ -webkit-user-select:text; user-select:text; }
 #sheet.nonames .pname{ display:none; }
 #matBox.big #shIn, #matBox.big #shOut, body.sheetbig #notchBig{ display:none !important; }
 #sheet.measuring{ cursor:crosshair; }
@@ -799,6 +803,39 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 @media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; } }
 :root[data-style="glass"][data-theme="dark"] .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"][data-theme="dark"] .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; }
 :root[data-style="glass"] .badge.stale{ color:var(--muted) !important; background:var(--fill) !important; }
+
+.pair{ display:inline-flex; align-items:center; gap:6px; }
+/* tools sit below the top bar, whatever place the classic layout saved for them */
+:root[data-style="glass"] .rail{ position:fixed !important; top:66px !important; left:20px !important; right:auto !important; bottom:auto !important; transform:none !important; }
+/* the sheet preview zooms with the wheel and Fit; no − / + buttons */
+:root[data-style="glass"] #shOut, :root[data-style="glass"] #shIn{ display:none; }
+/* decal rows: name with eye and lock at its right; the other actions on the line below */
+:root[data-style="glass"] .panel .row{ position:relative; }
+:root[data-style="glass"] .panel .row input.name{ width:calc(100% - 64px); }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ position:absolute; top:9px; width:26px; height:26px; padding:0; display:grid; place-items:center; border-radius:8px; }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"]{ right:10px; } :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ right:38px; }
+:root[data-style="glass"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:var(--accent); }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; } }
+:root[data-style="glass"][data-theme="dark"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; }
+/* combining decals is an action on the selected decal, not a heading control */
+:root[data-style="glass"] .dhead .boolseg{ display:none; }
+:root[data-style="glass"] .panel .row.active .acts .combine{ display:inline-flex; }
+.row .acts .combine{ display:none; }
+.combmenu{ position:fixed; z-index:90; display:flex; flex-direction:column; padding:4px; border-radius:12px; background:var(--glass, var(--surface)); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge, var(--line)); box-shadow:var(--shadow); }
+.combmenu button{ all:unset; padding:6px 12px; border-radius:8px; font-size:13px; cursor:pointer; color:var(--ink); }
+.combmenu button:hover, .combmenu button:focus-visible{ background:var(--fill); }
+.combmenu small{ display:block; padding:4px 12px 2px; font-size:11px; color:var(--muted); }
+/* Points: with nothing selected only the whole-outline actions show */
+:root[data-style="glass"] .pointbar.nosel #ptType, :root[data-style="glass"] .pointbar.nosel #mergeBtn, :root[data-style="glass"] .pointbar.nosel #delPts, :root[data-style="glass"] .pointbar.nosel #straightBtn, :root[data-style="glass"] .pointbar.nosel #splitBtn, :root[data-style="glass"] .pointbar.nosel .axrow, :root[data-style="glass"] .pointbar.nosel #zoomSel, :root[data-style="glass"] .pointbar .sep{ display:none; }
+:root[data-style="glass"] .axes .ax-x, :root[data-style="glass"] .axes .ax-y, :root[data-style="glass"] .axes .ax-z{ box-shadow:0 .5px 2px rgba(0,0,0,.08); }
+:root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ border-radius:999px; }
+/* Look from: the six views laid out like the sides of a box, around Front */
+:root[data-style="glass"] .panel .axes.vlook{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-areas:". top . ." "left front right back" ". bottom . ."; gap:4px; }
+:root[data-style="glass"] .panel .vlook button{ min-width:0; padding:0 4px; }
+:root[data-style="glass"] .vlook [data-axis="0"][data-sign="1"]{ grid-area:front; } :root[data-style="glass"] .vlook [data-axis="0"][data-sign="-1"]{ grid-area:back; }
+:root[data-style="glass"] .vlook [data-axis="1"][data-sign="1"]{ grid-area:top; } :root[data-style="glass"] .vlook [data-axis="1"][data-sign="-1"]{ grid-area:bottom; }
+:root[data-style="glass"] .vlook [data-axis="2"][data-sign="1"]{ grid-area:right; } :root[data-style="glass"] .vlook [data-axis="2"][data-sign="-1"]{ grid-area:left; }
+:root[data-style="glass"] .panel .vlook button{ height:28px; }
 /* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:316px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
@@ -808,9 +845,9 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .gpbar button{ all:unset; position:relative; z-index:1; box-sizing:border-box; height:30px; padding:0 12px; border-radius:15px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:300; color:var(--muted); cursor:pointer; transition:color .2s; }
 .gpbar button:hover{ color:var(--ink); }
 .gpbar button[aria-selected="true"]{ color:var(--ink); }
-.gpbar .lens{ position:absolute; z-index:0; top:-3px; height:44px; left:0; width:0; border-radius:22px; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%, rgba(255,255,255,.3)); border:1px solid rgba(255,255,255,.9); box-shadow:0 8px 22px rgba(20,22,30,.13), inset 0 1.5px 1px rgba(255,255,255,1), inset 0 -1px 3px rgba(255,255,255,.6), inset 0 0 0 .5px rgba(0,0,0,.04); backdrop-filter:blur(4px) saturate(200%) brightness(1.04) contrast(1.05); -webkit-backdrop-filter:blur(4px) saturate(200%) brightness(1.04) contrast(1.05); transition:left .32s cubic-bezier(.3,1.3,.5,1), width .32s cubic-bezier(.3,1.3,.5,1); pointer-events:none; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05)); border-color:rgba(255,255,255,.28); box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.35), inset 0 -2px 6px rgba(255,255,255,.06); backdrop-filter:blur(6px) saturate(160%) brightness(1.25); -webkit-backdrop-filter:blur(6px) saturate(160%) brightness(1.25); } }
-:root[data-theme="dark"] .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05)); border-color:rgba(255,255,255,.28); box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.35), inset 0 -2px 6px rgba(255,255,255,.06); backdrop-filter:blur(6px) saturate(160%) brightness(1.25); -webkit-backdrop-filter:blur(6px) saturate(160%) brightness(1.25); }
+.gpbar .lens{ position:absolute; z-index:0; top:-3px; height:44px; left:0; width:0; border-radius:22px; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%, rgba(255,255,255,.3)); border:1px solid rgba(255,255,255,.9); box-shadow:0 1px 3px rgba(20,22,30,.07), inset 0 1.5px 1px rgba(255,255,255,1), inset 0 -1px 3px rgba(255,255,255,.6), inset 0 0 0 .5px rgba(0,0,0,.04); backdrop-filter:blur(4px) saturate(200%) brightness(1.04) contrast(1.05); -webkit-backdrop-filter:blur(4px) saturate(200%) brightness(1.04) contrast(1.05); transition:left .32s cubic-bezier(.3,1.3,.5,1), width .32s cubic-bezier(.3,1.3,.5,1); pointer-events:none; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05)); border-color:rgba(255,255,255,.28); box-shadow:0 1px 3px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.3), inset 0 -2px 6px rgba(255,255,255,.06); backdrop-filter:blur(6px) saturate(160%) brightness(1.25); -webkit-backdrop-filter:blur(6px) saturate(160%) brightness(1.25); } }
+:root[data-theme="dark"] .gpbar .lens{ background:linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05)); border-color:rgba(255,255,255,.28); box-shadow:0 1px 3px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.3), inset 0 -2px 6px rgba(255,255,255,.06); backdrop-filter:blur(6px) saturate(160%) brightness(1.25); -webkit-backdrop-filter:blur(6px) saturate(160%) brightness(1.25); }
 .gpbar button:focus-visible{ outline:2px solid var(--accent); }
 .gpbar kbd{ font:400 10px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; width:16px; height:16px; border-radius:8px; display:grid; place-items:center; border:1px solid var(--line); }
 .gpbar button[aria-selected="true"] kbd{ border-color:var(--accent); }
@@ -1063,11 +1100,9 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <button class="btn" id="selAll" title="Select every point of this decal (Ctrl+A)">Select all</button>
           <span class="sep"></span>
           <button class="btn" id="smoothBtn" title="Even out the selected points and give them automatic handles">Smooth curve</button>
-          <label class="inline radius" title="Corner radius">r <input type="number" id="roundR" value="5" min="0.5" step="0.5"> mm</label>
-          <button class="btn" id="roundBtn" title="Round the selected corners with this radius">Round corners</button>
+          <span class="pair"><button class="btn" id="roundBtn" title="Round the selected corners with this radius">Round corners</button><label class="inline radius" title="Corner radius">r <input type="number" id="roundR" value="5" min="0.5" step="0.5"> mm</label></span>
           <span class="sep"></span>
-          <label class="inline radius" title="How far the simplified outline may move away from the original">± <input type="number" id="simpTol" value="0.5" min="0.05" step="0.1"> mm</label>
-          <button class="btn" id="simpBtn" title="Remove points the shape does not need, in the selection or the whole decal">Simplify</button>
+          <span class="pair"><button class="btn" id="simpBtn" title="Remove points the shape does not need, in the selection or the whole decal">Simplify</button><label class="inline radius" title="How far the simplified outline may move away from the original">± <input type="number" id="simpTol" value="0.5" min="0.05" step="0.1"> mm</label></span>
           <button class="btn" id="zoomSel" title="Zoom in on the selection (F)">Zoom to</button>
           <span class="sep"></span>
           <div class="axrow"><span class="count">Move along</span>
@@ -7068,6 +7103,7 @@ function updateUI() {
   const pb = $('#pointbar'); pb.hidden = !has || !(L.length || (S.active && S.active.ctrl.length));
   updateDecalPanel();
   if (!pb.hidden) {
+    $('#pointbar').classList.toggle('nosel', !L.length);
     $('#selCount').textContent = L.length ? `${L.length} point${L.length === 1 ? '' : 's'}` : 'No points selected';
     const types = new Set(L.map(i => { const c = S.sel.decal.ctrl[i]; return ptype(c) === 'bezier' ? (c.broken ? 'broken' : 'smooth') : ptype(c); }));
     document.querySelectorAll('#ptType button').forEach(b => { b.disabled = !L.length; b.setAttribute('aria-pressed', types.size === 1 && types.has(b.dataset.t)); });
@@ -7152,6 +7188,20 @@ function setNewColor(c) { NEW_COLOR = c; try { c ? localStorage.setItem('fitflat
 { const go = e => { const b = e.target.closest?.('.badge.spot[data-spot]'); if (!b) return false; e.stopPropagation(); e.preventDefault();
     const pid = b.dataset.pid || '', d = S.decals.find(x => x.id === +pid.slice(1)), r = pid[0] === 'm' ? d?.twin?.res : d?.res; if (r && !r.error) showSpot(r, b.dataset.spot); return true; };
   $('#list').addEventListener('click', go, true); $('#list').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); }, true); }
+
+// the Combine menu of a decal row: it starts Union, Subtract or Intersect, then you click the other decal
+function openCombineMenu(btn) {
+  document.querySelector('.combmenu')?.remove();
+  const m = document.createElement('div'); m.className = 'combmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<small>${esc(tr('Then click the other decal'))}</small>` + [['#bUnion', 'Union'], ['#bSub', 'Subtract'], ['#bInt', 'Intersect']].map(([id, l]) => `<button role="menuitem" data-b="${id}" title="${esc($(id).title)}">${esc(tr(l))}</button>`).join('');
+  document.body.append(m);
+  const r = btn.getBoundingClientRect(); m.style.left = Math.min(innerWidth - m.offsetWidth - 8, r.left) + 'px'; m.style.top = (r.bottom + 4) + 'px';
+  const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc1, true); btn.focus(); };
+  const out = e => { if (!m.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  m.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; close(); $(b.dataset.b).click(); });
+  setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', esc1, true); }, 0);
+  m.querySelector('button').focus();
+}
 function renderList() {
   const ul = $('#list'); ul.innerHTML = '';
   if (!S.decals.length) { ul.innerHTML = `<li class="empty">${S.model ? 'No decals yet. Click on the model to place the first point.' : 'Load a model to begin.'}</li>`; return; }
@@ -7173,7 +7223,7 @@ function renderList() {
     if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
-    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
+    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}</span>${info}`;
     li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
     li.querySelector('input').addEventListener('focus', () => { if (S.active !== d) { S.active = d; renderHandles(); li.classList.add('active'); } });
     li.querySelector('input').addEventListener('change', e => { d.name = e.target.value || d.name; renderSheet(); });
@@ -7185,6 +7235,7 @@ function renderList() {
       if (b.dataset.a === 'relief') { applyRelief(d); return; }
       if (b.dataset.a === 'undart') { pushHistory('Removed relief cuts'); delete d.darts; delete d.dartV; solve(d); return; }
       if (b.dataset.a === 'dup') { duplicateDecal(d); return; }
+      if (b.dataset.a === 'combine') { openCombineMenu(b); return; }
       if (b.dataset.a === 'vis') { setHidden(d, !d.hidden); return; }
       if (b.dataset.a === 'lock') { pushHistory(d.locked ? 'Unlocked' : 'Locked'); d.locked = !d.locked; if (d.locked && S.active === d) { S.active = null; S.sel = null; } renderHandles(); updateUI(); flash(d.locked ? `${d.name} is locked. You can draw over it now.` : `${d.name} is unlocked.`); }
       if (b.dataset.a === 'applymir') applyMirror(d);
@@ -10292,7 +10343,7 @@ function showPanel(k) {
   applyGP();
   if (isGlass()) { $('aside.panel').scrollTop = 0; if (document.documentElement.classList.contains('gpcollapsed')) setPanelHidden(false); } else el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-$('#gpBar').innerHTML = '<span class="lens" aria-hidden="true"></span>' + GP.map(([k, l], i) => `<button role="tab" data-gp="${k}" aria-selected="false" title="${esc(tr(l))} (${i + 1})"><kbd>${i + 1}</kbd><span data-gpl="${l}">${esc(tr(l))}</span></button>`).join('');
+$('#gpBar').innerHTML = '<span class="lens" aria-hidden="true"></span>' + GP.map(([k, l], i) => `<button role="tab" data-gp="${k}" aria-selected="false" title="${esc(tr(l))} (${i + 1})"><span data-gpl="${l}">${esc(tr(l))}</span></button>`).join('');
 $('#gpBar').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) showPanel(b.dataset.gp); });
 // a tab picked at the top of the classic sidebar: Glass follows with the first panel of that tab
 document.querySelectorAll('.stabs [data-tab]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.tab; const k = t === 'view' ? 'view' : t === 'sheet' ? 'sheet' : 'decal'; if (gpOf($(GP_EL[gpCur][0]) || document.body) !== k && $(GP_EL[gpCur][0])?.closest('.tabpane')?.dataset.pane !== t) { gpCur = k; applyGP(); } }));
@@ -10710,7 +10761,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
