@@ -830,7 +830,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .axes .ax-x, :root[data-style="glass"] .axes .ax-y, :root[data-style="glass"] .axes .ax-z{ box-shadow:0 .5px 2px rgba(0,0,0,.08); }
 :root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ border-radius:999px; }
 /* Look from: the six views laid out like the sides of a box, around Front */
-:root[data-style="glass"] .panel .axes.vlook{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-areas:". top . ." "left front back right" ". bottom . ."; gap:4px; }
+:root[data-style="glass"] .panel .axes.vlook{ display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); grid-template-areas:". . . top top . . ." "left left front front back back right right" ". . . bottom bottom . . ."; gap:4px; }
 :root[data-style="glass"] .panel .vlook button{ min-width:0; padding:0 4px; }
 :root[data-style="glass"] .vlook [data-axis="0"][data-sign="1"]{ grid-area:front; } :root[data-style="glass"] .vlook [data-axis="0"][data-sign="-1"]{ grid-area:back; }
 :root[data-style="glass"] .vlook [data-axis="1"][data-sign="1"]{ grid-area:top; } :root[data-style="glass"] .vlook [data-axis="1"][data-sign="-1"]{ grid-area:bottom; }
@@ -917,7 +917,6 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie{ position:fixed; z-index:80; width:330px; height:330px; margin:-165px 0 0 -165px; border-radius:50%; pointer-events:none; display:none; }
 .pie.on{ display:block; }
 .pie .disc{ position:absolute; inset:0; border-radius:50%; background:var(--glass); backdrop-filter:saturate(180%) blur(22px); -webkit-backdrop-filter:saturate(180%) blur(22px); border:1px solid var(--gedge, var(--line)); box-shadow:var(--shadow); }
-.pie.small{ width:230px; height:230px; margin:-115px 0 0 -115px; }
 .pie .hub{ position:absolute; left:50%; top:50%; width:40px; height:40px; margin:-20px 0 0 -20px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; }
 .pie .hub::after{ content:""; width:6px; height:6px; border-radius:3px; background:var(--accent); }
 .pie .it{ position:absolute; transform:translate(-50%,-50%); height:24px; padding:0 10px; border-radius:12px; display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); }
@@ -925,6 +924,17 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie .it kbd{ font:500 10px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; opacity:.55; }
 .pie .it.hot{ background:var(--accent); color:#fff; }
 .pie .it.off{ opacity:.35; }
+.pie.small{ width:270px; height:270px; margin:-135px 0 0 -135px; }
+.pie .it.ico{ width:34px; height:34px; padding:0; border-radius:50%; justify-content:center; background:var(--fill); color:var(--ink); }
+.pie .it.ico.pressed{ background:color-mix(in srgb, var(--accent) 18%, transparent); color:var(--accent); }
+.pie .it.ico.hot{ background:var(--accent); color:#fff; }
+.pie .cap{ position:absolute; left:50%; top:calc(50% + 58px); transform:translateX(-50%); font-size:11px; font-weight:500; color:var(--muted); white-space:nowrap; }
+/* Glass: the sides wear their axis colour, like the Look from pills */
+:root[data-style="glass"] .pie .it[class*="ax-"]{ font-weight:600; background:var(--axbg); color:var(--axc); }
+:root[data-style="glass"] .pie .it.ax-x{ --axc:#C4302B; --axbg:rgba(255,59,48,.14); } :root[data-style="glass"] .pie .it.ax-y{ --axc:#1E7F45; --axbg:rgba(52,199,89,.16); } :root[data-style="glass"] .pie .it.ax-z{ --axc:#0066D6; --axbg:rgba(0,122,255,.12); }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .pie .it.ax-x{ --axc:#FF6961; --axbg:rgba(255,69,58,.2); } :root[data-style="glass"]:not([data-theme="light"]) .pie .it.ax-y{ --axc:#4CD97B; --axbg:rgba(48,209,88,.18); } :root[data-style="glass"]:not([data-theme="light"]) .pie .it.ax-z{ --axc:#64A8FF; --axbg:rgba(10,132,255,.22); } }
+:root[data-style="glass"][data-theme="dark"] .pie .it.ax-x{ --axc:#FF6961; --axbg:rgba(255,69,58,.2); } :root[data-style="glass"][data-theme="dark"] .pie .it.ax-y{ --axc:#4CD97B; --axbg:rgba(48,209,88,.18); } :root[data-style="glass"][data-theme="dark"] .pie .it.ax-z{ --axc:#64A8FF; --axbg:rgba(10,132,255,.22); }
+:root[data-style="glass"] .pie .it[class*="ax-"].hot{ background:var(--axc); color:#fff; }
 </style>
 </head>
 <body>
@@ -10544,13 +10554,23 @@ const pie = $('#pie'), pieAt = { x: innerWidth / 2, y: innerHeight / 2 };
 let pieKind = null, pieItems = [], pieHot = -1, pieC = null, pieTimer = 0, pieDown = 0;
 addEventListener('pointermove', e => { pieAt.x = e.clientX; pieAt.y = e.clientY; if (pieKind) pieTrack(); }, true);
 function pieOpen(kind) {
-  const big = kind === 'tab', W = big ? 330 : 230, R = big ? 128 : 84;
+  const big = kind === 'tab', W = big ? 330 : 270, R = big ? 128 : 102;
   const ring = (n, r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
   if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(3, R, i), run: () => showPanel(k) })),
     ...[['edit', 'Edit'], ['draw', 'Draw'], ['knife', 'Cut'], ['bump', 'Bumps']].map(([m, l], i) => ({ label: tr(l), inner: true, ...ring(4, 66, i + 0.5), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
-  else pieItems = [['Top', () => axisView(1, 1)], ['Front', () => axisView(0, 1)], ['Right', () => axisView(2, 1)], ['Perspective', () => setOrtho(false)], ['Bottom', () => axisView(1, -1)], ['Back', () => axisView(0, -1)], ['Left', () => axisView(2, -1)], ['Selection', () => zoomToSelection()]]
-    .map(([l, run], i) => ({ label: tr(l), ...ring(8, R, i), run, off: !S.model }));
-  pie.innerHTML = '<div class="disc"></div><div class="hub"></div>' + pieItems.map((it, i) => `<div class="it${it.inner ? ' in' : ''}${it.off ? ' off' : ''}" style="left:${it.x.toFixed(1)}px;top:${it.y.toFixed(1)}px">${it.key ? `<kbd>${it.key}</kbd>` : ''}${esc(it.label)}</div>`).join('');
+  else { // views: the six sides on the outer ring where they lie (Top up, Bottom down, Left and Right at the sides, Front and Back below);
+    // display switches as icons on an inner ring, closer to the centre
+    const at = (deg, r) => { const a = deg * Math.PI / 180; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
+    const PI_ = (p) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    pieItems = [['Top', -90, 'z', () => axisView(1, 1)], ['Right', 0, 'y', () => axisView(2, 1)], ['Back', 45, 'x', () => axisView(0, -1)], ['Bottom', 90, 'z', () => axisView(1, -1)], ['Front', 135, 'x', () => axisView(0, 1)], ['Left', 180, 'y', () => axisView(2, -1)]]
+      .map(([l, deg, ax, run]) => ({ label: tr(l), ax, ...at(deg, R), run, off: !S.model }))
+      .concat([['Ortho', -135, PI_('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'), () => $('#ortho').click(), $('#ortho').getAttribute('aria-pressed') === 'true'],
+        ['Stretch', -45, PI_('<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>'), () => $('#stretch').click(), $('#stretch').getAttribute('aria-pressed') === 'true'],
+        ['Fit', 45, PI_('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>'), () => $('#fit').click()],
+        ['Focus', 135, PI_('<circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>'), () => zoomToSelection()]]
+        .map(([l, deg, icon, run, on]) => ({ label: tr(l), icon, on, inner: true, ...at(deg, 46), run, off: !S.model })));
+  }
+  pie.innerHTML = '<div class="disc"></div><div class="hub"></div>' + pieItems.map((it, i) => `<div class="it${it.inner ? ' in' : ''}${it.icon ? ' ico' : ''}${it.ax ? ' ax-' + it.ax : ''}${it.on ? ' pressed' : ''}${it.off ? ' off' : ''}" style="left:${it.x.toFixed(1)}px;top:${it.y.toFixed(1)}px"${it.icon ? ` title="${esc(it.label)}"` : ''}>${it.key ? `<kbd>${it.key}</kbd>` : ''}${it.icon || esc(it.label)}</div>`).join('') + (big ? '' : '<div class="cap"></div>');
   const m = W / 2 + 6; pieC = { x: Math.min(innerWidth - m, Math.max(m, pieAt.x)), y: Math.min(innerHeight - m, Math.max(m, pieAt.y)) };
   pie.className = 'pie on' + (big ? '' : ' small'); pie.style.left = pieC.x + 'px'; pie.style.top = pieC.y + 'px';
   pieKind = kind; pieHot = -1; pieTrack();
@@ -10558,10 +10578,10 @@ function pieOpen(kind) {
 function pieTrack() {
   const dx = pieAt.x - pieC.x, dy = pieAt.y - pieC.y, d = Math.hypot(dx, dy); let best = -1;
   if (d > 16) {
-    const a = Math.atan2(dy, dx), inner = pieKind === 'tab' && d < 100; let bd = 9;
+    const a = Math.atan2(dy, dx), inner = pieKind === 'tab' ? d < 100 : d < 74; let bd = 9;
     pieItems.forEach((it, i) => { if (!!it.inner !== inner || it.off) return; let x = Math.abs(a - it.a) % (2 * Math.PI); x = Math.min(x, 2 * Math.PI - x); if (x < bd) { bd = x; best = i; } });
   }
-  if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); }
+  if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); const cap = pie.querySelector('.cap'); if (cap) cap.textContent = best >= 0 && pieItems[best].icon ? pieItems[best].label : ''; }
 }
 function pieClose(run) { const it = run && pieHot >= 0 ? pieItems[pieHot] : null; pieKind = null; pie.className = 'pie'; if (it && !it.off) it.run(); }
 const pieKeyOk = e => isGlass() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea, select, [contenteditable="true"], .tmenu');
@@ -11002,7 +11022,7 @@ const DE = {
   "Zoom in (or scroll over the sheet)": "Vergrößern (oder über dem Bogen scrollen)",
   "Show the whole sheet (double-click)": "Ganzen Bogen zeigen (Doppelklick)",
   "Big view (Esc closes)": "Große Ansicht (Esc schließt)",
-  "Fit": "Alles",
+  "Fit": "Alles", "Focus": "Fokus",
   "Remove relief cuts": "Entlastungsschnitte entfernen",
   "Take the relief cuts (V-notches and slits) out of this decal again": "Die Entlastungsschnitte (V-Kerben und Schlitze) aus diesem Decal wieder entfernen",
   "Removed relief cuts": "Entlastungsschnitte entfernt",
