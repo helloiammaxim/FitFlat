@@ -818,7 +818,6 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 @media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; } }
 :root[data-style="glass"][data-theme="dark"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; }
 /* combining decals is an action on the selected decal, not a heading control */
-:root[data-style="glass"] .dhead .boolseg{ display:none; }
 :root[data-style="glass"] .panel .row.active .acts .combine{ display:inline-flex; }
 .row .acts .combine{ display:none; }
 .combmenu{ position:fixed; z-index:90; display:flex; flex-direction:column; padding:4px; border-radius:12px; background:var(--glass, var(--surface)); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge, var(--line)); box-shadow:var(--shadow); }
@@ -847,6 +846,15 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .panel .row .info .both{ color:var(--muted); font-size:11px; }
 .combmenu hr{ border:0; height:1px; margin:4px 8px; background:var(--line); }
 .combmenu button.danger{ color:#FF3B30; }
+/* Glass: the combine controls (Union, Subtract, Intersect) in the middle of the top bar */
+.topbool{ display:none; }
+:root[data-style="glass"] .topbool{ display:flex; align-items:center; gap:6px; margin:0 auto; padding:0 12px; }
+:root[data-style="glass"] .top .spacer{ display:none; }
+:root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; }
+:root[data-style="glass"] .row .acts .combine{ display:none !important; }
+/* Glass: the logo mark alone, no wordmark and no hover block */
+:root[data-style="glass"] .brand .bname{ display:none; }
+:root[data-style="glass"] .brand{ margin-right:10px; } :root[data-style="glass"] .brand:hover{ background:none; }
 /* the panel tabs (1–3) and the pie menus */
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:316px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
@@ -10448,7 +10456,10 @@ function setStyle(v, keep) {
   applyIcons(v === 'glass');
   // the tools sit in the middle of the top bar in Glass, on the left of the view in Classic
   const rail = $('#railPanel'); if (rail.parentElement === $('.top')) $('.hud').prepend(rail); // the tools stay in the view, in both styles
-  if (v === 'glass') showPanel(gpCur); else applyGP();
+  // Glass: Union, Subtract and Intersect sit in the middle of the top bar; Classic keeps them at the Decals heading
+  const bs = $('.boolseg'), bc = $('#bCancel'), dh = $('.dhead');
+  if (v === 'glass') { let w = $('.topbool'); if (!w) { w = document.createElement('div'); w.className = 'topbool'; $('.top').insertBefore(w, $('.top .spacer')); } w.append(bs, bc); }
+  else if (bs.parentElement !== dh) dh.append(bs, bc);  if (v === 'glass') showPanel(gpCur); else applyGP();
   try { renderSheet(); } catch (e) {}
   dispatchEvent(new Event('resize'));
 }
