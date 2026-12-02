@@ -1090,7 +1090,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <select class="btn" id="mirrorAxis" aria-label="Mirror plane" hidden>
               <option value="auto">Plane: auto</option><option value="z">Plane: left | right</option><option value="x">Plane: front | back</option><option value="y">Plane: top | bottom</option>
             </select>
-            <button class="btn tog" id="seamSnap" aria-pressed="true" title="Points near the centre plane snap onto it and join their mirror (Q)">Seam snap</button>
+            <button class="btn tog" id="seamSnap" aria-pressed="true" title="Points near the centre plane snap onto it and join their mirror (J)">Seam snap</button>
             <label class="clip" id="clipWrap" title="How close to the centre plane a point snaps onto it. 0: only when dragged across">Snap <input type="number" id="clipDist" value="2" min="0" step="0.5"> mm</label>
           </div>
           <div class="grp" aria-label="Unwrap">
@@ -3256,7 +3256,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const KEYMAP = [ // id, group, label, built-in keys, where it works
   ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
   ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
-  ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['Q']],
+  ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['J']],
   ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'Sheet panel', ['2']], ['p3', 'Panels', 'View panel', ['3']],
   ['vFront', 'View', 'Front view', ['Alt+1', 'Numpad1']], ['vSide', 'View', 'Side view', ['Alt+3', 'Numpad3']], ['vTop', 'View', 'Top view', ['Alt+7', 'Numpad7']],
   ['vBack', 'View', 'Back view', ['Ctrl+1']], ['vSide2', 'View', 'Other side view', ['Ctrl+3']], ['vBottom', 'View', 'Bottom view', ['Ctrl+7']],
@@ -4549,7 +4549,7 @@ function openKeys() {
   const fixed = {
     'View': [['Turn the view (hold Space to turn it over a decal)', 'drag / Space drag'], ['Slide the view', 'right-drag'], ['Zoom (Alt: finer)', 'scroll']],
     'Blender navigation (Settings)': [['Turn the view', 'middle drag / Alt drag'], ['Slide the view', 'Shift middle drag'], ['Zoom', 'Ctrl middle drag / scroll'], ['Trackpad: turn, slide, zoom', 'two fingers / Shift two fingers / pinch']],
-    'Panels and pie menus (Glass style)': [['Pie menu: panels and tools (hold, then flick)', 'Tab'], ['Pie menu: views (hold, then flick)', '`'], ['Back to the last panel', 'Tab (tap)'], ['Hide or show the panel', '\\']],
+    'Panels and pie menus (Glass style)': [['Pie menu: panels and tools (hold, then flick)', 'W / Tab'], ['Pie menu: views (hold, then flick)', 'Q / `'], ['Back to the last panel', 'Tab (tap)'], ['Hide or show the panel', '\\']],
     'Decals and points': [['Select several points', 'Shift drag'], ['Add a point', 'Ctrl click'], ['Delete a point', 'Alt click'], ['Delete the selected points', 'Delete'], ['Nudge the selection (Shift: 10×)', '← → ↑ ↓'], ['Turn the decal (Shift: bigger steps)', 'Ctrl scroll'], ['Size the decal (Shift: bigger steps)', 'Alt scroll'], ['Close a drawn outline / apply the cut', 'Enter'], ['Stop, cancel, let go', 'Esc']],
     'Placing artwork': [['Place it', 'Enter']], 'Cut': [['Take back the last point', 'Delete']],
     'Sheet and notches': [['Move the selected notch (Shift: 5 mm)', '← → ↑ ↓'], ['Remove the selected notch', 'Delete'], ['Zoom the sheet', 'scroll'], ['Whole sheet', 'double-click'], ['Close sheet edit', 'Esc']],
@@ -5970,7 +5970,7 @@ window.addEventListener('keydown', e => {
   // tools: D draw, V edit (select, as in most design apps), K knife
   const tool = !mod && !e.altKey && !S.placing && S.model && { d: 'draw', v: 'edit', k: 'knife' }[e.key.toLowerCase()];
   if (tool) { if (S.mode !== tool) setMode(tool); e.preventDefault(); return; }
-  if (!mod && e.key.toLowerCase() === 'q' && S.model) { setSeamSnap(!S.seamSnap); e.preventDefault(); return; }
+  if (!mod && e.key.toLowerCase() === 'j' && S.model) { setSeamSnap(!S.seamSnap); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'l' && S.model) { setLiveUnwrap(!S.liveUnwrap); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'u' && S.model && staleDecals().length) { unwrapNow(); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'e' && S.model && window.__sheetEdit) { window.__sheetEdit(); e.preventDefault(); return; }
@@ -10599,15 +10599,16 @@ function pieTrack() {
     const ln = pie.querySelector('.ray line'); if (ln) { const it = pieItems[best], W2 = +pie.querySelector('.ray').getAttribute('width') / 2, k = it ? (it.r - 27) / it.r : 0; ln.setAttribute('x2', it ? W2 + (it.x - W2) * k : W2); ln.setAttribute('y2', it ? W2 + (it.y - W2) * k : W2); pie.classList.toggle('aim', !!it); } }
 }
 function pieClose(run) { const it = run && pieHot >= 0 ? pieItems[pieHot] : null; pieKind = null; pie.className = 'pie'; if (it && !it.off) it.run(); }
+const pieKindOf = e => e.code === 'Tab' || e.code === 'KeyW' ? 'tab' : e.code === 'Backquote' || e.code === 'KeyQ' ? 'view' : null; // W and Q sit under the left hand, Tab and ` too
 const pieKeyOk = e => isGlass() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea, select, [contenteditable="true"], .tmenu');
 addEventListener('keydown', e => {
-  const kind = e.code === 'Tab' ? 'tab' : e.code === 'Backquote' ? 'view' : null; if (!kind || !pieKeyOk(e)) return;
+  const kind = pieKindOf(e); if (!kind || !pieKeyOk(e) || (/^Key/.test(e.code) && e.shiftKey)) return;
   e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || pieKind || pieTimer) return;
   pieDown = performance.now(); pieTimer = setTimeout(() => { pieTimer = 0; pieOpen(kind); }, 170);
 }, true);
 addEventListener('keyup', e => {
-  const kind = e.code === 'Tab' ? 'tab' : e.code === 'Backquote' ? 'view' : null; if (!kind) return;
-  if (pieTimer) { clearTimeout(pieTimer); pieTimer = 0; if (kind === 'tab' && isGlass()) showPanel(gpLast); e.preventDefault(); return; }
+  const kind = pieKindOf(e); if (!kind) return;
+  if (pieTimer) { clearTimeout(pieTimer); pieTimer = 0; if (e.code === 'Tab' && isGlass()) showPanel(gpLast); e.preventDefault(); return; }
   if (pieKind === kind) { pieClose(true); e.preventDefault(); }
 }, true);
 addEventListener('pointerdown', e => { if (pieKind) { e.preventDefault(); e.stopImmediatePropagation(); pieClose(true); } }, true);
@@ -11161,7 +11162,7 @@ const DE = {
   "Join both sides into one piece along the centre line": "Beide Seiten an der Mittellinie zu einem Teil verbinden",
   "This piece goes all the way around, so it is left open along one seam. Move the seam to the other side": "Dieses Teil läuft ganz herum und bleibt deshalb an einer Naht offen. Naht auf die andere Seite verlegen",
   "Seam snap": "Naht-Fang",
-  "Points near the centre plane snap onto it and join their mirror (Q)": "Punkte nahe der Mittelebene rasten darauf ein und verbinden sich mit ihrem Spiegelbild (Q)",
+  "Points near the centre plane snap onto it and join their mirror (J)": "Punkte nahe der Mittelebene rasten darauf ein und verbinden sich mit ihrem Spiegelbild (J)",
   "Seam snap on: points near the centre plane snap onto it.": "Naht-Fang an: Punkte nahe der Mittelebene rasten darauf ein.",
   "Seam snap off: points stay where you put them; they only stop at the plane instead of crossing it.": "Naht-Fang aus: Punkte bleiben, wo du sie setzt; an der Ebene halten sie nur an, statt sie zu überqueren.",
   "Selected decal": "Ausgewähltes Decal", "Sheet": "Bogen", "Points": "Punkte", "Sidebar": "Seitenleiste",

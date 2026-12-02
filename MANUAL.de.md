@@ -130,7 +130,7 @@ Nutze einen erzeugten Rahmen für Layout und Größen; für Produktionsschnitte 
 
 ## 3. In der 3D-Ansicht bewegen
 
-**Stil** in den Einstellungen: **Klassisch** behält die Seitenleiste rechts. **Glas** lässt Milchglas-Bereiche über der ganzen 3D-Ansicht schweben und zeigt immer einen Bereich: wähle ihn mit **1 … 3** oder den Reitern oben im Bereich (Decal, Bogen, Ansicht). Die Werkzeuge sitzen links in der Ansicht, ihre Optionen unten. Der Bereichs-Knopf neben den Einstellungen oder **\\** blendet den Bereich für die volle Sicht aufs Modell aus. Halte **Tab** über der Ansicht für ein Kreismenü der Bereiche und Werkzeuge, halte **`** für die Ansichten; zieh zu einem Eintrag und lass los. Kurz Tab tippen springt zum letzten Bereich. Ein Rechtsklick auf ein Decal, in der Liste oder auf dem Modell, öffnet seine selteneren Aktionen (Spiegelung anwenden, Verbinden, Naht, Umkehren, Duplizieren, Löschen). Die Ansichten liegen jetzt auf **Alt + Ziffer** oder dem Ziffernblock, in beiden Stilen.
+**Stil** in den Einstellungen: **Klassisch** behält die Seitenleiste rechts. **Glas** lässt Milchglas-Bereiche über der ganzen 3D-Ansicht schweben und zeigt immer einen Bereich: wähle ihn mit **1 … 3** oder den Reitern oben im Bereich (Decal, Bogen, Ansicht). Die Werkzeuge sitzen links in der Ansicht, ihre Optionen unten. Der Bereichs-Knopf neben den Einstellungen oder **\\** blendet den Bereich für die volle Sicht aufs Modell aus. Halte **W** (oder **Tab**) über der Ansicht für ein Kreismenü der Bereiche und Werkzeuge, halte **Q** (oder **`**) für die Ansichten; zieh zu einem Eintrag und lass los. Kurz Tab tippen springt zum letzten Bereich. Ein Rechtsklick auf ein Decal, in der Liste oder auf dem Modell, öffnet seine selteneren Aktionen (Spiegelung anwenden, Verbinden, Naht, Umkehren, Duplizieren, Löschen). Die Ansichten liegen jetzt auf **Alt + Ziffer** oder dem Ziffernblock, in beiden Stilen.
 
 **Navigation** in den Einstellungen bestimmt, wie die Maus die Ansicht bewegt: **FitFlat** (unten) oder **Blender**: mittlere Maustaste dreht, Umschalt + Mitte verschiebt, Strg + Mitte (hoch und runter ziehen) oder Scrollen zoomt, und Alt + links ziehen ersetzt eine fehlende mittlere Taste. Ziffernblock 1 / 3 / 7 / 5, Pos1 und Ziffernblock , (auf die Auswahl zoomen) funktionieren wie in Blender. **Trackpad** (standardmäßig an): auf einem Trackpad drehen zwei Finger die Ansicht, Umschalt + zwei Finger verschieben sie, Spreizen zoomt. Ein Mausrad zoomt weiter: FitFlat unterscheidet Trackpad und Mausrad selbst, der Schalter ist also nur zum Ausschalten der Gesten da (dann zoomen auch zwei Finger). **Strg + `** versteckt die Griffe zum Verschieben, Drehen und Skalieren (den Gizmo) am gewählten Dekor vorübergehend; nochmal drücken oder neu laden bringt sie zurück.
 
@@ -259,7 +259,7 @@ Im Bearbeiten-Modus, mit einem geschlossenen Decal ausgewählt, gibst du im Pane
 
 - **Ebene** wählt die Spiegelebene (auto, links | rechts, vorne | hinten, oben | unten).
 - Punkte nahe der pinken Mittelebene rasten dort ein und verbinden sich mit ihrem Spiegelbild. **Fangen** stellt den Abstand in mm ein.
-- **Naht-Fang** (Taste **Q**) schaltet das ab: Punkte bleiben nahe der Naht genau dort, wo du sie setzt; an der Ebene halten sie nur an, statt sie zu überqueren. Ein Punkt auf der Ebene löst sich, wenn du ihn weiter als den Fangabstand (mindestens 3 mm) ziehst.
+- **Naht-Fang** (Taste **J**) schaltet das ab: Punkte bleiben nahe der Naht genau dort, wo du sie setzt; an der Ebene halten sie nur an, statt sie zu überqueren. Ein Punkt auf der Ebene löst sich, wenn du ihn weiter als den Fangabstand (mindestens 3 mm) ziehst.
 - **Verbinden** (in der Zeile des Decals) legt fest, ob beide Seiten über die Mittellinie ein Teil sind oder zwei getrennte gespiegelte Teile, die sich dort nur berühren.
 - Eine Form, die ganz um ein Rohr läuft, wird nie zu einem Ring geschlossen: Sie verbindet sich an einer Strecke der Mittellinie und bleibt an der anderen offen, lässt sich also immer zu einem flachen Teil abwickeln.
 - Sobald sich ein Teil um ein Rohr schließt, fragt FitFlat, wo die Naht hin soll (unten, oben, hinten oder vorne), und zeigt sie am Modell als gestrichelte Linie. **Naht** in der Zeile des Decals ändert sie später.
@@ -467,7 +467,7 @@ Standardmäßig bleibt alles im Browser. In **Projekte** speichert **Ordner verw
 | Strg + Scrollen / Alt + Scrollen | Decal oder Auswahl drehen / skalieren (Umschalt: größere Schritte) |
 | Alt + Scrollen / Ziehen (in Bearbeiten nichts ausgewählt) | Präzision: Ansicht mit einem Fünftel der Geschwindigkeit zoomen, drehen und verschieben |
 | T | Schneiden: Durchschneiden an/aus |
-| Q | Spiegel: Naht-Fang an/aus |
+| J | Spiegel: Naht-Fang an/aus |
 | 1 … 3 | Bereiche: Decal, Bogen, Ansicht |
 | Alt+1 / 3 / 7 oder Ziffernblock 1 / 3 / 7 | Ansicht rechts / vorne / oben (Strg: links / hinten / unten) |
 | Alt+4 / 6, 8 / 2 oder Ziffernblock | Ansicht um 45° drehen / kippen |
