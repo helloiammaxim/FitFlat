@@ -925,7 +925,19 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie .it.hot{ background:var(--accent); color:#fff; }
 .pie .it.off{ opacity:.35; }
 .pie.small{ width:250px; height:250px; margin:-125px 0 0 -125px; }
-.pie.small .it{ height:22px; padding:0 8px; font-size:11.5px; } .pie.small .it.ico{ width:30px; height:30px; padding:0; }
+/* view pie: every item its own glass circle of the same size on one ring, a line from the centre to the one you point at */
+.pie.small .disc{ display:none; }
+.pie.small .it, .pie.small .it.ico, .pie.small .it[class*="ax-"]{ width:46px; height:46px; padding:0; border-radius:50%; justify-content:center; font-size:10.5px; font-weight:500; color:var(--ink);
+  background:var(--glass); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); border:1px solid var(--gedge, var(--line)); box-shadow:0 4px 14px rgba(0,0,0,.12);
+  transition:transform .14s cubic-bezier(.2,.8,.2,1), background-color .14s, color .14s, box-shadow .14s; corner-shape:round; }
+.pie.small .it.ico.pressed{ color:var(--accent); box-shadow:0 4px 14px rgba(0,0,0,.12), inset 0 0 0 1.5px var(--accent); }
+.pie.small .it.hot, .pie.small .it.ico.hot, .pie.small .it[class*="ax-"].hot{ transform:translate(-50%,-50%) scale(1.22); background:var(--accent); color:#fff; border-color:transparent; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pie.small .hub{ border:0; background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+.pie .ray{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:visible; } .pie.small .it{ z-index:1; } .pie.small .hub{ z-index:2; }
+.pie .ray line{ stroke:var(--accent); stroke-width:2; stroke-linecap:round; opacity:0; transition:opacity .12s; }
+.pie.aim .ray line{ opacity:.9; }
+.pie.small .cap{ padding:2px 8px; border-radius:999px; background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); color:var(--ink); }
+@media (prefers-reduced-motion: reduce){ .pie.small .it{ transition:none; } }
 .pie.small .hub{ width:32px; height:32px; margin:-16px 0 0 -16px; }
 .pie .it.ico{ width:34px; height:34px; padding:0; border-radius:50%; justify-content:center; background:var(--fill); color:var(--ink); }
 .pie .it.ico.pressed{ background:color-mix(in srgb, var(--accent) 18%, transparent); color:var(--accent); }
@@ -10570,7 +10582,7 @@ function pieOpen(kind) {
   }
 
 
-  pie.innerHTML = '<div class="disc"></div><div class="hub"></div>' + pieItems.map((it, i) => `<div class="it${it.inner ? ' in' : ''}${it.icon ? ' ico' : ''}${it.ax ? ' ax-' + it.ax : ''}${it.on ? ' pressed' : ''}${it.off ? ' off' : ''}" style="left:${it.x.toFixed(1)}px;top:${it.y.toFixed(1)}px"${it.icon ? ` title="${esc(it.label)}"` : ''}>${it.key ? `<kbd>${it.key}</kbd>` : ''}${it.icon || esc(it.label)}</div>`).join('') + (big ? '' : '<div class="cap"></div>');
+  pie.innerHTML = '<div class="disc"></div><div class="hub"></div>' + pieItems.map((it, i) => `<div class="it${it.inner ? ' in' : ''}${it.icon ? ' ico' : ''}${it.ax ? ' ax-' + it.ax : ''}${it.on ? ' pressed' : ''}${it.off ? ' off' : ''}" style="left:${it.x.toFixed(1)}px;top:${it.y.toFixed(1)}px"${it.icon ? ` title="${esc(it.label)}"` : ''}>${it.key ? `<kbd>${it.key}</kbd>` : ''}${it.icon || esc(it.label)}</div>`).join('') + (big ? '' : `<div class="cap"></div><svg class="ray" width="${W}" height="${W}" aria-hidden="true"><line x1="${W / 2}" y1="${W / 2}" x2="${W / 2}" y2="${W / 2}"/></svg>`);
   const m = W / 2 + 6; pieC = { x: Math.min(innerWidth - m, Math.max(m, pieAt.x)), y: Math.min(innerHeight - m, Math.max(m, pieAt.y)) };
   pie.className = 'pie on' + (big ? '' : ' small'); pie.style.left = pieC.x + 'px'; pie.style.top = pieC.y + 'px';
   pieKind = kind; pieHot = -1; pieTrack();
@@ -10581,7 +10593,8 @@ function pieTrack() {
     const a = Math.atan2(dy, dx), inner = pieKind === 'tab' && d < 100; let bd = 9;
     pieItems.forEach((it, i) => { if (it.off || (it.band ? d < it.band[0] || d >= it.band[1] : !!it.inner !== inner)) return; let x = Math.abs(a - it.a) % (2 * Math.PI); x = Math.min(x, 2 * Math.PI - x); if (x < bd) { bd = x; best = i; } });
   }
-  if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); const cap = pie.querySelector('.cap'); if (cap) cap.textContent = best >= 0 && pieItems[best].icon ? pieItems[best].label : ''; }
+  if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); const cap = pie.querySelector('.cap'); if (cap) { cap.textContent = best >= 0 && pieItems[best].icon ? pieItems[best].label : ''; cap.hidden = !cap.textContent; }
+    const ln = pie.querySelector('.ray line'); if (ln) { const it = pieItems[best], W2 = +pie.querySelector('.ray').getAttribute('width') / 2, k = it ? (it.r - 27) / it.r : 0; ln.setAttribute('x2', it ? W2 + (it.x - W2) * k : W2); ln.setAttribute('y2', it ? W2 + (it.y - W2) * k : W2); pie.classList.toggle('aim', !!it); } }
 }
 function pieClose(run) { const it = run && pieHot >= 0 ? pieItems[pieHot] : null; pieKind = null; pie.className = 'pie'; if (it && !it.off) it.run(); }
 const pieKeyOk = e => isGlass() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea, select, [contenteditable="true"], .tmenu');
