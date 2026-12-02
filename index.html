@@ -936,8 +936,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie .ray{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:visible; } .pie.small .it{ z-index:1; } .pie.small .hub{ z-index:2; }
 .pie .ray line{ stroke:var(--accent); stroke-width:2; stroke-linecap:round; opacity:0; transition:opacity .12s; }
 .pie.aim .ray line{ opacity:.9; }
-.pie.small .it .lbl{ position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%); padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:500; color:var(--ink); background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); white-space:nowrap; }
-.pie.small .it.hot .lbl{ transform:translateX(-50%) scale(.82); color:var(--accent); }
+.pie.small .it .lbl{ position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%); padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:500; color:var(--ink); background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); white-space:nowrap; opacity:0; transition:opacity .12s; }
+.pie.small .it.hot .lbl{ opacity:1; transform:translateX(-50%) scale(.82); color:var(--accent); }
 .pie.small .cap{ padding:2px 8px; border-radius:999px; background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); color:var(--ink); }
 @media (prefers-reduced-motion: reduce){ .pie.small .it{ transition:none; } }
 .pie.small .hub{ width:32px; height:32px; margin:-16px 0 0 -16px; }
