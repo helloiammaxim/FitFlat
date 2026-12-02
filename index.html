@@ -836,6 +836,13 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .vlook [data-axis="1"][data-sign="1"]{ grid-area:top; } :root[data-style="glass"] .vlook [data-axis="1"][data-sign="-1"]{ grid-area:bottom; }
 :root[data-style="glass"] .vlook [data-axis="2"][data-sign="1"]{ grid-area:right; } :root[data-style="glass"] .vlook [data-axis="2"][data-sign="-1"]{ grid-area:left; }
 :root[data-style="glass"] .panel .vlook button{ height:28px; }
+/* look-from sides: white pills, the axis shown by a small coloured dot (X red, Y green, Z blue) instead of the classic underline */
+:root[data-style="glass"] .panel .vlook button{ display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--gpill); color:var(--ink); }
+:root[data-style="glass"] .panel .vlook button:hover{ background:var(--gpill); filter:brightness(.97); }
+:root[data-style="glass"] .panel .vlook button::before{ content:""; width:6px; height:6px; border-radius:3px; flex:none; background:var(--axc); corner-shape:round; }
+:root[data-style="glass"] .panel .vlook .ax-x{ --axc:#FF3B30; } :root[data-style="glass"] .panel .vlook .ax-y{ --axc:#34C759; } :root[data-style="glass"] .panel .vlook .ax-z{ --axc:#007AFF; }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .vlook .ax-x{ --axc:#FF6961; } :root[data-style="glass"]:not([data-theme="light"]) .panel .vlook .ax-y{ --axc:#4CD97B; } :root[data-style="glass"]:not([data-theme="light"]) .panel .vlook .ax-z{ --axc:#409CFF; } }
+:root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-x{ --axc:#FF6961; } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-y{ --axc:#4CD97B; } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-z{ --axc:#409CFF; }
 /* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
 .row .more{ display:none; }
 :root[data-style="glass"] .panel .row .more{ display:none; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
