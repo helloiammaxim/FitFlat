@@ -924,11 +924,13 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie .it kbd{ font:500 10px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; opacity:.55; }
 .pie .it.hot{ background:var(--accent); color:#fff; }
 .pie .it.off{ opacity:.35; }
-.pie.small{ width:310px; height:310px; margin:-155px 0 0 -155px; }
+.pie.small{ width:250px; height:250px; margin:-125px 0 0 -125px; }
+.pie.small .it{ height:22px; padding:0 8px; font-size:11.5px; } .pie.small .it.ico{ width:30px; height:30px; padding:0; }
+.pie.small .hub{ width:32px; height:32px; margin:-16px 0 0 -16px; }
 .pie .it.ico{ width:34px; height:34px; padding:0; border-radius:50%; justify-content:center; background:var(--fill); color:var(--ink); }
 .pie .it.ico.pressed{ background:color-mix(in srgb, var(--accent) 18%, transparent); color:var(--accent); }
 .pie .it.ico.hot{ background:var(--accent); color:#fff; }
-.pie .cap{ position:absolute; left:50%; top:calc(50% + 26px); transform:translateX(-50%); font-size:11px; font-weight:500; color:var(--muted); white-space:nowrap; }
+.pie .cap{ position:absolute; left:50%; top:calc(50% + 22px); transform:translateX(-50%); font-size:11px; font-weight:500; color:var(--muted); white-space:nowrap; }
 /* pie sides: neutral pills, the pointed one turns accent blue */
 .pie .it[class*="ax-"]{ background:var(--fill); } .pie .it[class*="ax-"].hot{ background:var(--accent); color:#fff; }
 </style>
@@ -10550,7 +10552,7 @@ const pie = $('#pie'), pieAt = { x: innerWidth / 2, y: innerHeight / 2 };
 let pieKind = null, pieItems = [], pieHot = -1, pieC = null, pieTimer = 0, pieDown = 0;
 addEventListener('pointermove', e => { pieAt.x = e.clientX; pieAt.y = e.clientY; if (pieKind) pieTrack(); }, true);
 function pieOpen(kind) {
-  const big = kind === 'tab', W = big ? 330 : 310, R = big ? 128 : 124;
+  const big = kind === 'tab', W = big ? 330 : 250, R = big ? 128 : 100;
   const ring = (n, r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
   if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(3, R, i), run: () => showPanel(k) })),
     ...[['edit', 'Edit'], ['draw', 'Draw'], ['knife', 'Cut'], ['bump', 'Bumps']].map(([m, l], i) => ({ label: tr(l), inner: true, ...ring(4, 66, i + 0.5), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
