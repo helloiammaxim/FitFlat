@@ -7264,8 +7264,9 @@ function renderList() {
       const pc = S.packing?.placed.find(q => q.id === 'd' + d.id), at = `data-pid="${worse[0]}${d.id}"`;
       info += `<div class="info">${pc ? `<span>${Math.round(pc.w)} × ${Math.round(pc.h)} mm</span><span class="both" title="${esc(tr('both sides'))}">×2</span>` : ''}${stretchBadge(worse[1], at)}${foldBadge(worse[1], at)}</div>`;
     }
-    else if (d.res && !d.partOf) info += `<div class="info">${dims('d' + d.id, d.res)}</div>`;
-    if (glassRow && d.mirror && d.twin && !d.twin.res?.error && !d.merged) {} // shown on the line above
+    else if (d.res && !d.partOf) info += `<div class="info">${dims('d' + d.id, d.res)}${glassRow && d.closed && d.merged && !d.res.error ? `<span class="both" title="${esc(tr('one piece, mirrored across the centre'))}">${esc(tr('Symmetric'))}</span>` : ''}</div>`;
+    if (glassRow && d.merged) {} // Glass: "Symmetric" sits on the line above, its explanation in the tooltip
+    else if (glassRow && d.mirror && d.twin && !d.twin.res?.error && !d.merged) {} // shown on the line above
     else if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
