@@ -796,9 +796,9 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .badge::before{ content:""; width:6px; height:6px; border-radius:3px; background:currentColor; }
 :root[data-style="glass"] .badge.ok{ color:#1E7F45 !important; background:rgba(52,199,89,.16) !important; }
 :root[data-style="glass"] .badge.bad{ color:#C4302B !important; background:rgba(255,59,48,.14) !important; }
-:root[data-style="glass"] .badge.fold{ color:#0B6E7D !important; background:rgba(48,176,199,.16) !important; }
-@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; } }
-:root[data-style="glass"][data-theme="dark"] .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"][data-theme="dark"] .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.fold{ color:#5AD4E6 !important; background:rgba(100,210,255,.18) !important; }
+:root[data-style="glass"] .badge.fold{ color:#0066D6 !important; background:rgba(0,122,255,.12) !important; }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"]:not([data-theme="light"]) .badge.fold{ color:#64A8FF !important; background:rgba(10,132,255,.22) !important; } }
+:root[data-style="glass"][data-theme="dark"] .badge{ color:#FFB340 !important; background:rgba(255,159,10,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.ok{ color:#4CD97B !important; background:rgba(48,209,88,.18) !important; } :root[data-style="glass"][data-theme="dark"] .badge.bad{ color:#FF6961 !important; background:rgba(255,69,58,.2) !important; } :root[data-style="glass"][data-theme="dark"] .badge.fold{ color:#64A8FF !important; background:rgba(10,132,255,.22) !important; }
 :root[data-style="glass"] .badge.stale{ color:var(--muted) !important; background:var(--fill) !important; }
 
 .pair{ display:inline-flex; align-items:center; gap:6px; }
@@ -810,7 +810,11 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .panel .row{ position:relative; }
 :root[data-style="glass"] .panel .row input.name{ width:calc(100% - 64px); }
 :root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ position:absolute; top:4px; width:26px; height:26px; padding:0; display:grid; place-items:center; border-radius:8px; }
-:root[data-style="glass"] .panel .row .acts [data-a="vis"]{ right:10px; } :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ right:38px; }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"]{ right:10px; }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"], :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ color:var(--accent); }
+:root[data-style="glass"] .panel .row .acts [data-a="vis"][aria-pressed="false"]{ color:var(--muted); }
+@media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts [data-a="vis"][aria-pressed="true"], :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts [data-a="lock"]{ color:#64A8FF; } }
+:root[data-style="glass"][data-theme="dark"] .panel .row .acts [data-a="vis"][aria-pressed="true"], :root[data-style="glass"][data-theme="dark"] .panel .row .acts [data-a="lock"]{ color:#64A8FF; } :root[data-style="glass"] .panel .row .acts [data-a="lock"]{ right:38px; }
 :root[data-style="glass"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:var(--accent); }
 @media (prefers-color-scheme: dark){ :root[data-style="glass"]:not([data-theme="light"]) .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; } }
 :root[data-style="glass"][data-theme="dark"] .panel .row .acts button[aria-pressed="true"]:not([data-a="vis"]){ color:#64A8FF; }
@@ -834,9 +838,13 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .panel .vlook button{ height:28px; }
 /* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
 .row .more{ display:none; }
-:root[data-style="glass"] .panel .row .more{ display:inline-grid; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
+:root[data-style="glass"] .panel .row .more{ display:none; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
 :root[data-style="glass"] .panel .row .more:hover{ background:var(--fill); }
-:root[data-style="glass"] .panel .row .info{ padding-right:28px; }
+:root[data-style="glass"] .panel .row .info{ padding-right:0; grid-column:2 / -1; flex-wrap:wrap; row-gap:6px; }
+:root[data-style="glass"] .badge{ white-space:nowrap; }
+/* iOS-like continuous corners (squircles) everywhere in Glass; true capsules and circles stay round. Browsers without corner-shape keep plain rounding */
+:root[data-style="glass"] *, :root[data-style="glass"] *::before, :root[data-style="glass"] *::after{ corner-shape:superellipse(1.4); }
+:root[data-style="glass"] #colorPop .cgrid button, :root[data-style="glass"] #cutMarks .h.tip, :root[data-style="glass"] #cutMarks .x, :root[data-style="glass"] .accents button, :root[data-style="glass"] .accents label, :root[data-style="glass"] .flatdock .fdhead .grip i, :root[data-style="glass"] .idots i, :root[data-style="glass"] .pie, :root[data-style="glass"] .pie .disc, :root[data-style="glass"] .pie .hub, :root[data-style="glass"] .sizechips label, :root[data-style="glass"] .snapdot, :root[data-style="glass"] .swatch, :root[data-style="glass"] .tclose, :root[data-style="glass"] .tsw i::after, :root[data-style="glass"] .badge, :root[data-style="glass"] .panel .row .acts [data-a="mir"], :root[data-style="glass"] .panel .row .acts .combine, :root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ corner-shape:round; }
 :root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="flip"], [data-a="undart"], [data-a="dup"], [data-a="del"]){ display:none; }
 :root[data-style="glass"] .panel .row .acts{ order:2; opacity:1; align-items:center; margin-top:2px; }
 :root[data-style="glass"] .panel .row .info, :root[data-style="glass"] .panel .row .err{ order:1; }
@@ -3207,7 +3215,7 @@ const KEYMAP = [ // id, group, label, built-in keys, where it works
   ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
   ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
   ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['Q']],
-  ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'View panel', ['2']], ['p3', 'Panels', 'Sheet panel', ['3']],
+  ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'Sheet panel', ['2']], ['p3', 'Panels', 'View panel', ['3']],
   ['vFront', 'View', 'Front view', ['Alt+1', 'Numpad1']], ['vSide', 'View', 'Side view', ['Alt+3', 'Numpad3']], ['vTop', 'View', 'Top view', ['Alt+7', 'Numpad7']],
   ['vBack', 'View', 'Back view', ['Ctrl+1']], ['vSide2', 'View', 'Other side view', ['Ctrl+3']], ['vBottom', 'View', 'Bottom view', ['Ctrl+7']],
   ['turnL', 'View', 'Turn the view left by 45°', ['Alt+4', 'Numpad4']], ['turnR', 'View', 'Turn the view right by 45°', ['Alt+6', 'Numpad6']], ['tiltU', 'View', 'Tilt the view up by 45°', ['Alt+8', 'Numpad8']], ['tiltD', 'View', 'Tilt the view down by 45°', ['Alt+2', 'Numpad2']],
@@ -5771,7 +5779,14 @@ canvas.addEventListener('dblclick', e => {
   const { x, y } = rel(e); const hh = hitHandle(x, y);
   if (hh && hh.kind === 'p') { selectPoints(hh.decal, [hh.index], false); const c = hh.decal.ctrl[hh.index]; setPointType(ptype(c) === 'corner' ? 'auto' : 'corner'); }
 });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+let rDown = null; canvas.addEventListener('pointerdown', e => { if (e.button === 2) rDown = { x: e.clientX, y: e.clientY }; }, true);
+canvas.addEventListener('contextmenu', e => { e.preventDefault();
+  if (!isGlass() || !rDown || Math.hypot(e.clientX - rDown.x, e.clientY - rDown.y) > 4 || S.drawing) return; rDown = null;
+  const { x, y } = rel(e), o = hitLineAny(x, y), hit = o ? null : pickAt(x, y);
+  const d = o ? o.d : hit && S.decals.find(g => !g.holeOf && !g.partOf && g.liveOf == null && pickable(g) && (g.res?.insideSet?.has(hit.face) || g.twin?.res?.insideSet?.has(hit.face)));
+  if (!d || d.partOf || d.liveOf != null) return;
+  if (S.active !== d) { setActive(d); }
+  const li = rowOf(d); if (li) openMoreMenu({ x: e.clientX, y: e.clientY }, li); });
 // zoom towards the point under the cursor
 // scroll zooms around the point under the cursor: that point stays where it is on screen
 controls.enableZoom = false;
@@ -7164,8 +7179,8 @@ function updateUI() {
 }
 
 // the badges give the worst spot of the piece (not an average over it); a click shows that spot on the model
-function foldBadge(r, at) { const v = foldOf(r) * 100, lim = foldAt() * 100; if (v < lim * 0.5) return '';
-  return `<span class="badge fold spot" role="button" tabindex="0" data-spot="f" ${at || ''} title="${esc(tr('Peak area of too much film: it may wrinkle here. Add a V-notch or use Pull film tight. Click to show it.'))}">${v.toFixed(1)}% ${esc(tr('peak folds'))}</span>`; }
+function foldBadge(r, at, always) { const v = foldOf(r) * 100, lim = foldAt() * 100; if (v < lim * 0.5 && !always) return '';
+  return `<span class="badge fold spot" role="button" tabindex="0" data-spot="f" ${at || ''} title="${esc(tr('Peak area of too much film: it may wrinkle here. Add a V-notch or use Pull film tight. Click to show it.'))}">${v < 0.1 ? '<0.1' : v.toFixed(1)}% ${esc(tr('peak folds'))}</span>`; }
 // how much the film has to stretch to fit: where the flat piece is shorter than the frame (the red in the map). Excess film,
 // where the piece is longer, is the folds badge (blue)
 function tensionOf(r) { if (r._ten) return r._ten; let mx = 0, ws = 0, as = 0; const A = S.model?.topo?.area;
@@ -7249,31 +7264,33 @@ function openCombineMenu(btn) {
   m.querySelector('button').focus();
 }
 
-// Glass: the actions a decal needs less often wait in its ⋯ menu; each item clicks the row's own button
+// Glass: the actions a decal needs less often open with a right-click on its row or on the decal; each item clicks the row's own button
+const rowOf = d => $(`#list li.row[data-id="${d.id}"]`);
 const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
 function openMoreMenu(btn, li) {
-  document.querySelector('.combmenu')?.remove();
+  document.querySelector('.combmenu')?.remove(); if (!li) return;
   const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
   const m = document.createElement('div'); m.className = 'combmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = items.map(([b, a, l]) => `${a === 'del' ? '<hr>' : ''}<button role="menuitem" data-m="${a}" class="${a === 'del' ? 'danger' : ''}" title="${esc(b.title)}">${esc(tr(l))}${b.getAttribute('aria-pressed') === 'true' ? ' ✓' : ''}</button>`).join('');
   document.body.append(m);
-  const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px';
+  if (!items.length) { m.remove(); return; }
+  if (btn instanceof Element) { const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px'; }
+  else { m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, btn.x)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, btn.y)) + 'px'; }
   const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
   const out = e => { if (!m.contains(e.target)) close(); };
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); e.preventDefault(); } };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus?.(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); e.preventDefault(); } };
   m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close(); orig?.click(); });
   setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', key, true); }, 0);
   m.querySelector('button')?.focus();
 }
 function renderList() {
-  const ul = $('#list'); ul.innerHTML = '';
+  const ul = $('#list'); ul.innerHTML = ''; const glassRow = isGlass();
   if (!S.decals.length) { ul.innerHTML = `<li class="empty">${S.model ? 'No decals yet. Click on the model to place the first point.' : 'Load a model to begin.'}</li>`; return; }
-  const dims = (pid, r) => { const pc = S.packing?.placed.find(p => p.id === pid), at = `data-pid="${pid}"`; return pc && r && !r.error ? `<span>${Math.round(pc.w)} × ${Math.round(pc.h)} mm</span>${stretchBadge(r, at)}${foldBadge(r, at)}` : ''; };
+  const dims = (pid, r) => { const pc = S.packing?.placed.find(p => p.id === pid), at = `data-pid="${pid}"`; if (glassRow) return r && !r.error ? `${stretchBadge(r, at)}${foldBadge(r, at, true)}` : ''; return pc && r && !r.error ? `<span>${Math.round(pc.w)} × ${Math.round(pc.h)} mm</span>${stretchBadge(r, at)}${foldBadge(r, at)}` : ''; };
   // parts of a live combination are listed under its result, and only while it is selected
   const order = [];
   for (const d of S.decals) { if (d.partOf) continue; order.push(d);
     if (d.liveOf != null && comboPieces(d.liveOf)[0] === d && comboFocus() === d.liveOf) order.push(...S.decals.filter(x => x.partOf?.cid === d.liveOf)); }
-  const glassRow = isGlass();
   for (const d of order) {
     const li = document.createElement('li'); li.className = 'row' + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !partShown(d) ? ' folded' : '') + (d.hidden ? ' off' : '');
     let info = '';
@@ -7286,7 +7303,7 @@ function renderList() {
     else if (d.res && !d.partOf && glassRow && d.mirror && d.twin?.res && !d.twin.res.error && !d.merged) {
       const worse = tensionOf(d.twin.res).max > tensionOf(d.res).max ? ['m', d.twin.res] : ['d', d.res];
       const pc = S.packing?.placed.find(q => q.id === 'd' + d.id), at = `data-pid="${worse[0]}${d.id}"`;
-      info += `<div class="info">${pc ? `<span>${Math.round(pc.w)} × ${Math.round(pc.h)} mm</span><span class="both" title="${esc(tr('both sides'))}">×2</span>` : ''}${stretchBadge(worse[1], at)}${foldBadge(worse[1], at)}</div>`;
+      info += `<div class="info">${stretchBadge(worse[1], at)}${foldBadge(worse[1], at, true)}</div>`;
     }
     else if (d.res && !d.partOf) info += `<div class="info">${dims('d' + d.id, d.res)}${glassRow && d.closed && d.merged && !d.res.error ? `<span class="both" title="${esc(tr('one piece, mirrored across the centre'))}">${esc(tr('Symmetric'))}</span>` : ''}</div>`;
     if (glassRow && d.merged) {} // Glass: "Symmetric" sits on the line above, its explanation in the tooltip
@@ -7295,6 +7312,8 @@ function renderList() {
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
     li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}<button class="more" data-a="more" aria-haspopup="menu" title="${esc(tr('More actions'))}" aria-label="${esc(tr('More actions'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></span>${info}`;
+    li.dataset.id = d.id;
+    li.addEventListener('contextmenu', e => { if (!isGlass() || d.partOf || d.liveOf != null) return; e.preventDefault(); e.stopPropagation(); if (S.active !== d && !d.locked) setActive(d); openMoreMenu({ x: e.clientX, y: e.clientY }, rowOf(d)); });
     li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
     li.querySelector('input').addEventListener('mousedown', e => { if (!e.shiftKey) return; e.preventDefault(); if (S.active && S.active !== d) toggleSecond(d); else setActive(d); }); // Shift-click on the name adds the decal to the selection
     li.querySelector('input').addEventListener('focus', () => { if (S.active !== d) { S.active = d; renderHandles(); li.classList.add('active'); } });
@@ -10402,7 +10421,7 @@ const PANEL_IDS = ['railPanel', 'topPanel']; // the View, Points and Decal panel
 // ---------- Style (Settings): Classic, or Glass with frosted panels floating over the whole 3D view ----------
 // In Glass one panel shows at a time: 1–3 or the tabs pick it (Decal, View, Sheet). Hold Tab over the view for a pie menu of the panels and tools, hold ` for the views.
 function isGlass() { return document.documentElement.dataset.style === 'glass'; }
-const GP = [['decal', 'Decal'], ['view', 'View'], ['sheet', 'Sheet']];
+const GP = [['decal', 'Decal'], ['sheet', 'Sheet'], ['view', 'View']];
 const GP_EL = { decal: ['#slotDecals', '#secDecal', '#secPoints', '#secHist'], view: ['#secView'], sheet: ['#matBox', '#pieceBar', '#notchBar', '#secFilm'] };
 let gpCur = 'decal', gpLast = 'view';
 try { const g = localStorage.getItem('fitflat-gp'); if (GP_EL[g]) gpCur = g; } catch (e) {}
