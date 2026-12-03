@@ -757,7 +757,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .railgrp button > span{ display:none; }
 :root[data-style="glass"] .railgrp button svg{ width:18px; height:18px; }
 :root[data-style="glass"] .topbar, :root[data-style="glass"] .viewbar, :root[data-style="glass"] .pointbar, :root[data-style="glass"] .placebar{ border-radius:18px; border-color:var(--gedge); }
-:root[data-style="glass"] .legend{ right:382px; bottom:60px; border-radius:14px; }
+:root[data-style="glass"] .legend{ right:auto; left:calc((100% - 380px) / 2); transform:translateX(-50%); bottom:16px; border-radius:999px; padding:6px 14px; corner-shape:round; } /* bottom middle of the free view */
 :root[data-style="glass"] .hint{ margin-bottom:48px; }
 :root[data-style="glass"] .num, :root[data-style="glass"] input[type=number], :root[data-style="glass"] .measure{ font-family:"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
 :root[data-style="glass"] .btn, :root[data-style="glass"] .tbtn, :root[data-style="glass"] .seg button, :root[data-style="glass"] .railgrp button, :root[data-style="glass"] .field, :root[data-style="glass"] label{ font-weight:400; }
@@ -791,7 +791,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] aside.panel{ transition:transform .32s cubic-bezier(.3,1,.4,1), opacity .25s; }
 :root[data-style="glass"].gpcollapsed aside.panel{ transform:translateX(calc(100% + 24px)); opacity:0; pointer-events:none; }
 :root[data-style="glass"].gpcollapsed .hud{ padding-right:12px; }
-:root[data-style="glass"].gpcollapsed .legend{ right:12px; }
+:root[data-style="glass"].gpcollapsed .legend{ left:50%; }
 :root[data-style="glass"] .badge{ display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:600; letter-spacing:.01em; border:0 !important; box-shadow:none !important; color:#B25E00 !important; background:rgba(255,149,0,.16) !important; }
 :root[data-style="glass"] .badge::before{ content:""; width:6px; height:6px; border-radius:3px; background:currentColor; }
 :root[data-style="glass"] .badge.ok{ color:#1E7F45 !important; background:rgba(52,199,89,.16) !important; }
@@ -10538,7 +10538,7 @@ function setStyle(v, keep) {
   const cb = $('#combineBar'), bc = $('#bCancel'), dh = $('.dhead');
   // Glass: the tool options become the second row of the top bar
   const tp = $('#topPanel'); if (!tp.__home) tp.__home = tp.parentElement;
-  if (v === 'glass') { if (tp.parentElement !== $('.top')) $('.top').append(tp); } else if (tp.parentElement !== tp.__home) tp.__home.prepend(tp);
+  if (v === 'glass') { if (tp.parentElement !== $('.top')) $('.top').append(tp); tp.classList.remove('floating', 'pinned', 'open-up', 'open-right', 'folded'); tp.style.left = tp.style.top = ''; } else { if (tp.parentElement !== tp.__home) tp.__home.prepend(tp); try { placePanel('topPanel'); } catch (e) {} }
   if (v === 'glass') { let w = $('.topbool'); if (!w) { w = document.createElement('div'); w.className = 'topbool'; $('.top').insertBefore(w, $('.top .spacer')); } if (!cb.__home) cb.__home = cb.parentElement; w.append(cb, bc); }
   else { if (cb.__home && cb.parentElement !== cb.__home) cb.__home.append(cb); if (bc.parentElement !== dh) dh.append(bc); }  if (v === 'glass') showPanel(gpCur); else applyGP();
   try { renderSheet(); } catch (e) {}
@@ -10634,6 +10634,7 @@ for (const k in layout) { const st = layout[k]; if (st && st.mode === 'pin' && s
 const isH = (id, st) => st?.orient ? st.orient === 'h' : (id === 'railPanel' || id === 'viewPanel') ? !!(st && st.mode === 'pin' && st.ey && !st.ex) : !(st && st.mode === 'pin' && st.ex && !st.ey);
 function placePanel(id) {
   const el = document.getElementById(id); if (!el) return;
+  if (id === 'topPanel' && isGlass()) { const top = $('.top'); if (el.parentElement !== top) top.append(el); el.classList.remove('floating', 'pinned', 'open-up', 'open-right', 'folded'); el.style.left = el.style.top = ''; return; }
   const st = layout[id], pin = el.querySelector(':scope > .phead .ppin');
   const hz = isH(id, st); el.classList.toggle('horiz', hz); el.classList.toggle('vert', !hz);
   el.classList.toggle('folded', !!folded[id]);
