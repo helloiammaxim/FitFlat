@@ -7501,12 +7501,19 @@ function piecesView(only) {
   let w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m; if (w / h < asp) w = h * asp; else h = w / asp; // keep the screen's shape so the pieces fill it
   return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
 }
+let sheetRO = null;
 function sheetVB() { queueMicrotask(renderRuler);
+  if (!sheetRO && window.ResizeObserver) { sheetRO = new ResizeObserver(() => sheetVB()); sheetRO.observe($('#sheet')); }
   const v = S.sheetView || S.sheetFull, svg = $('#sheet'); if (!v) return;
   svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); placeTurnKnob();
   // the grid is a pattern, which doesn't keep its line weight by itself: set it from the zoom
-  const r = svg.getBoundingClientRect(), mmPx = Math.max(v.w / Math.max(1, r.width), v.h / Math.max(1, r.height));
+  const r = svg.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // hidden (other panel): sized again when it shows
+  const mmPx = Math.max(v.w / r.width, v.h / r.height);
   svg.querySelectorAll('pattern').forEach((p, i) => p.querySelectorAll('path').forEach(q => q.setAttribute('stroke-width', (mmPx * (i === 0 ? 0.5 : 0.9)).toFixed(4))));
+  // Glass dot grid: the dots keep their size on screen (like a design app); the small ones fade out when they would crowd together
+  const g1 = svg.querySelector('#g1'), d1 = g1?.querySelector('circle'), d5 = svg.querySelector('#g5 > circle');
+  if (d1) { const gapPx = (+g1.getAttribute('width')) / mmPx; d1.setAttribute('r', (gapPx < 7 ? 0 : mmPx * 0.8).toFixed(4)); }
+  if (d5) d5.setAttribute('r', (mmPx * 1.5).toFixed(4));
   // the V handles keep their size on screen
   const lens = svg.querySelector('#pvLens'); if (lens) { lens.setAttribute('r', (mmPx * 70).toFixed(3)); svg.querySelector('#pvStd')?.setAttribute('stdDeviation', Math.max(2.5, mmPx * 5).toFixed(3)); } // preview without a licence
   svg.querySelectorAll('.vh circle').forEach(c => c.setAttribute('r', (mmPx * 8).toFixed(3))); svg.querySelectorAll('.vh text').forEach(t => t.setAttribute('font-size', (mmPx * 12).toFixed(3)));
