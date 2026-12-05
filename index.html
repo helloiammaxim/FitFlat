@@ -1038,7 +1038,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
-            <button id="modeBump" aria-pressed="false" title="Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h5.5c0-4 7-4 7 0H21"/><path d="M12 13.5V9M12 9l-2.6-2.4M12 9l2.6-2.4"/></svg><span>Bumps</span></button>
+            <button id="modeBump" aria-pressed="false" title="Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it, or drag round an area to fill it by hand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h5.5c0-4 7-4 7 0H21"/><path d="M12 13.5V9M12 9l-2.6-2.4M12 9l2.6-2.4"/></svg><span>Bumps</span></button>
           </div>
         </nav>
         <div class="hudrow">
@@ -1075,7 +1075,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="The bump's width, across the tube: the filled area and the length of the slits">Ø <input type="number" id="bumpD" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
-              <span id="bumpAreaNote" hidden>Filled area, drawn from a decal</span>
+              <span id="bumpAreaNote" hidden>Filled area, drawn by hand</span>
               <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
@@ -3571,6 +3571,10 @@ function bumpDelete() {
 // the surface inside a decal's outline filled, as one drawn bump area; it stays after the decal is cut, used or deleted
 function fillUnder(d) {
   const sm = (d.samples || []).filter(q => q.point); if (sm.length < 3 || !S.source?.raw?.pos) { flash('Close the outline first.'); return; }
+  fillArea(sm, () => flash(tr('The surface inside {0} is filled for the unwrap. To undo it: Bumps, click the area, Remove.').replace('{0}', d.name)));
+}
+// a drawn area (points on the surface, in order round it) filled as one bump: the surface inside is smoothed for the unwrap
+function fillArea(sm, done) {
   const n = [0, 0, 0], c = [0, 0, 0]; for (const q of sm) { const f = fnorm(q.face); for (let k = 0; k < 3; k++) { n[k] += f[k]; c[k] += q.point[k] / sm.length; } }
   const nl = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) n[k] /= nl;
   const a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], e = [n[1]*a[2]-n[2]*a[1], n[2]*a[0]-n[0]*a[2], n[0]*a[1]-n[1]*a[0]], el = Math.hypot(...e); for (let k = 0; k < 3; k++) e[k] /= el;
@@ -3578,7 +3582,22 @@ function fillUnder(d) {
   const poly = []; for (let i = 0; i < sm.length; i += step) { const q = sm[i].point, dx = q[0] - c[0], dy = q[1] - c[1], dz = q[2] - c[2]; poly.push([dx*e[0] + dy*e[1] + dz*e[2], dx*f2[0] + dy*f2[1] + dz*f2[2]]); }
   const R = Math.max(...poly.map(([x, y]) => Math.hypot(x, y))), sc = UNIT[S.units], rd = v => Math.round(v * 1e5) / 1e5, raw = S.source.raw;
   raw.bumps = [...(raw.bumps || []), { c: c.map(v => rd(v / sc)), n: n.map(rd), e: e.map(rd), r: rd(R / sc), l: rd(R / sc), a: 0, cut: 'none', k: 6, poly: poly.map(([x, y]) => [rd(x / sc), rd(y / sc)]) }];
-  rebuildSurface('Filling the area…', () => {}, () => flash(tr('The surface inside {0} is filled for the unwrap. To undo it: Bumps, click the area, Remove.').replace('{0}', d.name)));
+  S.bumpSel = raw.bumps.length - 1;
+  rebuildSurface('Filling the area…', () => {}, done);
+}
+// Bumps: a click finds the bump under it; a drag draws round an area to fill by hand (any shape, nothing is detected)
+function bumpPress(e, x0, y0) {
+  if (!S.model || !S.source?.raw?.pos) { bumpClick(x0, y0); return; }
+  const pts = [], k = hOff() * 1.5; let lasso = false, line = null;
+  const add = (x, y) => { const h = pickAt(x, y); if (!h) return; const L = pts[pts.length - 1]; if (L && Math.hypot(h.p[0] - L.point[0], h.p[1] - L.point[1], h.p[2] - L.point[2]) < 0.6) return; pts.push({ point: h.p, face: h.face }); };
+  const draw = () => { if (line) { scene.remove(line); disposeObj(line); line = null; } if (pts.length > 1) { line = fatLine(pts.map(q => offsetPt(q.point, q.face, k)), false, lineMat('#5AC8FA', 2, 1, true)); line.renderOrder = 12; scene.add(line); } wake?.(100); };
+  const mv = ev => { const { x, y } = rel(ev); if (!lasso && Math.hypot(x - x0, y - y0) > 6) { lasso = true; add(x0, y0); } if (lasso) { add(x, y); draw(); } };
+  const up = ev => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
+    if (line) { scene.remove(line); disposeObj(line); line = null; wake?.(100); }
+    if (!lasso) { bumpClick(x0, y0); return; }
+    if (pts.length < 6) { flash('Draw all the way round the area to fill it.'); return; }
+    fillArea(pts, () => { renderBumps(); updateUI(); flash('Area filled: the unwrap treats the surface inside as smooth, as if the bump were not there. Click it and Remove to undo.'); }); };
+  addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
 }
 const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
@@ -5524,7 +5543,7 @@ function onDown(e) {
     const B = h ? h.d : hit ? S.decals.find(d => pickable(d) && d.res?.insideSet?.has(hit.face)) : null;
     if (B) { stopAll(e); runBoolean(S.boolOp.op, S.boolOp.a, [B]); return; }
   }
-  if (S.mode === 'bump') { stopAll(e); bumpClick(x, y); return; }
+  if (S.mode === 'bump') { stopAll(e); bumpPress(e, x, y); return; }
   if (S.mode === 'knife') { // the knife works in the view: clicks off the model are fine
     stopAll(e);
     if (S.knife.length >= 3 && !S.knifeClosed) { const f = screenOf(S.knife[0].w); if (Math.hypot(f.x - x, f.y - y) < 12) { closeKnifeLoop(); renderKnife(); updateUI(); flash('Loop closed. Apply cut removes its area from the decals it overlaps.'); return; } }
@@ -6820,7 +6839,7 @@ function hintText() {
   if (S.boolOp) return `${BOOL_NAMES[S.boolOp.op]}: click the second decal (on the model or in the list)${S.boolOp.op === 'difference' ? ' to cut away from ' + S.boolOp.a.name : ''}. Esc cancels.`;
   if (S.placing) return S.placeHit ? 'Check the orange preview. Alt + scroll resizes, Ctrl + scroll rotates (Shift for bigger steps). Apply (Enter) adds it; click elsewhere to move it.' : 'Move over the model to see the artwork, click to place a preview. Alt + scroll resizes, Ctrl + scroll rotates. Esc cancels.';
   if (S.mode === 'draw' && S.vline) return S.vline.pts.length < 3 ? 'Outline in the view: click on or off the model to add points, or drag to draw freehand. Where the line runs off the model, the decal follows the edge of the surface. Space + drag turns the view. Backspace removes the last point, Esc cancels.' : 'Keep clicking on or off the model. Click the first point, press Enter or Close shape to finish; the outline is projected onto the visible surface. Backspace removes the last point, Esc cancels.';
-  if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it. FitFlat fills it for the unwrap; the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
+  if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it, or drag round any area to fill it by hand. FitFlat fills it for the unwrap; for a clicked bump, the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
   if (S.mode === 'knife' && S.knifeClosed) return knifeThru() ? 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal under it, front and back, leaving a hole if it sits inside. Esc clears it.' : 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal it overlaps on the visible side, leaving a hole if it sits inside. Esc clears it.';
   if (S.mode === 'knife') return S.knife.length < 2 ? (knifeThru() ? 'Click to draw a knife line in the view, on or off the model; it cuts through every surface under it, front and back (T: visible side only). A line across a decal splits it; click the first point again to close a loop that cuts its area out.' : 'Click to draw a knife line in the view, on or off the model; it is projected onto the visible surface only (T: cut through). A line across a decal splits it; click the first point again to close a loop that cuts its area out.') : 'Keep clicking to bend the cut line. Apply cut (Enter) splits every decal it crosses; Backspace removes the last knife point, Esc clears it.';
   if (S.mode === 'cut') return S.cut ? 'Split: click a second spot on the same outline. The shape is divided along a straight line between the two spots. Esc cancels.' : 'Split: click two spots on an outline to divide it into two pieces along a straight line. Shift-click opens an outline at that spot; clicking an open line snips it. To cut one shape with another, use Subtract instead.';
@@ -10952,7 +10971,7 @@ const DE = {
 "Ruler: drag on the sheet to measure. Esc clears it.": "Lineal: auf dem Bogen ziehen, um zu messen. Esc löscht die Messung.",
 "Fill under": "Darunter auffüllen",
 "Smooth the surface inside this outline for the unwrap, as if a lump there were not there": "Glättet die Oberfläche innerhalb dieser Kontur für die Abwicklung, als wäre ein Buckel dort nicht da",
-"Filled area, drawn from a decal": "Aufgefüllte Fläche, aus einem Decal gezeichnet",
+"Filled area, drawn by hand": "Aufgefüllte Fläche, von Hand gezogen",
 "Filling the area…": "Fläche wird aufgefüllt …",
 "Close the outline first.": "Schließe zuerst die Kontur.",
 "The surface inside {0} is filled for the unwrap. To undo it: Bumps, click the area, Remove.": "Die Oberfläche innerhalb von {0} ist für die Abwicklung aufgefüllt. Rückgängig: Buckel, Fläche anklicken, Entfernen.",
@@ -10971,7 +10990,7 @@ const DE = {
 "{0} is hidden: not on the model, the sheet or in the export.": "{0} ist ausgeblendet: nicht auf dem Modell, dem Bogen oder im Export.",
 "{0} is shown again.": "{0} ist wieder eingeblendet.",
 "Make the preview bigger or smaller. You can also drag its bottom right corner": "Vorschau vergrößern oder verkleinern. Du kannst auch an ihrer unteren rechten Ecke ziehen",
-"Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it": "Buckel: Klick auf einen Zuganschlag oder eine Öse füllt ihn für die Abwicklung auf und schneidet die Folie darüber ein",
+"Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it, or drag round an area to fill it by hand": "Buckel: Klick auf einen Zuganschlag oder eine Öse füllt ihn für die Abwicklung auf und schneidet die Folie darüber ein, oder zieh um eine Fläche, um sie von Hand zu füllen",
 "Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it.": "Buckel: Klicke auf einen Zuganschlag oder eine Öse am Rohr. FitFlat füllt ihn für die Abwicklung auf und schneidet die Folie so ein, dass sie darüber passt.",
 "Bumps: click one to change it, or click another cable stop or boss to add it.": "Buckel: Klicke einen an, um ihn zu ändern, oder klicke auf einen weiteren Zuganschlag, um ihn hinzuzufügen.",
 "How the film is cut over the bump. With no bump selected: what new bumps get": "Wie die Folie über den Buckel geschnitten wird. Ohne ausgewählten Buckel: was neue Buckel bekommen",
@@ -10995,7 +11014,7 @@ const DE = {
 "New bumps get: {0}.": "Neue Buckel bekommen: {0}.",
 "Bump removed: the surface is back as it was there.": "Buckel entfernt: Die Oberfläche ist dort wieder wie vorher.",
 "Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.": "Buckel ausgewählt: Stelle Schnitt, Größe und Drehung oben in der Leiste ein. Entf entfernt ihn, Esc hebt die Auswahl auf.",
-"Click on top of a cable stop or boss to mark it. FitFlat fills it for the unwrap; the cut you pick (star, cross, slit or hole) appears on the flat pieces.": "Klicke oben auf einen Zuganschlag oder eine Öse, um ihn zu markieren. FitFlat füllt ihn für die Abwicklung auf; der gewählte Schnitt (Stern, Kreuz, Schlitz oder Loch) erscheint auf den flachen Teilen.", "Surface back as loaded.": "Oberfläche wieder wie geladen.", "Smoothing did not work: ": "Glätten hat nicht geklappt: ",
+"Click on top of a cable stop or boss to mark it, or drag round any area to fill it by hand. FitFlat fills it for the unwrap; for a clicked bump, the cut you pick (star, cross, slit or hole) appears on the flat pieces.": "Klicke oben auf einen Zuganschlag oder eine Öse, um ihn zu markieren, oder ziehe um eine beliebige Fläche, um sie von Hand zu füllen. FitFlat füllt sie für die Abwicklung auf; bei einem angeklickten Buckel erscheint der gewählte Schnitt (Stern, Kreuz, Schlitz oder Loch) auf den flachen Teilen.", "Draw all the way round the area to fill it.": "Zieh einmal ganz um die Fläche herum, um sie zu füllen.", "Area filled: the unwrap treats the surface inside as smooth, as if the bump were not there. Click it and Remove to undo.": "Fläche gefüllt: Die Abwicklung behandelt die Oberfläche darin als glatt, als wäre der Buckel nicht da. Anklicken und Entfernen macht es rückgängig.", "Surface back as loaded.": "Oberfläche wieder wie geladen.", "Smoothing did not work: ": "Glätten hat nicht geklappt: ",
   "No frame yet": "Noch kein Rahmen",
   "Import a 3D model or scan of your frame, or open a saved project. You can also drop a file here.": "Importiere ein 3D-Modell oder einen Scan deines Rahmens, oder öffne ein gespeichertes Projekt. Du kannst eine Datei auch hier ablegen.",
   "Import model or scan…": "Modell oder Scan importieren…",
