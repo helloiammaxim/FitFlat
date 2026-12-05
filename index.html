@@ -930,7 +930,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
 .pie.small .it, .pie.small .it.ico, .pie.small .it[class*="ax-"]{ width:46px; height:46px; padding:0; border-radius:50%; justify-content:center; font-size:10.5px; font-weight:500; color:var(--ink);
   background:var(--glass); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); border:1px solid var(--gedge, var(--line)); box-shadow:0 4px 14px rgba(0,0,0,.12);
   transition:transform .14s cubic-bezier(.2,.8,.2,1), background-color .14s, color .14s, box-shadow .14s; corner-shape:round; }
-.pie.small .it.ico.pressed{ color:var(--accent); box-shadow:0 4px 14px rgba(0,0,0,.12), inset 0 0 0 1.5px var(--accent); }
+.pie.small .it.pressed{ color:var(--accent); box-shadow:0 4px 14px rgba(0,0,0,.12), inset 0 0 0 1.5px var(--accent); }
 .pie.small .it.hot, .pie.small .it.ico.hot, .pie.small .it[class*="ax-"].hot{ transform:translate(-50%,-50%) scale(1.22); background:var(--accent); color:#fff; border-color:transparent; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent); }
 .pie.small .hub{ border:0; background:var(--glass); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 2px 8px rgba(0,0,0,.12); }
 .pie .ray{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:visible; } .pie.small .it{ z-index:1; } .pie.small .hub{ z-index:2; }
@@ -10573,13 +10573,14 @@ const pie = $('#pie'), pieAt = { x: innerWidth / 2, y: innerHeight / 2 };
 let pieKind = null, pieItems = [], pieHot = -1, pieC = null, pieTimer = 0, pieDown = 0;
 addEventListener('pointermove', e => { pieAt.x = e.clientX; pieAt.y = e.clientY; if (pieKind) pieTrack(); }, true);
 function pieOpen(kind) {
-  const big = kind === 'tab', W = big ? 330 : 250, R = big ? 128 : 100;
-  const ring = (n, r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { a, r, x: W / 2 + r * Math.cos(a), y: W / 2 + r * Math.sin(a) }; };
-  if (big) pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), key: String(i + 1), ...ring(3, R, i), run: () => showPanel(k) })),
-    ...[['edit', 'Edit'], ['draw', 'Draw'], ['knife', 'Cut'], ['bump', 'Bumps']].map(([m, l], i) => ({ label: tr(l), inner: true, ...ring(4, 66, i + 0.5), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
-  else { // views: one ring. The six sides spread evenly over the upper half in pairs (Left Right, Top Bottom, Front Back),
+  const big = false, W = 250, R = 100; // both pies: one ring of separate glass circles
+  const at = deg => { const a = deg * Math.PI / 180; return { a, r: R, x: W / 2 + R * Math.cos(a), y: W / 2 + R * Math.sin(a) }; };
+  if (kind === 'tab') { // panels on the upper half, the tools as icons on the lower half (their own toolbar icons)
+    const ic = id => { const g = document.querySelector('#' + id + ' svg'); return g ? g.outerHTML.replace(/width="\d+"/, 'width="18"').replace(/height="\d+"/, 'height="18"') : ''; };
+    pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), ...at(-150 + i * 60), run: () => showPanel(k), on: gpCur === k })),
+      ...[['edit', 'Edit', 'modeEdit'], ['draw', 'Draw', 'modeDraw'], ['knife', 'Cut', 'modeKnife'], ['bump', 'Bumps', 'modeBump']].map(([m, l, id], i) => ({ label: tr(l), icon: ic(id), on: S.mode === m, ...at(144 - i * 36), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
+  } else { // views: one ring. The six sides spread evenly over the upper half in pairs (Left Right, Top Bottom, Front Back),
     // the display switches as icons evenly over the lower half
-    const at = deg => { const a = deg * Math.PI / 180; return { a, r: R, x: W / 2 + R * Math.cos(a), y: W / 2 + R * Math.sin(a) }; };
     const PI_ = (p) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     pieItems = [['Left', () => axisView(2, -1)], ['Right', () => axisView(2, 1)], ['Top', () => axisView(1, 1)], ['Bottom', () => axisView(1, -1)], ['Front', () => axisView(0, 1)], ['Back', () => axisView(0, -1)]]
       .map(([l, run], i) => ({ label: tr(l), ax: 1, ...at(-165 + i * 30), run, off: !S.model }))
@@ -10599,7 +10600,7 @@ function pieOpen(kind) {
 function pieTrack() {
   const dx = pieAt.x - pieC.x, dy = pieAt.y - pieC.y, d = Math.hypot(dx, dy); let best = -1;
   if (d > 16) {
-    const a = Math.atan2(dy, dx), inner = pieKind === 'tab' && d < 100; let bd = 9;
+    const a = Math.atan2(dy, dx), inner = pieItems.some(it => it.inner) && d < 100; let bd = 9;
     pieItems.forEach((it, i) => { if (it.off || (it.band ? d < it.band[0] || d >= it.band[1] : !!it.inner !== inner)) return; let x = Math.abs(a - it.a) % (2 * Math.PI); x = Math.min(x, 2 * Math.PI - x); if (x < bd) { bd = x; best = i; } });
   }
   if (best !== pieHot) { pieHot = best; pie.querySelectorAll('.it').forEach((el, i) => el.classList.toggle('hot', i === best)); const cap = pie.querySelector('.cap'); if (cap) { cap.textContent = best >= 0 && pieItems[best].icon ? pieItems[best].label : ''; cap.hidden = !cap.textContent; }
