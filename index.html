@@ -1039,6 +1039,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
+            <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
             <button id="modeBump" aria-pressed="false" title="Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it, or drag round an area to fill it by hand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h5.5c0-4 7-4 7 0H21"/><path d="M12 13.5V9M12 9l-2.6-2.4M12 9l2.6-2.4"/></svg><span>Bumps</span></button>
           </div>
         </nav>
@@ -1069,6 +1070,14 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <button id="knifeApply" title="Split every decal the cut line crosses (Enter)">Apply cut</button>
               <button id="knifeClear" title="Remove the cut line (Esc)">Clear</button>
               <button id="knifeThrough" aria-pressed="true" title="On: cut every surface under the line, front and back. Off: cut only the visible side (T)">Cut through</button>
+            </div>
+            <div class="bumpbar" id="petalBar" hidden>
+              <span id="petalNote">Click a piece to split it into petals</span>
+              <label class="clip" title="How many petals">Petals <input type="number" id="petalN" style="width:4.2em" min="3" max="16" step="1" value="6"></label>
+              <label class="clip" title="Turns the cuts round the centre">Turn <input type="number" id="petalTurn" style="width:4.4em" step="5" value="0"> °</label>
+              <label class="clip" title="How far from the centre the cuts stop: the uncut middle that holds the petals together">Centre <input type="number" id="petalCap" style="width:4.2em" min="5" max="60" step="1" value="18"> %</label>
+              <button class="btn" id="petalCentre" title="Put the centre back in the middle of the piece">Centre in middle</button>
+              <button class="btn primary" id="petalApply" title="Cut the petals (Enter)">Apply</button>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
               <label class="clip" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
@@ -5566,6 +5575,7 @@ function onDown(e) {
     if (B) { stopAll(e); runBoolean(S.boolOp.op, S.boolOp.a, [B]); return; }
   }
   if (S.mode === 'bump') { stopAll(e); bumpPress(e, x, y); return; }
+  if (S.mode === 'petal') { stopAll(e); petalClick(x, y); return; }
   if (S.mode === 'knife') { // the knife works in the view: clicks off the model are fine
     stopAll(e);
     if (S.knife.length >= 3 && !S.knifeClosed) { const f = screenOf(S.knife[0].w); if (Math.hypot(f.x - x, f.y - y) < 12) { closeKnifeLoop(); renderKnife(); updateUI(); flash('Loop closed. Apply cut removes its area from the decals it overlaps.'); return; } }
@@ -5797,7 +5807,7 @@ function hoverCursor(x, y, e) {
   if (S.mode === 'bump' && e.buttons) return; // dragging: the drag sets the cursor
   if (S.mode === 'bump' && !e.buttons) { const h = S.model?.bumps?.length ? pickAt(x, y) : null, i = h ? S.model.bumps.findIndex(b => inBump(b, h.p, 1.1)) : -1;
     if (i !== (S.bumpHover ?? -1)) { S.bumpHover = i; renderBumps(); } canvas.style.cursor = i >= 0 ? 'move' : 'crosshair'; return; }
-  if (S.placing || S.mode === 'knife' || S.mode === 'bump' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
+  if (S.placing || S.mode === 'knife' || S.mode === 'bump' || S.mode === 'petal' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
   const hh = hitHandle(x, y);
   const add = e && (e.ctrlKey || e.metaKey);
   canvas.style.cursor = hh ? (e?.altKey && hh.kind === 'p' ? 'not-allowed' : hh.kind === 'p' ? 'move' : 'grab') : add && S.active ? 'copy' : S.mode === 'draw' ? 'crosshair' : '';
@@ -5980,6 +5990,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') { S.vline = null; updateUI(); flash('Outline cancelled.'); return; }
   }
   if (S.mode === 'bump' && S.bumpSel != null && (e.key === 'Backspace' || e.key === 'Delete')) { bumpDelete(); e.preventDefault(); return; }
+  if (S.mode === 'petal' && S.petal && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Enter') petalApply(); else { S.petal = null; renderPetals(); updateUI(); } e.preventDefault(); return; }
   if (S.mode === 'bump' && e.key === 'Escape' && S.bumpSel != null) { S.bumpSel = null; renderBumps(); updateUI(); return; }
   if (S.mode === 'knife') {
     if (e.key === 'Enter') { applyKnife(); e.preventDefault(); return; }
@@ -6733,7 +6744,8 @@ function setMode(m) {
   else if (S.active && !S.active.closed) S.drawing = S.active; // carry on drawing an open line
   if (m !== 'draw') S.vline = null;
   if (m !== 'knife') { S.knife = []; S.knifeRuns = []; S.knifeClosed = false; renderKnife(); }
-  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump']]) $(id).setAttribute('aria-pressed', m === k);
+  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump'], ['#modePetal', 'petal']]) $(id).setAttribute('aria-pressed', m === k);
+  if (m !== 'petal' && S.petal) { S.petal = null; renderPetals(); }
   if ((m === 'bump') !== (S.bumpOn || false)) { S.bumpOn = m === 'bump'; renderBumps(); if (m === 'bump') flash(S.model?.bumps?.length ? 'Bumps: click one to change it, or click another cable stop or boss to add it.' : 'Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it.'); }
   renderHandles(); updateUI();
 }
@@ -6742,6 +6754,11 @@ $('#modeEdit').addEventListener('click', () => setMode('edit'));
 $('#modeCut').addEventListener('click', () => setMode('cut'));
 $('#modeKnife').addEventListener('click', () => setMode('knife'));
 $('#modeBump').addEventListener('click', () => setMode('bump'));
+$('#modePetal').addEventListener('click', () => setMode('petal'));
+for (const [id, k] of [['#petalN', 'n'], ['#petalTurn', 'turn'], ['#petalCap', 'cap']]) $(id).addEventListener('input', e => { const v = +e.target.value; if (!Number.isFinite(v)) return; petalOpt[k] = k === 'n' ? Math.max(3, Math.min(16, Math.round(v))) : k === 'cap' ? Math.max(5, Math.min(60, v)) : v; renderPetals(); });
+$('#petalCentre').addEventListener('click', () => { if (S.petal) { S.petal.c = null; renderPetals(); } });
+$('#petalApply').addEventListener('click', () => petalApply());
+for (const id of ['#petalN', '#petalTurn', '#petalCap']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); petalApply(); } });
 $('#bumpCut').addEventListener('change', e => bumpSet('cut', e.target.value));
 $('#bumpArms').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 3 && v <= 16) bumpSet('k', v); else updateUI(); });
 for (const [id, k] of [['#bumpD', 'd'], ['#bumpLen', 'len'], ['#bumpTurn', 'a']]) $(id).addEventListener('change', e => { const v = +e.target.value; if (Number.isFinite(v) && (k === 'a' || v > 0)) bumpSet(k, v); else updateUI(); });
@@ -6864,6 +6881,7 @@ function hintText() {
   if (S.boolOp) return `${BOOL_NAMES[S.boolOp.op]}: click the second decal (on the model or in the list)${S.boolOp.op === 'difference' ? ' to cut away from ' + S.boolOp.a.name : ''}. Esc cancels.`;
   if (S.placing) return S.placeHit ? 'Check the orange preview. Alt + scroll resizes, Ctrl + scroll rotates (Shift for bigger steps). Apply (Enter) adds it; click elsewhere to move it.' : 'Move over the model to see the artwork, click to place a preview. Alt + scroll resizes, Ctrl + scroll rotates. Esc cancels.';
   if (S.mode === 'draw' && S.vline) return S.vline.pts.length < 3 ? 'Outline in the view: click on or off the model to add points, or drag to draw freehand. Where the line runs off the model, the decal follows the edge of the surface. Space + drag turns the view. Backspace removes the last point, Esc cancels.' : 'Keep clicking on or off the model. Click the first point, press Enter or Close shape to finish; the outline is projected onto the visible surface. Backspace removes the last point, Esc cancels.';
+  if (S.mode === 'petal') return S.petal ? 'Petals: the yellow lines show the cuts. Set the number, turn and centre size above; click inside the piece to move the centre. Enter cuts, Esc lets go.' : 'Petals: click a closed piece over a domed area. FitFlat plans cuts from its edge towards the middle, so each petal lies nearly flat.';
   if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it, or drag round any area to fill it by hand. FitFlat fills it for the unwrap; for a clicked bump, the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
   if (S.mode === 'knife' && S.knifeClosed) return knifeThru() ? 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal under it, front and back, leaving a hole if it sits inside. Esc clears it.' : 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal it overlaps on the visible side, leaving a hole if it sits inside. Esc clears it.';
   if (S.mode === 'knife') return S.knife.length < 2 ? (knifeThru() ? 'Click to draw a knife line in the view, on or off the model; it cuts through every surface under it, front and back (T: visible side only). A line across a decal splits it; click the first point again to close a loop that cuts its area out.' : 'Click to draw a knife line in the view, on or off the model; it is projected onto the visible surface only (T: cut through). A line across a decal splits it; click the first point again to close a loop that cuts its area out.') : 'Keep clicking to bend the cut line. Apply cut (Enter) splits every decal it crosses; Backspace removes the last knife point, Esc clears it.';
@@ -7153,26 +7171,54 @@ function setDartV(d, k, th) {
 // split it into petals, like the gores of a globe: each petal is curved mostly one way, so it lies nearly flat. The cuts are
 // planned on the flat pattern (straight lines from the edge to near the centre) and are ordinary relief cuts afterwards:
 // their V opens by itself, and Remove cuts or Undo takes them out again.
-function splitPetals(d, N, cap = 0.18) {
-  if (!d?.closed) return;
-  if (staleDecals().length || !d.res || d.res.error) { if (d.res?.error) { flash(tr('Unwrap the decal first.')); return; } flushStaleThen(() => splitPetals(d, N, cap)); return; }
-  const r = d.res, O = r.outline; if (!O || O.length < 8) { flash(tr('Unwrap the decal first.')); return; }
-  let A = 0, cx = 0, cy = 0; for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const k = O[j][0] * O[i][1] - O[i][0] * O[j][1]; A += k; cx += (O[j][0] + O[i][0]) * k; cy += (O[j][1] + O[i][1]) * k; }
-  if (Math.abs(A) < 1e-9) return; cx /= 3 * A; cy /= 3 * A;
+let petalOpt = { n: 6, turn: 0, cap: 18 };
+// the cut lines for N petals, planned on the flat pattern: straight from the edge towards the centre (cuv, or the middle of
+// the piece), stopping at cap of the way; as lines of 3D points on the frame
+function planPetals(d, N, cap, turn = 0, cuv = null) {
+  const r = d?.res, O = r?.outline; if (!O || O.length < 8 || r.error) return [];
+  let cx, cy; if (cuv) [cx, cy] = cuv; else { let A = 0; cx = 0; cy = 0; for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const k = O[j][0] * O[i][1] - O[i][0] * O[j][1]; A += k; cx += (O[j][0] + O[i][0]) * k; cy += (O[j][1] + O[i][1]) * k; } if (Math.abs(A) < 1e-9) return []; cx /= 3 * A; cy /= 3 * A; }
   const hitEdge = (dx, dy) => { let best = Infinity; for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const ax = O[j][0], ay = O[j][1], ex = O[i][0] - ax, ey = O[i][1] - ay, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-12) continue;
     const t = ((ax - cx) * ey - (ay - cy) * ex) / den, u = ((ax - cx) * dy - (ay - cy) * dx) / den; if (t > 1e-6 && u >= 0 && u <= 1) best = Math.min(best, t); } return best; };
   const tri = flatTris(r), to3 = uv => flatTo3(tri, uv), polys = [];
-  for (let k = 0; k < N; k++) { const a = -Math.PI / 2 + Math.PI / N + k * 2 * Math.PI / N, dx = Math.cos(a), dy = Math.sin(a), t = hitEdge(dx, dy); if (!isFinite(t) || t < 6) continue;
+  for (let k = 0; k < N; k++) { const a = -Math.PI / 2 + Math.PI / N + k * 2 * Math.PI / N + turn * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), t = hitEdge(dx, dy); if (!isFinite(t) || t < 6) continue;
     const t0 = t - 0.3, t1 = Math.max(t * cap, 2), pts = [];
-    for (let q = 0; q <= 16; q++) { const tt = t0 + (t1 - t0) * q / 16, h = to3([cx + dx * tt, cy + dy * tt]); if (!h) break; pts.push(h.point.map(v => +v.toFixed(4))); }
+    for (let q = 0; q <= 16; q++) { const tt = t0 + (t1 - t0) * q / 16, h = to3([cx + dx * tt, cy + dy * tt]); if (!h) break; pts.push(h); }
     if (pts.length >= 6) polys.push(pts); }
+  return polys;
+}
+function splitPetals(d, N, cap = 0.18, turn = 0, cuv = null) {
+  if (!d?.closed) return;
+  if (staleDecals().length || !d.res || d.res.error) { if (d.res?.error) { flash(tr('Unwrap the decal first.')); return; } flushStaleThen(() => splitPetals(d, N, cap, turn, cuv)); return; }
+  const polys = planPetals(d, N, cap, turn, cuv).map(p => p.map(h => h.point.map(v => +v.toFixed(4))));
   if (polys.length < 2) { flash(tr('This piece is too small or irregular to split into petals.')); return; }
-  const before = r.stretchMax || 0; pushHistory('Split into petals');
+  const before = d.res.stretchMax || 0; pushHistory('Split into petals');
   const pair = poly => { if (!(d.mirror && d.mergedMap)) return [poly]; const m = poly.map(p => reflect(p).map(v => +v.toFixed(4))); return poly.every((p, i) => dist3(p, m[i]) < 4) ? [poly] : [poly, m]; };
   addDarts(d, polys.flatMap(p => pair(p).map(q => [q, null]))); d.stale = false;
   setBusy(tr('Splitting into petals…'));
-  setTimeout(() => { solveNow(d); reliefCache.map.clear(); setBusy(false); renderList?.(); renderSheet(); updateUI();
+  setTimeout(() => { solveNow(d); reliefCache.map.clear(); setBusy(false); renderList(); renderSheet(); updateUI();
     flash(tr('{0} petals. Stretch {1}% → {2}%. Remove cuts or Undo takes them out again.').replace('{0}', polys.length).replace('{1}', (before * 100).toFixed(1)).replace('{2}', ((d.res?.stretchMax || 0) * 100).toFixed(1))); }, 30);
+}
+// the Petals tool: click a piece to see its cuts, click inside it to move the centre, Apply cuts them
+let petalObj = null;
+function renderPetals() {
+  if (petalObj) { scene.remove(petalObj); petalObj.children.forEach(disposeObj); petalObj = null; }
+  const P = S.petal, d = P && S.decals.find(x => x.id === P.id); if (!d) { wake?.(100); return; }
+  const grp = new THREE.Group(), k = hOff() * 2, polys = planPetals(d, petalOpt.n, petalOpt.cap / 100, petalOpt.turn, P.c);
+  for (const p of polys) { const L = p.map(h => offsetPt(h.point, h.face, k)); if (L.length > 1) grp.add(fatLine(L, false, lineMat('#FFD60A', 2.5, 1, true))); }
+  grp.children.forEach(o => o.renderOrder = 12); scene.add(grp); petalObj = grp; wake?.(100);
+}
+function petalClick(x, y) {
+  const hit = pickAt(x, y); if (!hit) { S.petal = null; renderPetals(); updateUI(); return; }
+  const cur = S.petal && S.decals.find(x => x.id === S.petal.id);
+  if (cur && cur.res?.insideSet?.has(hit.face)) { const q = uvAt(cur.res, hit.p, hit.face); if (q) { S.petal.c = [q[0], q[1]]; renderPetals(); updateUI(); } return; } // inside the chosen piece: move the centre
+  const d = S.decals.find(g => g.closed && !g.partOf && g.liveOf == null && pickable(g) && g.res?.insideSet?.has(hit.face));
+  if (!d) { flash(tr('Click inside a closed piece.')); return; }
+  if (d.stale || !d.res || d.res.error) { flushStaleThen(() => { S.petal = { id: d.id, c: null }; renderPetals(); updateUI(); }); return; }
+  S.petal = { id: d.id, c: null }; if (S.active !== d) setActive(d); renderPetals(); updateUI();
+}
+function petalApply() {
+  const P = S.petal, d = P && S.decals.find(x => x.id === P.id); if (!d) return;
+  S.petal = null; renderPetals(); splitPetals(d, petalOpt.n, petalOpt.cap / 100, petalOpt.turn, P.c); updateUI();
 }
 function openPetalMenu(anchor, d) {
   document.querySelector('.combmenu')?.remove();
@@ -7182,7 +7228,7 @@ function openPetalMenu(anchor, d) {
   m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, rc.right - m.offsetWidth)) + 'px'; m.style.top = Math.min(innerHeight - m.offsetHeight - 8, rc.top + 30) + 'px';
   const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
   const out = e => { if (!m.contains(e.target)) close(); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  m.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; close(); splitPetals(d, +b.dataset.n); });
+  m.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; close(); petalOpt.n = +b.dataset.n; splitPetals(d, petalOpt.n, petalOpt.cap / 100, petalOpt.turn); });
   setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', key, true); }, 0);
   m.querySelector('button')?.focus();
 }
@@ -7268,6 +7314,9 @@ function updateUI() {
       for (const id of ['#bumpCut', '#bumpD', '#bumpLen', '#bumpTurn']) $(id).closest('label').hidden = !!raw?.poly; $('#bumpAreaNote').hidden = !raw?.poly;
       for (const id of ['#bumpD', '#bumpLen', '#bumpTurn', '#bumpDel']) $(id).disabled = !raw;
       $('#bumpD').value = raw ? +(2 * raw.r * sc).toFixed(1) : ''; $('#bumpLen').value = raw ? +(2 * (raw.l || raw.r) * sc).toFixed(1) : ''; $('#bumpTurn').value = raw ? Math.round(raw.a || 0) : ''; } }
+  { const pm = S.mode === 'petal', pd = pm && S.petal && S.decals.find(x => x.id === S.petal.id); $('#petalBar').hidden = !pm;
+    if (pm) { $('#petalNote').hidden = !!pd; for (const id of ['#petalN', '#petalTurn', '#petalCap']) $(id).closest('label').hidden = !pd; $('#petalCentre').hidden = !pd || !S.petal.c; $('#petalApply').hidden = !pd;
+      if (pd) { $('#petalN').value = petalOpt.n; $('#petalTurn').value = petalOpt.turn; $('#petalCap').value = petalOpt.cap; } } }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -10661,7 +10710,7 @@ function pieOpen(kind) {
   if (kind === 'tab') { // panels on the upper half, the tools as icons on the lower half (their own toolbar icons)
     const ic = id => { const g = document.querySelector('#' + id + ' svg'); return g ? g.outerHTML.replace(/width="\d+"/, 'width="18"').replace(/height="\d+"/, 'height="18"') : ''; };
     pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), ...at(-150 + i * 60), run: () => showPanel(k), on: gpCur === k })),
-      ...[['edit', 'Edit', 'modeEdit'], ['draw', 'Draw', 'modeDraw'], ['knife', 'Cut', 'modeKnife'], ['bump', 'Bumps', 'modeBump']].map(([m, l, id], i) => ({ label: tr(l), icon: ic(id), on: S.mode === m, ...at(144 - i * 36), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
+      ...[['edit', 'Edit', 'modeEdit'], ['draw', 'Draw', 'modeDraw'], ['knife', 'Cut', 'modeKnife'], ['petal', 'Petals', 'modePetal'], ['bump', 'Bumps', 'modeBump']].map(([m, l, id], i) => ({ label: tr(l), icon: ic(id), on: S.mode === m, ...at(150 - i * 30), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
   } else { // views: one ring. The six sides spread evenly over the upper half in pairs (Left Right, Top Bottom, Front Back),
     // the display switches as icons evenly over the lower half
     const PI_ = (p) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -11068,7 +11117,7 @@ const DE = {
 "The bump's width, across the tube: the filled area and the length of the slits": "Breite des Buckels quer zum Rohr: die aufgefüllte Fläche und die Länge der Schlitze",
 "The bump's length, along the tube (the same as Ø for a round bump)": "Länge des Buckels entlang des Rohrs (bei einem runden Buckel gleich Ø)",
 "Turns the bump's outline and its slits": "Dreht den Umriss des Buckels und seine Schlitze",
-"Show the original surface (orange) over the filled one, to see what the unwrap now ignores": "Zeigt die ursprüngliche Oberfläche (orange) über der gefüllten, damit du siehst, was die Abwicklung jetzt ignoriert", "Original": "Original", "Split into petals…": "In Blütenblätter teilen…", "Split into petals": "In Blütenblätter teilen", "{0} petals": "{0} Blätter", "Petals…": "Blätter…", "Splitting into petals…": "Teile in Blätter…", "Unwrap the decal first.": "Wickle das Decal zuerst ab.", "This piece is too small or irregular to split into petals.": "Dieses Teil ist zu klein oder zu unregelmäßig, um es in Blätter zu teilen.", "{0} petals. Stretch {1}% → {2}%. Remove cuts or Undo takes them out again.": "{0} Blätter. Dehnung {1}% → {2}%. „Schnitte entfernen“ oder Rückgängig nimmt sie wieder heraus.", "Split a domed piece into petals: cuts from the edge towards the middle, so each petal lies nearly flat (for helmets, domes, rounded parts)": "Ein gewölbtes Teil in Blätter teilen: Schnitte vom Rand zur Mitte, damit jedes Blatt fast flach liegt (für Helme, Kuppeln, runde Teile)", "Remove the bump: the surface is back as it was there (Delete)": "Buckel entfernen: Die Oberfläche ist dort wieder wie vorher (Entf)",
+"Show the original surface (orange) over the filled one, to see what the unwrap now ignores": "Zeigt die ursprüngliche Oberfläche (orange) über der gefüllten, damit du siehst, was die Abwicklung jetzt ignoriert", "Original": "Original", "Petals: click a domed piece to split it into petals that lie nearly flat": "Blätter: Klick auf ein gewölbtes Teil teilt es in Blätter, die fast flach liegen", "Petals": "Blätter", "Click a piece to split it into petals": "Klick auf ein Teil, um es in Blätter zu teilen", "How many petals": "Wie viele Blätter", "Turns the cuts round the centre": "Dreht die Schnitte um die Mitte", "How far from the centre the cuts stop: the uncut middle that holds the petals together": "Wie weit vor der Mitte die Schnitte enden: die ungeschnittene Mitte hält die Blätter zusammen", "Put the centre back in the middle of the piece": "Mitte wieder in die Mitte des Teils setzen", "Centre in middle": "Mitte zurücksetzen", "Cut the petals (Enter)": "Blätter schneiden (Enter)", "Click inside a closed piece.": "Klick in ein geschlossenes Teil.", "Petals: the yellow lines show the cuts. Set the number, turn and centre size above; click inside the piece to move the centre. Enter cuts, Esc lets go.": "Blätter: Die gelben Linien zeigen die Schnitte. Anzahl, Drehung und Mittengröße oben einstellen; in das Teil klicken verschiebt die Mitte. Enter schneidet, Esc lässt los.", "Petals: click a closed piece over a domed area. FitFlat plans cuts from its edge towards the middle, so each petal lies nearly flat.": "Blätter: Klick auf ein geschlossenes Teil über einer gewölbten Fläche. FitFlat plant Schnitte vom Rand zur Mitte, damit jedes Blatt fast flach liegt.", "Centre": "Mitte", "Split into petals…": "In Blütenblätter teilen…", "Split into petals": "In Blütenblätter teilen", "{0} petals": "{0} Blätter", "Petals…": "Blätter…", "Splitting into petals…": "Teile in Blätter…", "Unwrap the decal first.": "Wickle das Decal zuerst ab.", "This piece is too small or irregular to split into petals.": "Dieses Teil ist zu klein oder zu unregelmäßig, um es in Blätter zu teilen.", "{0} petals. Stretch {1}% → {2}%. Remove cuts or Undo takes them out again.": "{0} Blätter. Dehnung {1}% → {2}%. „Schnitte entfernen“ oder Rückgängig nimmt sie wieder heraus.", "Split a domed piece into petals: cuts from the edge towards the middle, so each petal lies nearly flat (for helmets, domes, rounded parts)": "Ein gewölbtes Teil in Blätter teilen: Schnitte vom Rand zur Mitte, damit jedes Blatt fast flach liegt (für Helme, Kuppeln, runde Teile)", "Remove the bump: the surface is back as it was there (Delete)": "Buckel entfernen: Die Oberfläche ist dort wieder wie vorher (Entf)",
 "Finding the bump…": "Buckel wird gesucht …",
 "Filling the bump…": "Buckel wird aufgefüllt …",
 "Restoring the surface…": "Oberfläche wird wiederhergestellt …",
