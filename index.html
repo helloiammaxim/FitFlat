@@ -3531,8 +3531,8 @@ function renderBumps() {
   if (bumpObj) { scene.remove(bumpObj); bumpObj.children.forEach(disposeObj); bumpObj = null; }
   const M = S.model; if (!M?.bumps?.length) return;
   const grp = new THREE.Group(), k = hOff() * 1.5, show = S.mode === 'bump';
-  M.bumps.forEach((b, i) => { const g = bumpGeo(b), sel = show && S.bumpSel === i, pts = hs => hs.filter(Boolean).map(h => offsetPt(h.point, h.face, k));
-    if (show || b.cut === 'hole') { const ring = pts(g.ring); if (ring.length > 2) grp.add(fatLine(ring, true, lineMat(sel ? '#FFD60A' : b.cut === 'hole' ? '#FFFFFF' : '#5AC8FA', sel ? 2.5 : 1.5, 1, true))); }
+  M.bumps.forEach((b, i) => { const g = bumpGeo(b), sel = show && S.bumpSel === i, hov = show && !sel && S.bumpHover === i, pts = hs => hs.filter(Boolean).map(h => offsetPt(h.point, h.face, k));
+    if (show || b.cut === 'hole') { const ring = pts(g.ring); if (ring.length > 2) grp.add(fatLine(ring, true, lineMat(sel ? '#FFD60A' : hov ? '#FFFFFF' : b.cut === 'hole' ? '#FFFFFF' : '#5AC8FA', sel ? 2.5 : hov ? 2.5 : 1.5, 1, true))); }
     for (const a of g.arms) { const l = pts(a); if (l.length > 1) grp.add(fatLine(l, false, lineMat(sel ? '#FFD60A' : '#FFFFFF', 1.5, 1, true))); } });
   grp.children.forEach(o => o.renderOrder = 11); scene.add(grp); bumpObj = grp; wake?.(100);
 }
@@ -3588,9 +3588,20 @@ function fillArea(sm, done) {
 // Bumps: a click finds the bump under it; a drag draws round an area to fill by hand (any shape, nothing is detected)
 function bumpPress(e, x0, y0) {
   if (!S.model || !S.source?.raw?.pos) { bumpClick(x0, y0); return; }
+  const h0 = pickAt(x0, y0), bi = h0 ? S.model.bumps.findIndex(b => inBump(b, h0.p, 1.1)) : -1;
+  if (bi >= 0) { // pick it, and a drag moves it over the surface
+    S.bumpSel = bi; renderBumps(); updateUI(); const b = S.model.bumps[bi], c0 = b.c.slice(), n0 = b.n.slice(), e0 = b.e.slice(); let moved = false;
+    const mv = ev => { const { x, y } = rel(ev); if (!moved && Math.hypot(x - x0, y - y0) < 4) return; const h = pickAt(x, y); if (!h) return; moved = true; canvas.style.cursor = 'grabbing';
+      const n = fnorm(h.face), en = e0[0]*n[0] + e0[1]*n[1] + e0[2]*n[2], e = e0.map((v, i) => v - en * n[i]), el = Math.hypot(...e) || 1;
+      b.c = [0, 1, 2].map(i => c0[i] + (h.p[i] - h0.p[i])); b.n = n; b.e = e.map(v => v / el); delete b._geo; renderBumps(); };
+    const up = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); canvas.style.cursor = 'move'; if (!moved) return;
+      const raw = S.source.raw.bumps[bi], sc = UNIT[S.units], rd = v => Math.round(v * 1e5) / 1e5; raw.c = b.c.map(v => rd(v / sc)); raw.n = b.n.map(rd); raw.e = b.e.map(rd);
+      rebuildSurface('Moving the bump…', () => {}, () => { renderBumps(); updateUI(); }); };
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); return;
+  }
   const pts = [], k = hOff() * 1.5; let lasso = false, line = null;
   const add = (x, y) => { const h = pickAt(x, y); if (!h) return; const L = pts[pts.length - 1]; if (L && Math.hypot(h.p[0] - L.point[0], h.p[1] - L.point[1], h.p[2] - L.point[2]) < 0.6) return; pts.push({ point: h.p, face: h.face }); };
-  const draw = () => { if (line) { scene.remove(line); disposeObj(line); line = null; } if (pts.length > 1) { line = fatLine(pts.map(q => offsetPt(q.point, q.face, k)), false, lineMat('#5AC8FA', 2, 1, true)); line.renderOrder = 12; scene.add(line); } wake?.(100); };
+  const draw = () => { if (line) { scene.remove(line); disposeObj(line); line = null; } if (pts.length > 1) { line = fatLine(pts.map(q => offsetPt(q.point, q.face, k)), pts.length > 3, lineMat('#FFD60A', 2.5, 1, true)); line.renderOrder = 12; scene.add(line); } wake?.(100); };
   const mv = ev => { const { x, y } = rel(ev); if (!lasso && Math.hypot(x - x0, y - y0) > 6) { lasso = true; add(x0, y0); } if (lasso) { add(x, y); draw(); } };
   const up = ev => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
     if (line) { scene.remove(line); disposeObj(line); line = null; wake?.(100); }
@@ -5772,6 +5783,9 @@ canvas.addEventListener('pointermove', e => {
 });
 function hoverCursor(x, y, e) {
   if (!S.model || S.busy) return;
+  if (S.mode === 'bump' && e.buttons) return; // dragging: the drag sets the cursor
+  if (S.mode === 'bump' && !e.buttons) { const h = S.model?.bumps?.length ? pickAt(x, y) : null, i = h ? S.model.bumps.findIndex(b => inBump(b, h.p, 1.1)) : -1;
+    if (i !== (S.bumpHover ?? -1)) { S.bumpHover = i; renderBumps(); } canvas.style.cursor = i >= 0 ? 'move' : 'crosshair'; return; }
   if (S.placing || S.mode === 'knife' || S.mode === 'bump' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
   const hh = hitHandle(x, y);
   const add = e && (e.ctrlKey || e.metaKey);
