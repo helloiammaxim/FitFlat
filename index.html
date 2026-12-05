@@ -1076,6 +1076,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
               <span id="bumpAreaNote" hidden>Filled area, drawn by hand</span>
+              <button class="btn tog" id="bumpGhost" aria-pressed="true" title="Show the original surface (orange) over the filled one, to see what the unwrap now ignores">Original</button>
               <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
@@ -3483,13 +3484,18 @@ function prepModel(raw, sc) {
   let mesh = Core.weld(pos, idx, diag * 1e-6);
   if (raw.smooth) mesh = Core.taubin(mesh, SMOOTH_STEPS[raw.smooth] || 5); // Settings of the model: Smooth surface
   const bumps = (raw.bumps || []).map(b => bumpMM(b, sc)); // cable stops and bosses: filled, so the film's unwrap runs over them as if they weren't there
-  if (bumps.length) { const f = Core.fillBumps(mesh, bumps); mesh = { pos: Array.isArray(mesh.pos) ? Array.from(f.pos) : f.pos, tri: mesh.tri }; }
+  let ghost = null;
+  if (bumps.length) { const f = Core.fillBumps(mesh, bumps), P0 = mesh.pos, P1 = f.pos, T = mesh.tri, nv = P0.length / 3, mv = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) if (Math.hypot(P1[3*i] - P0[3*i], P1[3*i+1] - P0[3*i+1], P1[3*i+2] - P0[3*i+2]) > 0.05) mv[i] = 1;
+    const g = []; for (let t = 0; t < T.length; t += 3) if (mv[T[t]] || mv[T[t+1]] || mv[T[t+2]]) for (let k = 0; k < 3; k++) { const v = T[t+k]; g.push(P0[3*v], P0[3*v+1], P0[3*v+2]); }
+    if (g.length) ghost = new Float32Array(g); // the surface as it was where the fill changed it: shown in Bumps mode to compare
+    mesh = { pos: Array.isArray(mesh.pos) ? Array.from(f.pos) : f.pos, tri: mesh.tri }; }
   const L = Math.min(Math.max(diag / 260, 0.6), 8);
   if (mesh.tri.length / 3 < 350000) mesh = Core.subdivide(mesh, L, 400000);
   const topo = Core.topology(mesh); mesh._topo = topo;
   const grid = Core.buildGrid(mesh, Math.max(L, topo.medianEdge) * 2); grid.L = L;
   const bvh = Core.buildBVH(mesh);
-  return { bumps, mesh, topo, grid, bvh, L, diag, mn, mx, size, lineR: Math.max(diag * 0.0011, L * 0.12), sym: raw.sym >= 0 && raw.sym <= 2 ? raw.sym : null };
+  return { bumps, ghost, mesh, topo, grid, bvh, L, diag, mn, mx, size, lineR: Math.max(diag * 0.0011, L * 0.12), sym: raw.sym >= 0 && raw.sym <= 2 ? raw.sym : null };
 }
 // ---------- bumps: cable stops and bosses on the tubes ----------
 // A click on one marks it. FitFlat fills it for the unwrap (the film's shape is worked out as if it weren't there) and
@@ -3534,6 +3540,10 @@ function renderBumps() {
   M.bumps.forEach((b, i) => { const g = bumpGeo(b), sel = show && S.bumpSel === i, hov = show && !sel && S.bumpHover === i, pts = hs => hs.filter(Boolean).map(h => offsetPt(h.point, h.face, k));
     if (show || b.cut === 'hole') { const ring = pts(g.ring); if (ring.length > 2) grp.add(fatLine(ring, true, lineMat(sel ? '#FFD60A' : hov ? '#FFFFFF' : b.cut === 'hole' ? '#FFFFFF' : '#5AC8FA', sel ? 2.5 : hov ? 2.5 : 1.5, 1, true))); }
     for (const a of g.arms) { const l = pts(a); if (l.length > 1) grp.add(fatLine(l, false, lineMat(sel ? '#FFD60A' : '#FFFFFF', 1.5, 1, true))); } });
+  if (show && M.ghost && S.bumpGhost !== false) { // the original surface over the filled one: what the unwrap now ignores
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(M.ghost, 3)); gg.computeVertexNormals();
+    grp.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0xFF9F0A, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })));
+    grp.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0xFF9F0A, transparent: true, opacity: 0.35, depthWrite: false }))); }
   grp.children.forEach(o => o.renderOrder = 11); scene.add(grp); bumpObj = grp; wake?.(100);
 }
 let bumpDefault = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-bump') || 'null'); if (o && typeof o.cut === 'string') return o; } catch (e) {} return { cut: 'none', k: 6 }; })();
@@ -10255,6 +10265,7 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
+$('#bumpGhost').addEventListener('click', e => { S.bumpGhost = S.bumpGhost === false; e.currentTarget.setAttribute('aria-pressed', String(S.bumpGhost !== false)); renderBumps(); });
 $('#dpFill').addEventListener('click', () => { const d = dpTarget(); if (d) fillUnder(d); });
 $('#dpLib').addEventListener('click', () => { const d = dpTarget(); if (d) saveTemplate(d); });
 $('#dpShrink').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, -v); });
@@ -11018,7 +11029,7 @@ const DE = {
 "The bump's width, across the tube: the filled area and the length of the slits": "Breite des Buckels quer zum Rohr: die aufgefüllte Fläche und die Länge der Schlitze",
 "The bump's length, along the tube (the same as Ø for a round bump)": "Länge des Buckels entlang des Rohrs (bei einem runden Buckel gleich Ø)",
 "Turns the bump's outline and its slits": "Dreht den Umriss des Buckels und seine Schlitze",
-"Remove the bump: the surface is back as it was there (Delete)": "Buckel entfernen: Die Oberfläche ist dort wieder wie vorher (Entf)",
+"Show the original surface (orange) over the filled one, to see what the unwrap now ignores": "Zeigt die ursprüngliche Oberfläche (orange) über der gefüllten, damit du siehst, was die Abwicklung jetzt ignoriert", "Original": "Original", "Remove the bump: the surface is back as it was there (Delete)": "Buckel entfernen: Die Oberfläche ist dort wieder wie vorher (Entf)",
 "Finding the bump…": "Buckel wird gesucht …",
 "Filling the bump…": "Buckel wird aufgefüllt …",
 "Restoring the surface…": "Oberfläche wird wiederhergestellt …",
