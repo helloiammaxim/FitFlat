@@ -295,6 +295,15 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 
 **Fill under** (in the *Selected decal* panel) does the same for any shape: draw an outline round a lump that isn't round (a long cable stop, two bosses with a strip between them) with any drawing tool, then click **Fill under**. The surface inside the outline is filled for the unwrap; nothing is cut. Keep the decal to cut with (for example Subtract it from a bigger decal), or delete it: the fill stays. Draw the outline round the whole raised part, with a little room: the fill joins the surface where the outline runs. To take a fill away, choose **Bumps**, click inside the area and **Remove**. It works best on tubes and gentle curves, not across a junction.
 
+### Petals (domed areas)
+
+A piece that covers part of a dome (the top of a helmet, a rounded lug) can't lie flat in one: the film would have to stretch too much. **Petals** (in the tool rail, or *Split into petals…* in a piece's ⋯ menu) cuts it into petals that stay joined in the middle:
+
+- Click a piece: yellow lines show the cuts. Click inside it again to move the centre. **Petals** sets how many (3–16), **Turn** rotates them, **Centre** how much stays uncut in the middle. **Apply** (Enter) cuts.
+- The cuts open as far as the surface needs, with curved sides, like the gores of a globe: closed at the tip and widening towards the edge, more on a rounder dome. The cut line on the sheet follows those curved sides, with a small round hole at each tip so the film doesn't tear on.
+- On an almost flat piece the cuts stay closed slits: there's nothing to open.
+- More petals means less stretch. A 45° dome, for example, comes down from about 9.5% stretch in one piece to about 3.5% with 6 petals and about 1.5% with 12.
+
 ---
 
 ## 9. Combining decals

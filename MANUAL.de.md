@@ -295,6 +295,15 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 
 **Darunter auffüllen** (im Feld *Ausgewähltes Decal*) macht dasselbe für jede Form: Zeichne mit einem beliebigen Werkzeug eine Kontur um einen Buckel, der nicht rund ist (ein langer Zuganschlag, zwei Ösen mit einem Steg dazwischen), und klicke **Darunter auffüllen**. Die Oberfläche innerhalb der Kontur wird für die Abwicklung aufgefüllt; geschnitten wird nichts. Behalte das Decal zum Schneiden (zum Beispiel mit Abziehen von einem größeren Decal) oder lösche es: Die Füllung bleibt. Zeichne die Kontur um den ganzen erhabenen Teil, mit etwas Abstand: Die Füllung schließt dort an die Oberfläche an, wo die Kontur verläuft. Zum Entfernen: **Buckel** wählen, in die Fläche klicken, **Entfernen**. Am besten auf Rohren und sanften Rundungen, nicht über eine Verbindung hinweg.
 
+### Blütenblätter (gewölbte Flächen)
+
+Ein Stück, das einen Teil einer Kuppel bedeckt (die Oberseite eines Helms, eine runde Muffe), lässt sich nicht in einem Stück flach legen: Die Folie müsste sich zu stark dehnen. **Blätter** (in der Werkzeugleiste oder *In Blütenblätter teilen…* im ⋯-Menü eines Stücks) schneidet es in Blätter, die in der Mitte verbunden bleiben:
+
+- Klicke ein Stück an: Gelbe Linien zeigen die Schnitte. Klicke erneut hinein, um die Mitte zu verschieben. **Blätter** legt die Anzahl fest (3–16), **Drehen** dreht sie, **Mitte** wie viel in der Mitte ungeschnitten bleibt. **Anwenden** (Enter) schneidet.
+- Die Schnitte öffnen sich so weit, wie die Fläche es braucht, mit gebogenen Seiten wie die Segmente eines Globus: an der Spitze geschlossen und zum Rand hin breiter, bei einer runderen Kuppel mehr. Die Schnittlinie auf dem Bogen folgt diesen gebogenen Seiten, mit einem kleinen runden Loch an jeder Spitze, damit die Folie nicht weiterreißt.
+- Auf einem fast flachen Stück bleiben die Schnitte geschlossene Schlitze: Dort gibt es nichts zu öffnen.
+- Mehr Blätter bedeuten weniger Dehnung. Eine 45°-Kuppel kommt zum Beispiel von etwa 9,5 % Dehnung in einem Stück auf etwa 3,5 % mit 6 Blättern und etwa 1,5 % mit 12.
+
 ---
 
 ## 9. Decals kombinieren

@@ -2048,8 +2048,14 @@ const Core = (() => {
     }
     let aL = 0, aR = 0; const side = new Int8Array(nc);
     for (let c = 0; c < nc; c++) { if (vL[c] > vR[c]) { side[c] = 1; aL += compArea[c]; } else if (vR[c] > vL[c]) { side[c] = -1; aR += compArea[c]; } }
+    // a side that runs into the model's open edge (the rim of a scanned helmet, the cut end of a tube) is the outside: a
+    // closed outline can't enclose the end of the surface. Only when both or neither do, the smaller side is the inside
+    let oL = false, oR = false;
+    for (let f = 0; f < nf && !(oL && oR); f++) { const c = comp[f]; if (c < 0 || !side[c]) continue; if (side[c] > 0 ? oL : oR) continue;
+      for (let k = 0; k < 3; k++) if (topo.fnb[3*f+k] < 0) { if (side[c] > 0) oL = true; else oR = true; break; } }
     let inSide;
-    if (aL > 0 && aR > 0) inSide = (aL < aR) ? 1 : -1;
+    if (aL > 0 && aR > 0 && oL !== oR) inSide = oL ? -1 : 1;
+    else if (aL > 0 && aR > 0) inSide = (aL < aR) ? 1 : -1;
     else if (aL > 0 || aR > 0) { const a1 = aL || aR; inSide = (a1 > areaEst * 3) ? 0 : (aL > 0 ? 1 : -1); } // a lone huge side is the outside
     else inSide = 0;
     if (flip) inSide = inSide === 0 ? (aL > 0 ? 1 : aR > 0 ? -1 : 0) : -inSide;
@@ -2275,6 +2281,11 @@ const Core = (() => {
     const [s0, s1] = vers.get(start), A = side(s0), B = side(s1);
     return A && B ? { A, B } : null;
   }
+  // small dense A x = b (Gauss with partial pivoting); null if singular
+  function solveDense(A, b) { const k = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < k; c++) { let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; if (!(Math.abs(M[p][c]) > 0)) return null; [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < k; r++) if (r !== c) { const fct = M[r][c] / M[c][c]; if (fct) for (let z = c; z <= k; z++) M[r][z] -= fct * M[c][z]; } }
+    const x = new Float64Array(k); for (let c = 0; c < k; c++) x[c] = M[c][k] / M[c][c]; return x.every(Number.isFinite) ? x : null; }
   function flatten(mesh, faces, hintFn, seamDir, darts, shrink, keepFaces) {
     const P = mesh.pos, T = mesh.tri;
     const lv = new Map(), gv = [], lf = [];
@@ -2420,14 +2431,28 @@ const Core = (() => {
     const lo = shrink > 0 ? 1 - shrink : 1, warm = shrink > 0 ? 6 : 0;
     // how much each triangle may shrink is decided once, from the plain unwrap, and then kept: letting it follow its own
     // result each round lets the inside creep smaller and smaller against the held edge
-    const sxF = new Float64Array(m).fill(-1), syF = new Float64Array(m);
-    const iters = (n > 20000 ? 8 : 18) + (shrink > 0 ? 8 : 0);
+    const sxF = new Float64Array(m).fill(-1), syF = new Float64Array(m), thF = new Float64Array(m);
+    // rounds: a few plain ones, then (with tension) a fixed number in which the film is pulled tight, then on until the piece
+    // stops moving. The tightening is bounded on purpose: kept up round after round it creeps (more tension, more film over
+    // the frame) instead of settling, so the result would depend on how long it ran rather than on the shape
+    const ADAPT = 10, minIt = (n > 20000 ? 8 : 18) + (shrink > 0 ? 8 : 0), maxIt = n > 60000 ? 40 : n > 20000 ? 60 : 100;
+    const eTol = 2e-6, eHist = [];
+    const uP = new Float64Array(n), vP = new Float64Array(n); let itersRun = 0;
+    // Anderson acceleration of the rounds (Peng et al. 2018): ARAP settles very slowly where the piece can give in a soft,
+    // large-scale way (how far a dart opens, how a long strip bends): each round moves it a little, and stopping early leaves
+    // it wrong. From the last few rounds it extrapolates where they are heading; a step that would raise the energy is
+    // dropped for the plain round
+    const AAM = 5, N2a = 2 * n, aaG = [], aaF = [], gPrev = new Float64Array(N2a), fPrev = new Float64Array(N2a), gPlain = new Float64Array(N2a);
+    let aaSkip = 0, aaN = 0, aaOn = false, ePrev = Infinity, wasAA = false;
+    const aaReset = () => { aaN = 0; aaG.length = 0; aaF.length = 0; wasAA = false; aaSkip = 0; };
     const u0 = u.slice(), v0 = v.slice();
     const runArap = (adapt) => {
-    for (let it = 0; it < iters; it++) {
+    aaReset(); ePrev = Infinity; eHist.length = 0;
+    for (let it = 0; it < maxIt; it++) {
+      const tighten = adapt && it < warm + ADAPT; uP.set(u); vP.set(v); let eNow = 0;
       bu.fill(0); bv.fill(0);
       const limAll = it >= warm && lo < 1;
-      if (limAll && adapt) { let ch = false; // an edge pulled shorter may stay that short, and is held more softly so it can give
+      if (limAll && tighten) { let ch = false; // an edge pulled shorter may stay that short, and is held more softly so it can give
         for (const [i, j, key, L3] of heldE) { const r = Math.hypot(u[i]-u[j], v[i]-v[j]) / L3; edgeR.set(key, Math.min(1, Math.max(lo, r)));
           const soft = r < 0.999; if (soft !== relaxB.has(key)) { ch = true; if (soft) relaxB.add(key); else relaxB.delete(key); } }
         if (ch) { E1 = buildEdges(true); setDg(); if (dartV.length) for (let i = 0; i < n; i++) { dgD[i] = dg[i]; dgD[n + i] = dg[i]; } } }
@@ -2448,12 +2473,20 @@ const Core = (() => {
           const E=(a+d)/2, F=(a-d)/2, G=(c+b)/2, H=(c-b)/2, Q=Math.hypot(E,H), R=Math.hypot(F,G), a1=Math.atan2(G,F), a2=Math.atan2(H,E), th=(a2-a1)/2, ph=(a2+a1)/2;
           // bigger than the frame: back to true size; smaller: only a weak pull back, so tension is cheap but never free
           const pull = q => { const c = Math.min(1, Math.max(lo, q)); return c + (1 - c) * 0.6; };
-          if (sxF[f] < 0 || !isFinite(sxF[f])) { sxF[f] = pull(Q+R); syF[f] = pull(Q-R); }
+          if (sxF[f] < 0 || !isFinite(sxF[f])) { sxF[f] = pull(Q+R); syF[f] = pull(Q-R); thF[f] = th; }
           // still coming out bigger than the frame (pushed by its neighbours): ask it to shrink more, down to the limit
           // (only a sane triangle, and only a little per round: a folded or wild one would send it off)
-          else if (adapt && Q+R < 1.5 && Q-R > 0.5) { if (Q+R > 1.002) sxF[f] = Math.max(lo, sxF[f] / Math.min(1.02, Q+R)); if (Q-R > 1.002) syF[f] = Math.max(lo, syF[f] / Math.min(1.02, Q-R)); }
-          const sx = sxF[f], sy = syF[f], ct=Math.cos(th), st=Math.sin(th), cp=Math.cos(ph), sp=Math.sin(ph);
-          T00 = cp*sx*ct - sp*sy*st; T01 = -cp*sx*st - sp*sy*ct; T10 = sp*sx*ct + cp*sy*st; T11 = -sp*sx*st + cp*sy*ct;
+          else if (tighten && Q+R < 1.5 && Q-R > 0.5) { if (Q+R > 1.002) sxF[f] = Math.max(lo, sxF[f] / Math.min(1.02, Q+R)); if (Q-R > 1.002) syF[f] = Math.max(lo, syF[f] / Math.min(1.02, Q-R)); }
+          // the directions it shrinks in are also kept once the film is tight: taken from each round's own fit they swap back and
+          // forth where a triangle is shrunk nearly the same both ways, and the piece never settles (it rocks between two shapes)
+          if (tighten) thF[f] = th;
+          const sx = sxF[f], sy = syF[f], ct = Math.cos(thF[f]), st = Math.sin(thF[f]);
+          // the target: this triangle shrunk by sx, sy along those directions; only its rotation is fitted to the current piece
+          const A00 = sx*ct, A01 = -sx*st, A10 = sy*st, A11 = sy*ct; let r00 = 0, r01 = 0, r10 = 0, r11 = 0;
+          for (let k = 0; k < 3; k++) { const a=(k+1)%3, b=(k+2)%3, i=lf[f][a], j=lf[f][b], w=wc(f,k), du=u[i]-u[j], dv=v[i]-v[j], dx=X[f*6+2*a]-X[f*6+2*b], dy=X[f*6+2*a+1]-X[f*6+2*b+1];
+            const ax = A00*dx + A01*dy, ay = A10*dx + A11*dy; r00 += w*du*ax; r01 += w*du*ay; r10 += w*dv*ax; r11 += w*dv*ay; }
+          const pr = Math.atan2(r10 - r01, r00 + r11), cp = Math.cos(pr), sp = Math.sin(pr); void ph;
+          T00 = cp*A00 - sp*A10; T01 = cp*A01 - sp*A11; T10 = sp*A00 + cp*A10; T11 = sp*A01 + cp*A11;
         }
         for (let k = 0; k < 3; k++) {
           const a=(k+1)%3, b=(k+2)%3, i=lf[f][a], j=lf[f][b], w=wc(f,k);
@@ -2461,8 +2494,12 @@ const Core = (() => {
           let rx = T00*dx + T01*dy, ry = T10*dx + T11*dy;
           if (limAll && adapt && vB[i] && vB[j]) { const r = edgeR.get(i < j ? K(i, j) : K(j, i)); if (r !== undefined) { const tl = Math.hypot(rx, ry), L = Math.hypot(dx, dy) * r; if (tl > 1e-12) { rx *= L / tl; ry *= L / tl; } } } // held edge: its own length, never over the frame's
           bu[i]+=w*rx; bv[i]+=w*ry; bu[j]-=w*rx; bv[j]-=w*ry;
+          const eu = u[i] - u[j] - rx, ev = v[i] - v[j] - ry; eNow += w * (eu*eu + ev*ev);
         }
       }
+      // the accelerated step made things worse: take the plain round instead (the history is kept; no extrapolation next round)
+      if (wasAA && eNow > ePrev * (1 + 1e-9)) { for (let i = 0; i < n; i++) { u[i] = gPlain[i]; v[i] = gPlain[n + i]; } wasAA = false; aaSkip = 1; it--; continue; }
+      ePrev = eNow; wasAA = false;
       if (dartV.length) { // side B of every cut is side A turned about the tip: B = R·A + (I−R)·tip, solved as one with u and v together
         for (const dv of dartV) { const tx = u[dv.tip], ty = v[dv.tip]; let sA = 0;
           for (let z = 1; z < dv.A.length - 1; z++) { const a = dv.A[z], fs = vFacesD.get(a) || []; let cx = 0, cy = 0; for (const f of fs) { const t = lf[f]; cx += (u[t[0]] + u[t[1]] + u[t[2]]) / 3; cy += (v[t[0]] + v[t[1]] + v[t[2]]) / 3; }
@@ -2477,6 +2514,27 @@ const Core = (() => {
       if (arapF) { arapF(bu, u); arapF(bv, v); }
       else { cgSolve(applyL, dg, bu, u, freeA, 1e-7, 600); cgSolve(applyL, dg, bv, v, freeA, 1e-7, 600); }
       }
+      itersRun = it + 1;
+      aaOn = !tighten && it >= warm; // only once the targets are fixed: while the film is being pulled tight the rounds aren't one map
+      if (aaOn) { const g = gPlain; for (let i = 0; i < n; i++) { g[i] = u[i]; g[n + i] = v[i]; }
+        const f = new Float64Array(N2a); for (let i = 0; i < n; i++) { f[i] = u[i] - uP[i]; f[n + i] = v[i] - vP[i]; }
+        if (aaN > 0) { const dG = new Float64Array(N2a), dF = new Float64Array(N2a); for (let q = 0; q < N2a; q++) { dG[q] = g[q] - gPrev[q]; dF[q] = f[q] - fPrev[q]; }
+          aaG.push(dG); aaF.push(dF); if (aaG.length > AAM) { aaG.shift(); aaF.shift(); } }
+        gPrev.set(g); fPrev.set(f); aaN++;
+        const k = aaF.length;
+        if (aaSkip > 0) aaSkip--; else if (k) { // least squares: the mix of past differences that best cancels the current residual (normal equations, a little regularised)
+          const A = Array.from({ length: k }, () => new Float64Array(k)), bb = new Float64Array(k);
+          for (let a = 0; a < k; a++) { for (let c = a; c < k; c++) { let sm = 0; const Fa = aaF[a], Fc = aaF[c]; for (let q = 0; q < N2a; q++) sm += Fa[q] * Fc[q]; A[a][c] = A[c][a] = sm; }
+            let sm = 0; const Fa = aaF[a]; for (let q = 0; q < N2a; q++) sm += Fa[q] * f[q]; bb[a] = sm; }
+          let tr = 0; for (let a = 0; a < k; a++) tr += A[a][a]; for (let a = 0; a < k; a++) A[a][a] += 1e-10 * tr + 1e-300;
+          const gam = solveDense(A, bb);
+          if (gam) { for (let a = 0; a < k; a++) { const ga = gam[a], Ga = aaG[a]; for (let i = 0; i < n; i++) { u[i] -= ga * Ga[i]; v[i] -= ga * Ga[n + i]; } }
+            if (dartV.length) { for (let i = 0; i < n; i++) { xD[i] = u[i]; xD[n + i] = v[i]; } expandD(xD); for (let i = 0; i < n; i++) { u[i] = xD[i]; v[i] = xD[n + i]; } }
+            wasAA = true; } } }
+      // settled: the energy has stopped going down (over the last few rounds, not just one: a soft mode creeps a tiny bit each
+      // round and adds up, so a small step alone doesn't mean it's done)
+      if (!tighten && it >= warm) eHist.push(eNow); else eHist.length = 0;
+      if (it + 1 >= minIt && eHist.length > 6 && (eHist[eHist.length - 7] - eNow) <= eTol * eNow + 1e-12 * m) break;
     }
     };
     // how good a result is: triangles turned inside out first, then the worst distortion
@@ -2607,7 +2665,16 @@ const Core = (() => {
         for (let j = 0; j < N; j++) { const k2 = (j + 1) % N, sc = Math.min(dPl(outline[j], A) + dPl(outline[k2], B), dPl(outline[j], B) + dPl(outline[k2], A));
           if (sc < bs) { bs = sc; bj = j; bg = Math.hypot(outline[k2][0] - outline[j][0], outline[k2][1] - outline[j][1]); } }
         void W; void i;
-        if (bj >= 0 && bg > open * 0.2 && bs < Math.max(1.5, open * 0.5)) { if (dartInfo[k]) dartInfo[k].uvV = [tip.slice(), outline[bj].slice(), outline[(bj + 1) % outline.length].slice()]; outline.splice(bj + 1, 0, ...tipHole(outline[bj], tip)); }
+        if (bj >= 0 && bg > open * 0.2 && bs < Math.max(1.5, open * 0.5)) { const m1 = outline[bj], m2 = outline[(bj + 1) % outline.length]; if (dartInfo[k]) dartInfo[k].uvV = [tip.slice(), m1.slice(), m2.slice()];
+          // a free cut (petals) keeps its curved sides: the cut line follows each side's own edge from the mouth to the tip,
+          // not a straight line, which would cut into the film where the side bows out (or leave a sliver where it bows in)
+          let side1 = [], side2 = [];
+          if (typeof darts[k].v !== 'number') { const [s1, s2] = dPl(m1, A) <= dPl(m1, B) ? [A, B] : [B, A], rr = q => Math.hypot(q[0] - tip[0], q[1] - tip[1]);
+            const inner = (S, m) => { const r = rr(m); return S.slice(0, -1).filter(q => rr(q) < r - 1e-6 && rr(q) > hr * 2.2).map(q => q.slice()); };
+            // the cut runs along mesh edges, a fine staircase: smooth it out (ends kept) so the plotter cuts a clean curve
+            const smooth = L => { if (L.length < 3) return L; let a = L; for (let it = 0; it < 8; it++) a = a.map((q, i) => i === 0 || i === a.length - 1 ? q : [0.25 * a[i-1][0] + 0.5 * q[0] + 0.25 * a[i+1][0], 0.25 * a[i-1][1] + 0.5 * q[1] + 0.25 * a[i+1][1]]); return a; };
+            side1 = smooth([m1, ...inner(s1, m1), tip]).slice(1, -1); side2 = smooth([tip, ...inner(s2, m2).reverse(), m2]).slice(1, -1); }
+          outline.splice(bj + 1, 0, ...side1, ...tipHole(side1.length ? side1[side1.length - 1] : m1, tip), ...side2); }
         else { const pv = outline[(i - 1 + N) % N], nx = outline[(i + 1) % N], dd = (p, q) => Math.hypot(p[0]-q[0], p[1]-q[1]);
           const [p0, p1] = dd(pv, A[0]) + dd(B[0], nx) <= dd(pv, B[0]) + dd(A[0], nx) ? [A[0], B[0]] : [B[0], A[0]]; outline.splice(i, 1, p0, ...tipHole(p0, tip), p1); }
       }
@@ -5109,7 +5176,7 @@ function restoreDecals(list, msg, fname) {
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
-        dartV: Array.isArray(dd.darts) && Array.isArray(dd.dartV) && dd.dartV.length === dd.darts.length && dd.darts.every(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))) ? dd.dartV.slice(0, 24).map(x => typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(60, x)) : null) : undefined };
+        dartV: Array.isArray(dd.darts) && Array.isArray(dd.dartV) && dd.dartV.length === dd.darts.length && dd.darts.every(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))) ? dd.dartV.slice(0, 24).map(x => x === 'free' ? 'free' : typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(60, x)) : null) : undefined };
       S.decals.push(d); made.push(d);
     }
     // live combinations keep their numbers apart from the decals' own ids
@@ -6327,7 +6394,7 @@ self.onmessage = e => { const m = e.data;
 })();
 // the unwraps solveNow(d) will ask for first (darts without chosen angles are worked out by trying several: left to solveNow)
 function solveJobs(d) {
-  if (!S.model || !d.closed || d.ctrl.length < 3 || (d.darts?.length && d.darts.some((_, i) => typeof d.dartV?.[i] !== 'number'))) return [];
+  if (!S.model || !d.closed || d.ctrl.length < 3 || (d.darts?.length && d.darts.some((_, i) => !dartVSet(d.dartV?.[i])))) return [];
   try { const mc = mergedCtrl(d), dir = d.seamDir || null, nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null, J = [[mc || d.ctrl, d.flip, dir, dts]];
     if (nd.length) J.push([mc || d.ctrl, d.flip, dir, d.darts?.length ? dartList(d) : null]);
     if (mc?.holes?.length) for (const h of mc.holes) J.push([h, false, null, null]);
@@ -6336,30 +6403,22 @@ function solveJobs(d) {
 }
 // unwrap these decals' parts on all cores first, then the usual (now instant) unwrap; with a progress note for several
 function prepareUnwraps(list, progress) { const jobs = list.flatMap(solveJobs); return jobs.length ? POOL.prefetch(jobs, progress).catch(() => 0) : Promise.resolve(0); }
-// how good a cut is: the worst excess and stretch near it, each against the film's limit (plus a little of the average)
-function cutScore(r, polys) {
-  if (!r || r.error || !r.faceSig) return 1e9;
-  const { mesh } = S.model, T = mesh.tri, P = mesh.pos, fl = foldAt(), sl = filmMax();
-  const near = polys.map(p => { let L = 0; for (let i = 1; i < p.length; i++) L += dist3(p[i-1], p[i]); return { p, R: Math.max(8, L * 1.2) }; });
-  let mf = 0, mt = 0, sf = 0, st = 0, a = 0;
-  for (const [f, g] of r.faceSig) { const c = [0, 1, 2].map(k => (P[T[3*f]*3+k] + P[T[3*f+1]*3+k] + P[T[3*f+2]*3+k]) / 3);
-    if (!near.some(({ p, R }) => p.some(q => dist3(q, c) < R))) continue;
-    const fo = Math.max(0, g[0] - 1), te = Math.max(0, 1 - g[1]); mf = Math.max(mf, fo); mt = Math.max(mt, te); sf += fo; st += te; a++; }
-  return a ? Math.max(mf / fl, mt / sl) + 0.25 * (sf / a / fl + st / a / sl) : 1e9;
-}
 // cuts without a width yet get the one that leaves the least excess and stretch around them: try a few, then refine
 function autoDartV(d) {
-  const vs = d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? d.dartV[i] : null);
+  const vs = d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null);
   if (vs.every(x => x !== null)) { d.dartV = vs; return; }
-  const mc = mergedCtrl(d), ctrl = mc || d.ctrl, dir = d.seamDir || null, done = new Set();
+  // the V of each new cut is how far the film itself opens it: one unwrap with those cuts left free (both sides keep their
+  // length, the opening is whatever the surface needs), then that angle is kept, so the cut on the sheet is a clean V.
+  // (This used to try a handful of fixed angles, one cut at a time, with a full unwrap for each: slow on big pieces, and
+  // only as exact as the steps tried)
+  const mc = mergedCtrl(d), ctrl = mc || d.ctrl, dir = d.seamDir || null;
+  const r = solveOne(ctrl, d.flip, dir, d.darts.map((p, k) => typeof vs[k] === 'number' ? Object.assign(p.slice(), { v: vs[k] }) : p.slice()));
+  const ang = k => { const x = r && !r.error && r.darts?.[k]; return x && !x.slit && isFinite(x.angle) ? Math.max(0, Math.min(60, x.angle)) : 0; };
+  const done = new Set();
   for (let i = 0; i < vs.length; i++) { if (vs[i] !== null || done.has(i)) continue;
     const j = dartPartner(d, i), g = j >= 0 && vs[j] === null ? [i, j] : [i]; g.forEach(k => done.add(k));
-    const polys = g.map(k => d.darts[k]), memo = new Map();
-    const score = th => { if (memo.has(th)) return memo.get(th); g.forEach(k => { vs[k] = th; });
-      const r = solveOne(ctrl, d.flip, dir, d.darts.map((p, k) => Object.assign(p.slice(), { v: vs[k] ?? 0 }))), sc = cutScore(r, polys) + th * 1e-4; memo.set(th, sc); return sc; };
-    let best = 0; for (const th of [0, 5, 10, 16, 24, 32]) if (score(th) < score(best)) best = th;
-    for (const th of [best - 3, best + 3]) if (th >= 0 && score(th) < score(best)) best = th;
-    g.forEach(k => { vs[k] = best; }); }
+    const a = g.reduce((t, k) => t + ang(k), 0) / g.length; // a mirrored pair gets one angle
+    g.forEach(k => { vs[k] = Math.round(a * 10) / 10; }); }
   d.dartV = vs;
 }
 // each cut with its V angle on the sheet (degrees, in d.dartV next to d.darts; empty = not chosen yet)
@@ -6380,6 +6439,9 @@ function notchDarts(d, merged) {
   return out;
 }
 const dartList = d => d.darts.map((p, i) => Object.assign(p.slice(), { v: typeof d.dartV?.[i] === 'number' ? d.dartV[i] : undefined }));
+// a cut's V: a number is a straight V of that angle; 'free' is a cut that opens as the surface needs, with curved sides (petals
+// on a dome: the gap grows towards the edge much faster than a straight V, like the gores of a globe); null = not chosen yet
+function dartVSet(x) { return typeof x === 'number' || x === 'free'; }
 function solveNow(d) {
   // editing a piece of a live combination by hand fixes the combination first
   if (d.liveOf != null && !S.recomputing && !S.restoring && S.decals.includes(d)) applyCombo(d.liveOf, true);
@@ -7162,7 +7224,7 @@ function spotStretch(r, c, rad) { const { mesh } = S.model, T = mesh.tri, P = me
 // set one cut's V width by hand (its mirror image follows) and unwrap again
 function setDartV(d, k, th) {
   if (!d || !d.darts?.[k]) return; pushHistory('V width');
-  const vs = d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? d.dartV[i] : null), j = dartPartner(d, k); vs[k] = +th.toFixed(1); if (j >= 0) vs[j] = vs[k]; d.dartV = vs;
+  const vs = d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null), j = dartPartner(d, k); vs[k] = +th.toFixed(1); if (j >= 0) vs[j] = vs[k]; d.dartV = vs;
   const was = d.res?.stretchMax || 0; d.stale = false; setBusy(tr('Unwrapping…'));
   setTimeout(() => { solveNow(d); reliefCache.map.clear(); setBusy(false); updateUI();
     flash((th < 0.5 ? tr('Cut closed to a plain slit.') : tr('V opened to {0}°.').replace('{0}', th.toFixed(0)) + (d.res?.darts?.[k]?.len3 ? ' ' + tr('Base {0} mm.').replace('{0}', (2 * d.res.darts[k].len3 * Math.sin(th * Math.PI / 360)).toFixed(1)) : '')) + ' ' + tr('Stretch {0}% → {1}%.').replace('{0}', (was * 100).toFixed(1)).replace('{1}', ((d.res?.stretchMax || 0) * 100).toFixed(1))); }, 20);
@@ -7193,7 +7255,7 @@ function splitPetals(d, N, cap = 0.18, turn = 0, cuv = null) {
   if (polys.length < 2) { flash(tr('This piece is too small or irregular to split into petals.')); return; }
   const before = d.res.stretchMax || 0; pushHistory('Split into petals');
   const pair = poly => { if (!(d.mirror && d.mergedMap)) return [poly]; const m = poly.map(p => reflect(p).map(v => +v.toFixed(4))); return poly.every((p, i) => dist3(p, m[i]) < 4) ? [poly] : [poly, m]; };
-  addDarts(d, polys.flatMap(p => pair(p).map(q => [q, null]))); d.stale = false;
+  addDarts(d, polys.flatMap(p => pair(p).map(q => [q, 'free']))); d.stale = false; // free: each petal edge follows the surface, curved like a globe gore
   setBusy(tr('Splitting into petals…'));
   setTimeout(() => { solveNow(d); reliefCache.map.clear(); setBusy(false); renderList(); renderSheet(); updateUI();
     flash(tr('{0} petals. Stretch {1}% → {2}%. Remove cuts or Undo takes them out again.').replace('{0}', polys.length).replace('{1}', (before * 100).toFixed(1)).replace('{2}', ((d.res?.stretchMax || 0) * 100).toFixed(1))); }, 30);
@@ -7234,7 +7296,7 @@ function openPetalMenu(anchor, d) {
 }
 // add cuts with their V widths (null: picked automatically on the next unwrap)
 function addDarts(d, list) { const n0 = d.darts?.length || 0, vs = (d.dartV || []).slice(0, n0); while (vs.length < n0) vs.push(null);
-  d.darts = [...(d.darts || []), ...list.map(x => x[0])]; d.dartV = [...vs, ...list.map(x => typeof x[1] === 'number' ? x[1] : null)]; }
+  d.darts = [...(d.darts || []), ...list.map(x => x[0])]; d.dartV = [...vs, ...list.map(x => dartVSet(x[1]) ? x[1] : null)]; }
 function applyRelief(d, only) {
   if (staleDecals().length) { flushStaleThen(() => applyRelief(d, only)); return; }
   let cuts = reliefSuggest(d); if (only) cuts = cuts.filter((c, i) => only.includes(i));
