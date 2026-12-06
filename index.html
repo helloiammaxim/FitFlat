@@ -1037,6 +1037,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="railgrp" role="group" aria-label="Tool">
             <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
+            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 1.3-3 3-3h10c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H7c-1.7 0-3-1.3-3-3z" stroke-dasharray="2.4 2.4"/><path d="M8 9.5h8M8 12h8M8 14.5h5"/></svg><span>Area</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
             <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
@@ -1078,6 +1079,13 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="How far from the centre the cuts stop: the uncut middle that holds the petals together">Centre <input type="number" id="petalCap" style="width:4.2em" min="5" max="60" step="1" value="18"> %</label>
               <button class="btn" id="petalCentre" title="Put the centre back in the middle of the piece">Centre in middle</button>
               <button class="btn primary" id="petalApply" title="Cut the petals (Enter)">Apply</button>
+            </div>
+            <div class="bumpbar" id="areaBar" hidden>
+              <span id="areaNote">Click a surface or a tube</span>
+              <label class="clip" title="Edges sharper than this are the border of the area. Lower: smaller areas; higher: the area runs over softer edges">Edge <input type="number" id="areaAng" style="width:4.2em" min="5" max="85" step="5" value="30"> °</label>
+              <label class="clip" title="How far the film stays in from the edges">Gap <input type="number" id="areaGap" style="width:4.2em" min="0" max="20" step="0.5" value="1"> mm</label>
+              <label class="clip" title="On a round tube: where the seam goes. Auto: underneath, or at the back on an upright tube">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label>
+              <label class="clip" title="On a round tube: the gap between the two edges at the seam">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0.1" max="5" step="0.1" value="0.5"> mm</label>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
               <label class="clip" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
@@ -2066,6 +2074,12 @@ const Core = (() => {
       if (c >= 0 && inSide !== 0 && side[c] === inSide) { inside[f] = 1; region[f] = 1; }
       if (barrier[f]) region[f] = 1;
     }
+    // the strip round the outline, beyond it, stays out where it folds over a sharp edge of the model (the outline runs close
+    // beside a panel edge): those faces can't lie flat with the rest and would only pull the film out of shape near the edge
+    for (let f = 0; f < nf; f++) { if (!region[f] || inside[f] || chain.has(f)) continue; let best = -1;
+      for (let k = 0; k < 3 && best < 0.7; k++) { const v = T[3*f+k]; for (let q = topo.vfStart[v]; q < topo.vfStart[v+1]; q++) { const g = topo.vf[q]; if (!chain.has(g) && !inside[g]) continue;
+        best = Math.max(best, N[3*f]*N[3*g] + N[3*f+1]*N[3*g+1] + N[3*f+2]*N[3*g+2]); } }
+      if (best < 0.7) region[f] = 0; }
     for (let c = 0; c < nc; c++) if (inSide !== 0 && side[c] === inSide) insideArea += compArea[c];
     // fill unvoted small holes fully enclosed (no open boundary)
     for (let c = 0; c < nc; c++) {
@@ -2683,7 +2697,16 @@ const Core = (() => {
     // every face the decal touches: inside, under the outline, and the ones the outline only clips between samples (long thin triangles)
     const set = new Set(reg.faces); for (const s of samples) set.add(s.face);
     let mx = 0, wsum = 0, asum = 0;
-    for (const f of set) { const st = fl.stretch[fl.localFace.get(f)]; mx = Math.max(mx, st); wsum += st*topo.area[f]; asum += topo.area[f]; }
+    // the numbers count the film only: of the strip of faces round the outline, those wholly outside it are left out (beside
+    // an edge of the model that strip reaches over the edge, and those faces can't lie flat at all; they aren't film)
+    const core = new Set(reg.insideFaces), inOut = (() => { const O = outline, n = O.length; if (n < 3) return () => true;
+      let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity; for (const q of O) { mnx = Math.min(mnx, q[0]); mxx = Math.max(mxx, q[0]); mny = Math.min(mny, q[1]); mxy = Math.max(mxy, q[1]); }
+      const G = 64, cw = (mxx - mnx) / G || 1, ch = (mxy - mny) / G || 1, rows = Array.from({ length: G }, () => []);
+      for (let i = 0; i < n; i++) { const a = O[i], b = O[(i + 1) % n], r0 = Math.max(0, Math.min(G - 1, Math.floor((Math.min(a[1], b[1]) - mny) / ch))), r1 = Math.max(0, Math.min(G - 1, Math.floor((Math.max(a[1], b[1]) - mny) / ch))); for (let r = r0; r <= r1; r++) rows[r].push(i); }
+      return (x, y) => { if (x < mnx || x > mxx || y < mny || y > mxy) return false; const r = rows[Math.max(0, Math.min(G - 1, Math.floor((y - mny) / ch)))]; let c = false;
+        for (const i of r) { const a = O[i], b = O[(i + 1) % n]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) c = !c; } return c; }; })();
+    const film = f => { if (core.has(f)) return true; const l = fl.localFace.get(f); if (l === undefined) return false; const t = fl.lf[l]; return t.some(i => inOut(fl.u[i], fl.v[i])); };
+    for (const f of set) { if (!film(f)) continue; const st = fl.stretch[fl.localFace.get(f)]; mx = Math.max(mx, st); wsum += st*topo.area[f]; asum += topo.area[f]; }
     const faceStretch = new Map(), faceSig = new Map(); for (const f of set) { const l = fl.localFace.get(f); faceStretch.set(f, fl.stretch[l]); faceSig.set(f, [fl.sv[2*l], fl.sv[2*l+1]]); }
     let area = 0; for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i+1)%outline.length]; area += a[0]*b[1]-b[0]*a[1]; }
     const uvOf = (f, b) => { const lfi = fl.localFace.get(f); if (lfi === undefined) return null; const t = fl.lf[lfi]; return [b[0]*fl.u[t[0]] + b[1]*fl.u[t[1]] + b[2]*fl.u[t[2]], b[0]*fl.v[t[0]] + b[1]*fl.v[t[1]] + b[2]*fl.v[t[2]]]; };
@@ -3332,7 +3355,7 @@ const $ = s => document.querySelector(s);
 // only work in one place (placing artwork, the knife, the notch tool) are translated only there.
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const KEYMAP = [ // id, group, label, built-in keys, where it works
-  ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
+  ['draw', 'Tools', 'Draw', ['D']], ['edit', 'Tools', 'Edit (select and move)', ['V']], ['knife', 'Tools', 'Cut', ['K']], ['area', 'Tools', 'Area: a surface or tube as a decal', ['A']], ['sheet', 'Tools', 'Sheet edit: the cut sheet over the whole window', ['E']],
   ['save', 'Project', 'Save', ['Ctrl+S']], ['open', 'Project', 'Open a saved project', ['Ctrl+O']], ['undo', 'Project', 'Undo', ['Ctrl+Z']], ['redo', 'Project', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y']],
   ['unwrap', 'Unwrap', 'Unwrap what changed', ['U']], ['unwrapNow', 'Unwrap', 'Unwrap now', ['Shift+Space']], ['live', 'Unwrap', 'Live unwrap on or off', ['L']], ['seam', 'Unwrap', 'Seam snap on or off', ['J']],
   ['p1', 'Panels', 'Decal panel', ['1']], ['p2', 'Panels', 'Sheet panel', ['2']], ['p3', 'Panels', 'View panel', ['3']],
@@ -4656,7 +4679,7 @@ function applyKeyLabels() {
   const t = id => comboText(keysOf(KEYMAP.find(a => a.id === id))[0]);
   document.querySelectorAll('[data-m="save"] kbd').forEach(k => k.textContent = t('save')); document.querySelectorAll('[data-m="lib"] kbd').forEach(k => k.textContent = t('open'));
   const tip = (sel, id, base) => { const el = $(sel); if (el) el.title = tr(base) + ' (' + t(id) + ')'; };
-  tip('#modeEdit', 'edit', 'Move, add and delete points'); tip('#modeDraw', 'draw', 'Draw new outlines'); tip('#modeKnife', 'knife', 'Draw a cut line across decals, then apply it'); tip('#undo', 'undo', 'Undo'); tip('#redo', 'redo', 'Redo');
+  tip('#modeEdit', 'edit', 'Move, add and delete points'); tip('#modeDraw', 'draw', 'Draw new outlines'); tip('#modeKnife', 'knife', 'Draw a cut line across decals, then apply it'); tip('#modeArea', 'area', 'Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam'); tip('#undo', 'undo', 'Undo'); tip('#redo', 'redo', 'Redo');
 }
 // Help > Keyboard shortcuts: the same keys the app listens for. Click a key to set your own (Settings > Keyboard shortcuts opens the same page)
 function openKeys() {
@@ -5643,6 +5666,7 @@ function onDown(e) {
   }
   if (S.mode === 'bump') { stopAll(e); bumpPress(e, x, y); return; }
   if (S.mode === 'petal') { stopAll(e); petalClick(x, y); return; }
+  if (S.mode === 'area') { stopAll(e); areaClick(x, y); return; }
   if (S.mode === 'knife') { // the knife works in the view: clicks off the model are fine
     stopAll(e);
     if (S.knife.length >= 3 && !S.knifeClosed) { const f = screenOf(S.knife[0].w); if (Math.hypot(f.x - x, f.y - y) < 12) { closeKnifeLoop(); renderKnife(); updateUI(); flash('Loop closed. Apply cut removes its area from the decals it overlaps.'); return; } }
@@ -5874,7 +5898,8 @@ function hoverCursor(x, y, e) {
   if (S.mode === 'bump' && e.buttons) return; // dragging: the drag sets the cursor
   if (S.mode === 'bump' && !e.buttons) { const h = S.model?.bumps?.length ? pickAt(x, y) : null, i = h ? S.model.bumps.findIndex(b => inBump(b, h.p, 1.1)) : -1;
     if (i !== (S.bumpHover ?? -1)) { S.bumpHover = i; renderBumps(); } canvas.style.cursor = i >= 0 ? 'move' : 'crosshair'; return; }
-  if (S.placing || S.mode === 'knife' || S.mode === 'bump' || S.mode === 'petal' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
+  if (S.mode === 'area' && !e.buttons) areaHover(x, y);
+  if (S.placing || S.mode === 'knife' || S.mode === 'bump' || S.mode === 'petal' || S.mode === 'area' || (S.mode === 'draw' && S.drawShape !== 'free')) { canvas.style.cursor = 'crosshair'; return; }
   const hh = hitHandle(x, y);
   const add = e && (e.ctrlKey || e.metaKey);
   canvas.style.cursor = hh ? (e?.altKey && hh.kind === 'p' ? 'not-allowed' : hh.kind === 'p' ? 'move' : 'grab') : add && S.active ? 'copy' : S.mode === 'draw' ? 'crosshair' : '';
@@ -6090,7 +6115,7 @@ window.addEventListener('keydown', e => {
   if ((vk === '0' || e.code === 'Digit0' || e.key === 'Home') && S.model) { fitView(); e.preventDefault(); }
   if (e.altKey && e.key.toLowerCase() === 'z' || e.code === 'KeyZ' && e.altKey) { setModelOpacity(S.modelOpacity < 1 ? 1 : S.lastXray); e.preventDefault(); return; }
   // tools: D draw, V edit (select, as in most design apps), K knife
-  const tool = !mod && !e.altKey && !S.placing && S.model && { d: 'draw', v: 'edit', k: 'knife' }[e.key.toLowerCase()];
+  const tool = !mod && !e.altKey && !S.placing && S.model && { d: 'draw', v: 'edit', k: 'knife', a: 'area' }[e.key.toLowerCase()];
   if (tool) { if (S.mode !== tool) setMode(tool); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'j' && S.model) { setSeamSnap(!S.seamSnap); e.preventDefault(); return; }
   if (!mod && e.key.toLowerCase() === 'l' && S.model) { setLiveUnwrap(!S.liveUnwrap); e.preventDefault(); return; }
@@ -6806,7 +6831,8 @@ function setMode(m) {
   else if (S.active && !S.active.closed) S.drawing = S.active; // carry on drawing an open line
   if (m !== 'draw') S.vline = null;
   if (m !== 'knife') { S.knife = []; S.knifeRuns = []; S.knifeClosed = false; renderKnife(); }
-  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump'], ['#modePetal', 'petal']]) $(id).setAttribute('aria-pressed', m === k);
+  for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump'], ['#modePetal', 'petal'], ['#modeArea', 'area']]) $(id).setAttribute('aria-pressed', m === k);
+  if (m !== 'area') { areaLast = null; renderArea(null); }
   if (m !== 'petal' && S.petal) { S.petal = null; renderPetals(); }
   if ((m === 'bump') !== (S.bumpOn || false)) { S.bumpOn = m === 'bump'; renderBumps(); if (m === 'bump') flash(S.model?.bumps?.length ? 'Bumps: click one to change it, or click another cable stop or boss to add it.' : 'Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it.'); }
   renderHandles(); updateUI();
@@ -6817,6 +6843,10 @@ $('#modeCut').addEventListener('click', () => setMode('cut'));
 $('#modeKnife').addEventListener('click', () => setMode('knife'));
 $('#modeBump').addEventListener('click', () => setMode('bump'));
 $('#modePetal').addEventListener('click', () => setMode('petal'));
+$('#modeArea').addEventListener('click', () => setMode('area'));
+for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', 'sgap']]) $(id).addEventListener('change', e => { const v = +e.target.value; if (!Number.isFinite(v)) { updateUI(); return; }
+  areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0.1, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); updateUI(); });
+$('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); updateUI(); });
 for (const [id, k] of [['#petalN', 'n'], ['#petalTurn', 'turn'], ['#petalCap', 'cap']]) $(id).addEventListener('input', e => { const v = +e.target.value; if (!Number.isFinite(v)) return; petalOpt[k] = k === 'n' ? Math.max(3, Math.min(16, Math.round(v))) : k === 'cap' ? Math.max(5, Math.min(60, v)) : v; renderPetals(); });
 $('#petalCentre').addEventListener('click', () => { if (S.petal) { S.petal.c = null; renderPetals(); } });
 $('#petalApply').addEventListener('click', () => petalApply());
@@ -6943,6 +6973,7 @@ function hintText() {
   if (S.boolOp) return `${BOOL_NAMES[S.boolOp.op]}: click the second decal (on the model or in the list)${S.boolOp.op === 'difference' ? ' to cut away from ' + S.boolOp.a.name : ''}. Esc cancels.`;
   if (S.placing) return S.placeHit ? 'Check the orange preview. Alt + scroll resizes, Ctrl + scroll rotates (Shift for bigger steps). Apply (Enter) adds it; click elsewhere to move it.' : 'Move over the model to see the artwork, click to place a preview. Alt + scroll resizes, Ctrl + scroll rotates. Esc cancels.';
   if (S.mode === 'draw' && S.vline) return S.vline.pts.length < 3 ? 'Outline in the view: click on or off the model to add points, or drag to draw freehand. Where the line runs off the model, the decal follows the edge of the surface. Space + drag turns the view. Backspace removes the last point, Esc cancels.' : 'Keep clicking on or off the model. Click the first point, press Enter or Close shape to finish; the outline is projected onto the visible surface. Backspace removes the last point, Esc cancels.';
+  if (S.mode === 'area') return areaLast?.plan.kind === 'tube' ? 'Area: the blue line wraps this tube between its joints, with one seam. Click to make it a decal; Seam in the bar above says where the seam goes.' : areaLast?.plan.kind === 'surface' ? 'Area: the blue outline follows the edges of this surface, the set gap in from them. Click to make it a decal. Edge in the bar above sets how sharp an edge has to be.' : 'Area: move over the model to see the area under the pointer, then click to make it a decal. With Mirror on, the other side gets it too.';
   if (S.mode === 'petal') return S.petal ? 'Petals: the yellow lines show the cuts. Set the number, turn and centre size above; click inside the piece to move the centre. Enter cuts, Esc lets go.' : 'Petals: click a closed piece over a domed area. FitFlat plans cuts from its edge towards the middle, so each petal lies nearly flat.';
   if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it, or drag round any area to fill it by hand. FitFlat fills it for the unwrap; for a clicked bump, the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
   if (S.mode === 'knife' && S.knifeClosed) return knifeThru() ? 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal under it, front and back, leaving a hole if it sits inside. Esc clears it.' : 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal it overlaps on the visible side, leaving a hole if it sits inside. Esc clears it.';
@@ -7282,6 +7313,236 @@ function petalApply() {
   const P = S.petal, d = P && S.decals.find(x => x.id === P.id); if (!d) return;
   S.petal = null; renderPetals(); splitPetals(d, petalOpt.n, petalOpt.cap / 100, petalOpt.turn, P.c); updateUI();
 }
+// ---------- Area: click a surface and it becomes a decal ----------
+// A car panel, a fairing, a flat face on a frame: the area grows from the click across the surface until it meets an edge
+// sharper than the set angle (or the end of the model). Its border, held the set gap in from those edges, is the outline.
+// A round tube has no such edges (its joints are rounded), so there the area is the tube itself: the stretch between its
+// joints, all the way round, with one straight seam on the side where it shows least.
+const AREA_DEF = { ang: 30, gap: 1, seam: 'auto', sgap: 0.5 };
+const areaOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-area') || 'null'); if (o && typeof o === 'object') return { ...AREA_DEF, ...o }; } catch (e) {} return { ...AREA_DEF }; })();
+const saveAreaOpt = () => { try { localStorage.setItem('fitflat-area', JSON.stringify(areaOpt)); } catch (e) {} };
+let areaObj = null, areaHoverT = 0;
+// faces joined across edges no sharper than the angle get the same label
+function creaseLabels() {
+  const M = S.model, ang = areaOpt.ang; if (M._crease && M._crease.ang === ang) return M._crease;
+  const T = M.mesh.tri, N = M.topo.normal, fnb = M.topo.fnb, A = M.topo.area, nf = T.length / 3, lab = new Int32Array(nf).fill(-1), cs = Math.cos(ang * Math.PI / 180), area = [], st = [];
+  for (let f0 = 0; f0 < nf; f0++) { if (lab[f0] >= 0) continue; const L = area.length; let a = 0; lab[f0] = L; st.push(f0);
+    while (st.length) { const f = st.pop(); a += A[f];
+      for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g < 0 || lab[g] >= 0) continue;
+        if (N[3*f]*N[3*g] + N[3*f+1]*N[3*g+1] + N[3*f+2]*N[3*g+2] < cs) continue; lab[g] = L; st.push(g); } }
+    area.push(a); }
+  const pieceA = new Map(); for (let f = 0; f < nf; f++) { const p = M.topo.piece[f]; pieceA.set(p, (pieceA.get(p) || 0) + A[f]); }
+  return (M._crease = { ang, lab, area, pieceA, faces: new Map() });
+}
+function labelFaces(C, L) { let F = C.faces.get(L); if (F) return F; F = []; for (let f = 0; f < C.lab.length; f++) if (C.lab[f] === L) F.push(f); C.faces.set(L, F); return F; }
+const v3n = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }; // (v3 and v3cross: further down)
+// the border of a set of faces as closed loops of [point, face, inward direction] (inward: along the surface, into the area)
+function regionLoops(inR, faces) {
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal, fnb = M.topo.fnb, out = new Map();
+  const pv = i => [P[3*i], P[3*i+1], P[3*i+2]];
+  for (const f of faces) for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g >= 0 && inR(g)) continue;
+    const a = T[3*f+k], b = T[3*f+(k+1)%3]; let L = out.get(a); if (!L) out.set(a, L = []); L.push({ b, f }); }
+  const loops = [];
+  for (const [a0, L0] of out) while (L0.length) {
+    const loop = []; let a = a0, guard = 0;
+    while (guard++ < 1e6) { const L = out.get(a); if (!L || !L.length) break; const e = L.pop(); loop.push({ v: a, b: e.b, f: e.f }); a = e.b; if (a === a0) break; }
+    if (loop.length >= 3 && a === a0) loops.push(loop);
+  }
+  return loops.map(loop => { const n = loop.length;
+    const edir = loop.map(e => { const d = v3.sub(pv(e.b), pv(e.v)), nf = [N[3*e.f], N[3*e.f+1], N[3*e.f+2]]; return v3n(v3cross(nf, d)); }); // left of the edge = inside
+    return loop.map((e, i) => { const w = v3n(v3.add(edir[i], edir[(i - 1 + n) % n])), c = Math.max(0.5, v3.dot(w, edir[i])); return { p: pv(e.v), face: e.f, inw: v3.mul(w, 1 / c) }; }); });
+}
+const loopLen = L => L.reduce((s, q, i) => s + v3.len(v3.sub(L[(i + 1) % L.length].p, q.p)), 0);
+// smooth out the staircase of mesh edges (sharp corners stay), hold it the gap in from the edge, keep it on the area
+function shapeLoop(L, inR, gap) {
+  const M = S.model, n = L.length, turn = i => { const a = v3n(v3.sub(L[i].p, L[(i - 1 + n) % n].p)), b = v3n(v3.sub(L[(i + 1) % n].p, L[i].p)); return v3.dot(a, b); };
+  const corner = L.map((_, i) => turn(i) < Math.cos(50 * Math.PI / 180));
+  let pts = L.map(q => q.p);
+  for (let it = 0; it < 3; it++) pts = pts.map((p, i) => corner[i] ? p : v3.add(v3.mul(p, 0.5), v3.mul(v3.add(pts[(i - 1 + n) % n], pts[(i + 1) % n]), 0.25)));
+  const out = [];
+  for (let i = 0; i < n; i++) { const q = gap > 0 ? v3.add(pts[i], v3.mul(L[i].inw, gap)) : pts[i];
+    const h = Core.closestPoint(M.mesh, M.grid, q, Math.max(2, gap * 3), inR); if (h) out.push({ p: h.point, face: h.face, corner: corner[i] }); }
+  return out;
+}
+// fewer points: the loop within tol of the original (Douglas–Peucker on the closed loop), corners kept
+function thinLoop(L, tol) {
+  const n = L.length; if (n < 8) return L;
+  const keep = new Uint8Array(n); L.forEach((q, i) => { if (q.corner) keep[i] = 1; });
+  let far = 0, fd = -1; for (let i = 1; i < n; i++) { const d = v3.len(v3.sub(L[i].p, L[0].p)); if (d > fd) { fd = d; far = i; } }
+  keep[0] = keep[far] = 1;
+  const seg = (i, j) => { const st = [[i, j]];
+    while (st.length) { const [a, b] = st.pop(); if (b - a < 2) continue; const A = L[a].p, B = L[b % n].p, ab = v3.sub(B, A), l2 = v3.dot(ab, ab) || 1e-12; let m = -1, md = tol;
+      for (let k = a + 1; k < b; k++) { const p = L[k].p, t = Math.min(1, Math.max(0, v3.dot(v3.sub(p, A), ab) / l2)), d = v3.len(v3.sub(p, v3.add(A, v3.mul(ab, t)))); if (d > md) { md = d; m = k; } }
+      if (m >= 0) { keep[m] = 1; st.push([a, m], [m, b]); } } };
+  const ks = [...keep.keys()].filter(i => keep[i]); for (let k = 0; k < ks.length; k++) seg(ks[k], k + 1 < ks.length ? ks[k + 1] : ks[0] + n);
+  return L.filter((_, i) => keep[i]);
+}
+// a round (or oval) tube under the point: its axis followed slice by slice both ways until the cross-section changes
+// (a joint, a flare, the end). Returns the slices, each a ring of points round the tube, or null
+function tubeAt(hit) {
+  const M = S.model, { mesh, grid, topo } = M, N = topo.normal, piece = topo.piece[hit.face], NA = 36;
+  const onPiece = f => topo.piece[f] === piece;
+  let u = null, c0 = null, R = 0;
+  const tubes = S.source?.tubes, rec = tubes && toTube(hit.p, tubes);
+  if (rec && rec.err < 4) { const tb = tubes.find(t => t.name === rec.name), b = tubeBasis(tb); u = [b.u.x, b.u.y, b.u.z]; const a = [b.A.x, b.A.y, b.A.z]; c0 = v3.add(a, v3.mul(u, rec.sA)); R = v3.len(v3.sub(hit.p, c0)); }
+  else { // the normals round a tube all lie across its axis: the axis is the direction they leave out
+    const T = mesh.tri, P = mesh.pos, seen = new Set([hit.face]), st = [hit.face], C = [0, 0, 0, 0, 0, 0, 0, 0, 0], pts = [], rad = 30;
+    while (st.length) { const f = st.pop(), a = topo.area[f], n = [N[3*f], N[3*f+1], N[3*f+2]];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3*i+j] += a * n[i] * n[j];
+      const c = [0, 1, 2].map(d => (P[3*T[3*f]+d] + P[3*T[3*f+1]+d] + P[3*T[3*f+2]+d]) / 3); pts.push([c, n, a]);
+      for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || seen.has(g)) continue; seen.add(g);
+        const cg = [0, 1, 2].map(d => (P[3*T[3*g]+d] + P[3*T[3*g+1]+d] + P[3*T[3*g+2]+d]) / 3); if (v3.len(v3.sub(cg, hit.p)) < rad) st.push(g); } }
+    const ev = eig3(C), tr = ev.val[0] + ev.val[1] + ev.val[2]; if (!(tr > 0)) return null;
+    if (ev.val[0] > 0.08 * tr || ev.val[1] < 0.15 * tr) return null; // flat, or not curved round one direction
+    u = ev.vec[0];
+    // centre: where the normals point from (least squares: the point closest to all the normal lines)
+    const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], bb = [0, 0, 0];
+    for (const [c, n, a] of pts) { const m = [1 - n[0]*n[0], -n[0]*n[1], -n[0]*n[2], -n[1]*n[0], 1 - n[1]*n[1], -n[1]*n[2], -n[2]*n[0], -n[2]*n[1], 1 - n[2]*n[2]];
+      for (let i = 0; i < 9; i++) A[i] += a * m[i]; for (let i = 0; i < 3; i++) bb[i] += a * (m[3*i]*c[0] + m[3*i+1]*c[1] + m[3*i+2]*c[2]); }
+    const x = solve3(A, bb); if (!x) return null;
+    c0 = v3.add(x, v3.mul(u, v3.dot(v3.sub(hit.p, x), u))); R = v3.len(v3.sub(hit.p, c0));
+  }
+  if (!(R > 2)) return null;
+  const perp = (w, e) => v3n(v3.sub(e, v3.mul(w, v3.dot(e, w))));
+  // one ring at centre c, axis w, frame e1: the surface straight out from the axis at NA angles
+  const ring = (c, w, e1, Rg) => { const e2 = v3cross(w, e1), out = [];
+    for (let i = 0; i < NA; i++) { const a = 2 * Math.PI * i / NA, dir = v3.add(v3.mul(e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
+      const h = Core.closestPoint(mesh, grid, v3.add(c, v3.mul(dir, Rg)), Rg * 0.6, onPiece); if (!h) return null;
+      const r = v3.sub(h.point, c), al = v3.dot(r, w), n = [N[3*h.face], N[3*h.face+1], N[3*h.face+2]];
+      if (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4) return null;
+      out.push({ p: h.point, face: h.face, r: v3.len(v3.sub(r, v3.mul(w, al))) }); }
+    return out; };
+  let e1 = perp(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]);
+  const r0 = ring(c0, u, e1, R); if (!r0) return null;
+  const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length, cen = r => v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length);
+  const m0 = mean(r0), prof0 = r0.map(q => q.r / m0); c0 = cen(r0); // the centre of the cross-section, for oval tubes too
+  const h = Math.max(1, Math.min(3, m0 / 8)), slices = [{ s: 0, c: c0, w: u, e1, ring: r0, m: m0 }];
+  for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0];
+    for (let k = 0; k < 4000; k++) { const cn = v3.add(c, v3.mul(w, h)), r = ring(cn, v3.mul(w, dirS), f1, m); if (!r) break; // rings always turn the same way round the axis
+      const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m)) break; // the size jumps: a joint or a flare
+      // a steady taper is fine; one that starts to bend (a rounded end, a blend) isn't: the size against the straight line
+      // through the stretch before (so a slow start of the bend adds up instead of hiding step by step)
+      if (ms.length >= 30) { const a = ms[ms.length - 30], b = ms[ms.length - 10]; if (Math.abs(mm - (b + (b - a) / 2)) > Math.max(0.05, 0.004 * m)) break; }
+      ms.push(mm);
+      const tolA = Math.max(0.2, 0.008 * mm); if (r.some((q, i) => Math.abs(q.r - prof0[i] * mm) > tolA)) break; // the shape changes on one side: a fillet starts
+      const cc = cen(r); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
+      w = v3n(v3.add(v3.mul(w, 0.6), v3.mul(wn, 0.4))); f1 = perp(w, f1); prevC = cc; c = cc; m = mm; s += h;
+      slices.push({ s: s * dirS, c: cc, w: v3.mul(w, dirS), e1: f1, ring: r, m: mm }); } }
+  slices.sort((a, b) => a.s - b.s);
+  if (slices[slices.length - 1].s - slices[0].s < 8) return null;
+  return { slices, NA, R: m0, name: rec && rec.err < 4 ? rec.name : null };
+}
+// 3x3 linear system (Cramer), null if singular
+function solve3(A, b) { const det = m => m[0]*(m[4]*m[8]-m[5]*m[7]) - m[1]*(m[3]*m[8]-m[5]*m[6]) + m[2]*(m[3]*m[7]-m[4]*m[6]), D = det(A); if (!(Math.abs(D) > 1e-12)) return null;
+  return [0, 1, 2].map(c => det(A.map((v, i) => i % 3 === c ? b[Math.floor(i / 3)] : v)) / D); }
+// eigen of a symmetric 3x3 (Jacobi), ascending
+function eig3(A) {
+  const a = [[A[0], A[1], A[2]], [A[3], A[4], A[5]], [A[6], A[7], A[8]]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sweep = 0; sweep < 30; sweep++) { let off = 0; for (let p = 0; p < 3; p++) for (let q = p + 1; q < 3; q++) off += a[p][q] ** 2; if (off < 1e-20) break;
+    for (let p = 0; p < 3; p++) for (let q = p + 1; q < 3; q++) { if (Math.abs(a[p][q]) < 1e-30) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 3; k++) { const akp = a[k][p], akq = a[k][q]; a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < 3; k++) { const apk = a[p][k], aqk = a[q][k]; a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; } } }
+  const idx = [0, 1, 2].sort((i, j) => a[i][i] - a[j][j]);
+  return { val: idx.map(i => a[i][i]), vec: idx.map(i => [V[0][i], V[1][i], V[2][i]]) };
+}
+// the outline of a tube wrap: round one end, along the seam, round the other end, back along the seam (a thin gap between)
+function tubePlan(tb) {
+  // the ends stop short of where the joint starts to round out (it is found a little way into that rounding), then the gap
+  const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st, lo = S0[0].s + back, hi = S0[S0.length - 1].s - back;
+  const use = S0.filter(q => q.s >= lo && q.s <= hi); if (use.length < 3) return null;
+  const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85; // seat and head tubes: the seam at the back
+  const want = { down: [0, -1, 0], up: [0, 1, 0], rear: [-1, 0, 0], front: [1, 0, 0] }[areaOpt.seam === 'auto' ? (axisUp ? 'rear' : 'down') : areaOpt.seam] || [0, -1, 0];
+  // the seam angle: where the surface faces most the way asked, over the whole length
+  let best = 0, bs = -1e9; for (let i = 0; i < NA; i++) { let sc = 0; for (const q of use) sc += v3.dot(v3n(v3.sub(q.ring[i].p, q.c)), want); if (sc > bs) { bs = sc; best = i; } }
+  const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(q.e2 || e2, Math.sin(a)));
+    const h = Core.closestPoint(S.model.mesh, S.model.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, f => S.model.topo.piece[f] === S.model.topo.piece[q.ring[0].face]); return h ? { p: h.point, face: h.face } : null; };
+  const a0 = 2 * Math.PI * best / NA, half = Math.max(0.1, areaOpt.sgap) / 2 / tb.R, A1 = a0 + half, A2 = a0 + 2 * Math.PI - half;
+  const steps = 24, first = use[0], last = use[use.length - 1], pts = [];
+  const push = (h, type) => { if (!h) throw 0; pts.push({ p: h.p, face: h.face, type }); };
+  try {
+    for (let i = 0; i <= steps; i++) push(at(first, A1 + (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the first end
+    const along = use.filter((_, k) => k > 0 && k < use.length - 1 && k % Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s))) === 0);
+    for (const q of along) push(at(q, A2), 'auto'); // along the seam
+    for (let i = 0; i <= steps; i++) push(at(last, A2 - (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the other end, back
+    for (const q of [...along].reverse()) push(at(q, A1), 'auto'); // and back along the other side of the seam
+  } catch (e) { return null; }
+  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use };
+}
+// what a click at this point would make: a surface up to its edges, or a tube wrap
+function areaPlan(hit) {
+  const M = S.model, C = creaseLabels(), L = C.lab[hit.face], pa = C.pieceA.get(M.topo.piece[hit.face]) || 1;
+  if (C.area[L] < 0.6 * pa) {
+    const F = labelFaces(C, L), inR = f => C.lab[f] === L, loops = regionLoops(inR, F).sort((a, b) => loopLen(b) - loopLen(a));
+    if (loops.length) { const tol = Math.max(0.08, Math.min(0.3, M.topo.medianEdge * 0.25));
+      const shaped = loops.map(l => thinLoop(shapeLoop(l, inR, areaOpt.gap), tol)).filter((l, i) => l.length >= 3 && (i === 0 || loopLen(l) > 6));
+      // straight runs between the points: smooth handles would bulge past the edge, and the points are already within tol of it
+      if (shaped.length) return { kind: 'surface', label: L, faces: F, inR, ctrl: shaped[0].map(q => ({ p: q.p, face: q.face, type: 'corner' })),
+        holes: shaped.slice(1).map(l => l.map(q => ({ p: q.p, face: q.face, type: 'corner' }))) }; } }
+  const tb = tubeAt(hit); const tp = tb && tubePlan(tb);
+  return tp || { kind: 'none' };
+}
+function renderArea(plan) {
+  if (areaObj) { scene.remove(areaObj); areaObj.children.forEach(disposeObj); areaObj = null; }
+  if (!plan || plan.kind === 'none' || S.mode !== 'area') { wake?.(100); return; }
+  const grp = new THREE.Group(), k = hOff() * 2, M = S.model;
+  if (plan.kind === 'surface' && plan.faces.length < 400000) { const T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal, arr = new Float32Array(plan.faces.length * 9); let o = 0;
+    for (const f of plan.faces) for (let j = 0; j < 3; j++) { const v = T[3*f+j]; for (let d = 0; d < 3; d++) arr[o++] = P[3*v+d] + N[3*f+d] * k * 0.5; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0A84FF, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); }
+  if (plan.kind === 'tube' && plan.use?.length > 1) { const U = plan.use, NA = plan.tb.NA, arr = []; // the wrap as a band of rings
+    for (let j = 0; j + 1 < U.length; j++) for (let i = 0; i < NA; i++) { const a = U[j].ring[i].p, b = U[j].ring[(i + 1) % NA].p, c = U[j + 1].ring[(i + 1) % NA].p, d = U[j + 1].ring[i].p; arr.push(...a, ...b, ...c, ...a, ...c, ...d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+    grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0A84FF, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))); }
+  for (const L of [plan.ctrl, ...(plan.holes || [])]) { const pts = L.map(q => offsetPt(q.p, q.face, k)); if (pts.length > 2) grp.add(fatLine(pts, true, lineMat('#0A84FF', 2.5, 1, true))); }
+  grp.children.forEach(o => o.renderOrder = 12); scene.add(grp); areaObj = grp; wake?.(100);
+}
+let areaLast = null; // { face, plan }
+function areaHover(x, y) {
+  clearTimeout(areaHoverT);
+  areaHoverT = setTimeout(() => { if (S.mode !== 'area' || !S.model || S.busy) return; const hit = pickAt(x, y);
+    if (!hit) { areaLast = null; renderArea(null); updateUI(); return; }
+    const C = creaseLabels(), L = C.lab[hit.face];
+    if (areaLast && (areaLast.plan.kind === 'surface' ? areaLast.plan.label === L : areaLast.face === hit.face)) return;
+    if (areaLast?.plan.kind === 'tube' && areaLast.plan.ctrl && insideTubePlan(areaLast.plan, hit)) return;
+    areaLast = { face: hit.face, plan: areaPlan(hit) }; renderArea(areaLast.plan); updateUI(); }, 90);
+}
+// still over the same tube: no need to work it out again
+const insideTubePlan = (plan, hit) => { const S0 = plan.tb?.slices; if (!S0) return false; let b = null, bd = Infinity;
+  for (const q of S0) { const d = Math.abs(v3.dot(v3.sub(hit.p, q.c), q.w)); if (d < bd) { bd = d; b = q; } }
+  if (!b || bd > 4) return false; const r = v3.sub(hit.p, b.c), rr = v3.len(v3.sub(r, v3.mul(b.w, v3.dot(r, b.w)))); return Math.abs(rr - b.m) < 0.25 * b.m; };
+function areaClick(x, y) {
+  const hit = pickAt(x, y); if (!hit) return;
+  const plan = areaLast && areaLast.face === hit.face ? areaLast.plan : areaPlan(hit);
+  if (plan.kind === 'none') { flash(tr('No sharp edges round this spot and no plain stretch of tube: raise the edge angle, or draw the outline by hand.')); return; }
+  pushHistory('Added area');
+  const id = S.nextId++, nm = plan.kind === 'tube' ? (plan.name ? `${plan.name} wrap` : tr('Tube wrap')) : tr('Area');
+  const d = { id, name: `${nm} ${id}`, color: nextColor(id), ctrl: plan.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [] };
+  const pl = mirrorPlane(), crosses = L => pl && L.some(c => c.p[pl.k] - pl.c > 0.5) && L.some(c => c.p[pl.k] - pl.c < -0.5);
+  let halved = false;
+  if (S.mirrorDefault) {
+    if (plan.kind === 'tube' && crosses(d.ctrl)) d.mirror = false; // a tube on the centre line wraps whole: nothing to mirror
+    else { const n0 = d.ctrl.length; mirrorNewDecal(d); halved = d.ctrl.length !== n0;
+      if (d.mirror && !halved && crosses(d.ctrl)) { d.mirror = false; flash(tr('This area runs across the centre line unevenly, so it was made as one piece, not mirrored.')); } }
+  }
+  S.decals.push(d); S.active = d; S.sel = null;
+  const holes = [];
+  for (const H of plan.holes || []) {
+    if (d.mirror && pl) { if (crosses(H)) continue; const sd = Math.sign(H.reduce((s, c) => s + c.p[pl.k] - pl.c, 0)); if (halved && sd !== d.side) continue; }
+    const h = { id: S.nextId++, name: `${d.name} hole`, color: d.color, ctrl: H.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: d.mirror, side: d.side, holeOf: d.id, res: null, twin: null, obj: [] };
+    S.decals.push(h); holes.push(h); }
+  areaLast = null; renderArea(null);
+  setBusy('Unwrapping…');
+  setTimeout(() => {
+    solveNow(d); for (const h of holes) solveNow(h);
+    // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
+    if (plan.kind === 'surface' && d.res?.insideSet?.size) { let n = 0; for (const f of d.res.insideSet) if (plan.inR(f)) n++;
+      if (n < 0.5 * d.res.insideSet.size) { d.flip = !d.flip; solveNow(d); } }
+    setBusy(false); renderHandles(); renderSheet(); updateUI();
+    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long, with its seam {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr({ auto: 'where it shows least', down: 'underneath', up: 'on top', rear: 'at the back', front: 'at the front' }[areaOpt.seam] || '')) : tr('Area added. Switch to Edit to adjust its points.'));
+  }, 20);
+}
 function openPetalMenu(anchor, d) {
   document.querySelector('.combmenu')?.remove();
   const m = document.createElement('div'); m.className = 'combmenu'; m.setAttribute('role', 'menu');
@@ -7379,6 +7640,11 @@ function updateUI() {
   { const pm = S.mode === 'petal', pd = pm && S.petal && S.decals.find(x => x.id === S.petal.id); $('#petalBar').hidden = !pm;
     if (pm) { $('#petalNote').hidden = !!pd; for (const id of ['#petalN', '#petalTurn', '#petalCap']) $(id).closest('label').hidden = !pd; $('#petalCentre').hidden = !pd || !S.petal.c; $('#petalApply').hidden = !pd;
       if (pd) { $('#petalN').value = petalOpt.n; $('#petalTurn').value = petalOpt.turn; $('#petalCap').value = petalOpt.cap; } } }
+  $('#areaBar').hidden = S.mode !== 'area';
+  if (S.mode === 'area') { const kd = areaLast?.plan.kind; $('#areaNote').hidden = !!kd && kd !== 'none'; // the bar shows what this spot needs: edges for a surface, the seam for a tube
+    $('#areaAng').closest('label').hidden = kd === 'tube'; $('#areaSeam').closest('label').hidden = $('#areaSgap').closest('label').hidden = kd === 'surface';
+    if (document.activeElement !== $('#areaAng')) $('#areaAng').value = areaOpt.ang; if (document.activeElement !== $('#areaGap')) $('#areaGap').value = areaOpt.gap;
+    if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam; }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -10772,7 +11038,7 @@ function pieOpen(kind) {
   if (kind === 'tab') { // panels on the upper half, the tools as icons on the lower half (their own toolbar icons)
     const ic = id => { const g = document.querySelector('#' + id + ' svg'); return g ? g.outerHTML.replace(/width="\d+"/, 'width="18"').replace(/height="\d+"/, 'height="18"') : ''; };
     pieItems = [...GP.map(([k, l], i) => ({ label: tr(l), ...at(-150 + i * 60), run: () => showPanel(k), on: gpCur === k })),
-      ...[['edit', 'Edit', 'modeEdit'], ['draw', 'Draw', 'modeDraw'], ['knife', 'Cut', 'modeKnife'], ['petal', 'Petals', 'modePetal'], ['bump', 'Bumps', 'modeBump']].map(([m, l, id], i) => ({ label: tr(l), icon: ic(id), on: S.mode === m, ...at(150 - i * 30), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
+      ...[['edit', 'Edit', 'modeEdit'], ['draw', 'Draw', 'modeDraw'], ['area', 'Area', 'modeArea'], ['knife', 'Cut', 'modeKnife'], ['petal', 'Petals', 'modePetal'], ['bump', 'Bumps', 'modeBump']].map(([m, l, id], i) => ({ label: tr(l), icon: ic(id), on: S.mode === m, ...at(165 - i * 30), run: () => { if (S.model && S.mode !== m) setMode(m); }, off: !S.model }))];
   } else { // views: one ring. The six sides spread evenly over the upper half in pairs (Left Right, Top Bottom, Front Back),
     // the display switches as icons evenly over the lower half
     const PI_ = (p) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -11015,6 +11281,31 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Area": "Fläche",
+  "Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)": "Fläche: Klick auf eine Fläche, und sie wird bis zu ihren scharfen Kanten zum Aufkleber; auf einem runden Rohr legt er sich mit einer Naht ganz herum (A)",
+  "Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam": "Fläche: Klick auf eine Fläche, und sie wird bis zu ihren scharfen Kanten zum Aufkleber; auf einem runden Rohr legt er sich mit einer Naht ganz herum",
+  "Area: a surface or tube as a decal": "Fläche: eine Fläche oder ein Rohr als Aufkleber",
+  "Click a surface or a tube": "Klick auf eine Fläche oder ein Rohr",
+  "Edges sharper than this are the border of the area. Lower: smaller areas; higher: the area runs over softer edges": "Kanten, die schärfer sind, bilden den Rand der Fläche. Kleiner: kleinere Flächen; größer: die Fläche läuft über weichere Kanten",
+  "How far the film stays in from the edges": "Wie weit die Folie von den Kanten wegbleibt",
+  "Gap": "Abstand",
+  "On a round tube: where the seam goes. Auto: underneath, or at the back on an upright tube": "Auf einem runden Rohr: wo die Naht liegt. Auto: unten, bei einem stehenden Rohr hinten",
+  "On a round tube: the gap between the two edges at the seam": "Auf einem runden Rohr: der Spalt zwischen den beiden Kanten an der Naht",
+  "Seam gap": "Nahtspalt",
+  "Tube wrap": "Rohrwicklung",
+  "Added area": "Fläche hinzugefügt",
+  "No sharp edges round this spot and no plain stretch of tube: raise the edge angle, or draw the outline by hand.": "Keine scharfen Kanten um diese Stelle und kein gerades Rohrstück: Erhöhe den Kantenwinkel oder zeichne den Umriss von Hand.",
+  "This area runs across the centre line unevenly, so it was made as one piece, not mirrored.": "Diese Fläche läuft ungleichmäßig über die Mittellinie, daher wurde sie als ein Stück angelegt, nicht gespiegelt.",
+  "Tube wrap added: {0} mm long, with its seam {1}.": "Rohrwicklung hinzugefügt: {0} mm lang, mit der Naht {1}.",
+  "where it shows least": "dort, wo sie am wenigsten auffällt",
+  "underneath": "unten",
+  "on top": "oben",
+  "at the back": "hinten",
+  "at the front": "vorne",
+  "Area added. Switch to Edit to adjust its points.": "Fläche hinzugefügt. Wechsle zu Bearbeiten, um ihre Punkte anzupassen.",
+  "Area: the blue line wraps this tube between its joints, with one seam. Click to make it a decal; Seam in the bar above says where the seam goes.": "Fläche: Die blaue Linie legt sich zwischen den Verbindungen um dieses Rohr, mit einer Naht. Klick, um daraus einen Aufkleber zu machen; Naht in der Leiste oben legt fest, wo die Naht liegt.",
+  "Area: the blue outline follows the edges of this surface, the set gap in from them. Click to make it a decal. Edge in the bar above sets how sharp an edge has to be.": "Fläche: Der blaue Umriss folgt den Kanten dieser Fläche, mit dem eingestellten Abstand. Klick, um daraus einen Aufkleber zu machen. Kante in der Leiste oben legt fest, wie scharf eine Kante sein muss.",
+  "Area: move over the model to see the area under the pointer, then click to make it a decal. With Mirror on, the other side gets it too.": "Fläche: Fahre über das Modell, um die Fläche unter dem Zeiger zu sehen, dann klick, um daraus einen Aufkleber zu machen. Mit Spiegeln bekommt ihn auch die andere Seite.",
   "The folder could not be opened here: {0}": "Der Ordner ließ sich hier nicht öffnen: {0}",
   "Use a folder…": "Ordner verwenden …",
   "Change folder…": "Ordner wechseln …",

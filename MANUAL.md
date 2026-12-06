@@ -295,6 +295,16 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 
 **Fill under** (in the *Selected decal* panel) does the same for any shape: draw an outline round a lump that isn't round (a long cable stop, two bosses with a strip between them) with any drawing tool, then click **Fill under**. The surface inside the outline is filled for the unwrap; nothing is cut. Keep the decal to cut with (for example Subtract it from a bigger decal), or delete it: the fill stays. Draw the outline round the whole raised part, with a little room: the fill joins the surface where the outline runs. To take a fill away, choose **Bumps**, click inside the area and **Remove**. It works best on tubes and gentle curves, not across a junction.
 
+### Area (a surface or tube as a decal)
+
+**Area** (in the tool rail, or **A**) makes a decal from the surface under the pointer, without drawing:
+
+- Move over the model: the area under the pointer turns blue, with its outline. Click to make it a decal.
+- **On a surface** (a car panel, a fairing, a flat face): the area runs across the surface until it meets an edge sharper than **Edge** (30° to start with), a hole or the end of the model. The outline sits **Gap** in from those edges (1 mm to start with). Holes in the surface, like a window opening, become holes in the decal.
+- **On a round or oval tube**, where the joints are rounded and there are no sharp edges: the decal wraps all the way round the tube, between its joints, stopping short of where each joint starts to round out. It has one straight seam. **Seam** says where it goes: *Auto* puts it underneath, or at the back on an upright tube (seat tube, head tube). **Seam gap** is the gap between the two edges at the seam.
+- **With Mirror on**, the other side gets the decal too. An area that runs across the centre line, like a bonnet, is made as one piece joined at the centre. A tube that sits on the centre line (top tube, down tube, seat tube) wraps whole, with nothing to mirror. A chainstay or seatstay gets its twin on the other side.
+- After that it is an ordinary decal: edit its points, unwrap it, cut it.
+
 ### Petals (domed areas)
 
 A piece that covers part of a dome (the top of a helmet, a rounded lug) can't lie flat in one: the film would have to stretch too much. **Petals** (in the tool rail, or *Split into petals…* in a piece's ⋯ menu) cuts it into petals that stay joined in the middle:
@@ -458,7 +468,7 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 
 | Key | Action |
 |---|---|
-| D / V / K | Draw / Edit / Cut |
+| D / V / K / A | Draw / Edit / Cut / Area |
 | Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) | Undo / redo |
 | Enter | Close shape · apply cut · apply placement |
 | Esc | Stop drawing · clear cut line · cancel |

@@ -295,6 +295,16 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 
 **Darunter auffüllen** (im Feld *Ausgewähltes Decal*) macht dasselbe für jede Form: Zeichne mit einem beliebigen Werkzeug eine Kontur um einen Buckel, der nicht rund ist (ein langer Zuganschlag, zwei Ösen mit einem Steg dazwischen), und klicke **Darunter auffüllen**. Die Oberfläche innerhalb der Kontur wird für die Abwicklung aufgefüllt; geschnitten wird nichts. Behalte das Decal zum Schneiden (zum Beispiel mit Abziehen von einem größeren Decal) oder lösche es: Die Füllung bleibt. Zeichne die Kontur um den ganzen erhabenen Teil, mit etwas Abstand: Die Füllung schließt dort an die Oberfläche an, wo die Kontur verläuft. Zum Entfernen: **Buckel** wählen, in die Fläche klicken, **Entfernen**. Am besten auf Rohren und sanften Rundungen, nicht über eine Verbindung hinweg.
 
+### Fläche (eine Fläche oder ein Rohr als Aufkleber)
+
+**Fläche** (in der Werkzeugleiste oder **A**) macht aus der Fläche unter dem Zeiger einen Aufkleber, ohne zu zeichnen:
+
+- Fahre über das Modell: Die Fläche unter dem Zeiger wird blau, mit ihrem Umriss. Klick, um daraus einen Aufkleber zu machen.
+- **Auf einer Fläche** (ein Karosserieteil, eine Verkleidung, eine flache Seite): Die Fläche läuft über die Oberfläche, bis sie an eine Kante kommt, die schärfer ist als **Kante** (anfangs 30°), an ein Loch oder an das Ende des Modells. Der Umriss liegt um **Abstand** innerhalb dieser Kanten (anfangs 1 mm). Löcher in der Fläche, etwa eine Fensteröffnung, werden Löcher im Aufkleber.
+- **Auf einem runden oder ovalen Rohr**, wo die Verbindungen abgerundet sind und es keine scharfen Kanten gibt: Der Aufkleber legt sich ganz um das Rohr, zwischen seinen Verbindungen, und hört kurz vor der Stelle auf, an der jede Verbindung sich zu runden beginnt. Er hat eine gerade Naht. **Naht** legt fest, wo sie liegt: *Auto* legt sie nach unten, bei einem stehenden Rohr (Sitzrohr, Steuerrohr) nach hinten. **Nahtspalt** ist der Spalt zwischen den beiden Kanten an der Naht.
+- **Mit Spiegeln** bekommt auch die andere Seite den Aufkleber. Eine Fläche, die über die Mittellinie läuft, etwa eine Motorhaube, wird als ein Stück angelegt, das in der Mitte verbunden ist. Ein Rohr auf der Mittellinie (Oberrohr, Unterrohr, Sitzrohr) wird ganz umwickelt, da gibt es nichts zu spiegeln. Eine Kettenstrebe oder Sitzstrebe bekommt ihren Zwilling auf der anderen Seite.
+- Danach ist es ein gewöhnlicher Aufkleber: Punkte bearbeiten, abwickeln, schneiden.
+
 ### Blütenblätter (gewölbte Flächen)
 
 Ein Stück, das einen Teil einer Kuppel bedeckt (die Oberseite eines Helms, eine runde Muffe), lässt sich nicht in einem Stück flach legen: Die Folie müsste sich zu stark dehnen. **Blätter** (in der Werkzeugleiste oder *In Blütenblätter teilen…* im ⋯-Menü eines Stücks) schneidet es in Blätter, die in der Mitte verbunden bleiben:
@@ -459,7 +469,7 @@ Standardmäßig bleibt alles im Browser. In **Projekte** speichert **Ordner verw
 
 | Taste | Aktion |
 |---|---|
-| D / V / K | Zeichnen / Bearbeiten / Schneiden |
+| D / V / K / A | Zeichnen / Bearbeiten / Schneiden / Fläche |
 | Strg+Z / Strg+Umschalt+Z (Strg+Y) | Rückgängig / Wiederholen |
 | Enter | Form schließen · Schnitt anwenden · Platzierung anwenden |
 | Esc | Zeichnen beenden · Schnittlinie löschen · Abbrechen |
