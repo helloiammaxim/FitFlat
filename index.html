@@ -450,6 +450,9 @@ button.swatch:hover{ box-shadow:0 0 0 2px var(--ink); }
 .checks input{ accent-color:var(--accent); }
 .export{ margin:0 12px 16px; display:flex; flex-direction:column; gap:8px; }
 .layoutsel{ width:auto !important; flex:none !important; max-width:170px; }
+.artbox{ margin-top:8px; border-top:1px solid rgba(127,127,127,.25); padding-top:8px; display:grid; gap:6px; } .artbox .nrow{ flex-wrap:wrap; } #artThumb{ width:44px; height:44px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0/10px 10px; flex:none; }
+.artbox input[type=number], .printbox input[type=number]{ width:5.2em; flex:none; } .artbox .pcang, .printbox .pcang{ display:inline-flex; align-items:center; gap:4px; width:auto; }
+.printbox{ margin:8px 0; display:grid; gap:6px; } .printbox .nrow, .layrow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .layrow{ margin-top:8px; }
 .exprow{ display:flex; gap:8px; } .exprow .btn{ flex:1 1 0; } .exprow #exportDxf{ background:var(--fill); } .exprow #exportDxf:hover:not(:disabled){ background:color-mix(in srgb, var(--fill) 80%, var(--ink)); } .exprow .btn:focus:not(:focus-visible){ outline:none; box-shadow:none; }
 .export .btn{ justify-content:center; padding:11px; border-radius:12px; font-weight:600; }
 .note{ font-size:12px; color:var(--muted); margin:0; }
@@ -1012,7 +1015,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       <div class="trow webonly" id="dlRow" hidden><span>Desktop app</span><a class="btn" id="getApp" href="https://fitflat.app/download.html" target="_blank" rel="noopener" title="FitFlat for Mac and Windows: free to download and try">Download</a></div>
       <div class="trow"><span>Language</span><div class="seg" id="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true" title="English">EN</button><button data-lang="de" aria-pressed="false" title="Deutsch">DE</button></div></div>
       <div class="trow"><span>Appearance</span><div class="seg" id="theme" role="group" aria-label="Colours"><button data-theme="auto" aria-pressed="true" title="Colours: same as your system" aria-label="Same as your system"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button><button data-theme="light" aria-pressed="false" title="Light" aria-label="Light"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></g></svg></button><button data-theme="dark" aria-pressed="false" title="Dark" aria-label="Dark"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
-      <div class="trow"><span>Style</span><div class="seg" id="uiStyle" role="group" aria-label="Style"><button data-style="classic" aria-pressed="true" title="The classic FitFlat look: sidebar on the right">Classic</button><button data-style="glass" aria-pressed="false" title="Glass: frosted panels floating over the whole 3D view, one panel at a time">Glass</button></div></div>
+      <div class="trow"><span>Style</span><div class="seg" id="uiStyle" role="group" aria-label="Style"><button data-style="glass" aria-pressed="true" title="Glass: frosted panels floating over the whole 3D view, one panel at a time">Glass</button><button data-style="classic" aria-pressed="false" title="The classic FitFlat look: sidebar on the right">Classic</button></div></div>
       <div class="trow"><span>Accent</span><div class="accents" id="accents" role="radiogroup" aria-label="Accent colour"></div></div>
       <div class="trow"><span>Panel layout</span><select class="btn" id="layoutSel" aria-label="Panel layout" title="Where the panels sit and which are folded. Keep current saves your own">
         <option value="draw">Drawing</option><option value="edit">Editing</option><option value="clean">Clean</option>
@@ -1306,6 +1309,15 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <h2 id="pieceHead">Piece</h2>
         <div class="nrow"><button class="btn" id="pcH" title="Lay the piece flat: its long side across, and it stays like that when the sheet is packed">↔</button><button class="btn" id="pcV" title="Stand the piece up, long side vertical, also when the sheet is packed">↕</button><button class="btn" id="pcL" title="Turn the piece 90° to the left on the sheet">⟲ 90°</button><button class="btn" id="pcR" title="Turn the piece 90° to the right on the sheet">⟳ 90°</button>
           <label class="pcang" title="Turn the piece by this angle on the sheet (arrow keys in the box: 1°, Shift: 15°)"><input type="number" id="pcAng" step="1"> °</label><button class="btn" id="pcAuto" title="Let FitFlat turn the piece to pack the sheet best">Auto</button></div>
+        <div class="artbox" id="artBox">
+          <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div id="artHas" hidden>
+            <div class="nrow"><img id="artThumb" alt="" width="44" height="44"><div class="seg" id="artMode" role="group" aria-label="Image placement"><button data-m="model" aria-pressed="true" title="The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it">On the model</button><button data-m="flat" aria-pressed="false" title="The image is printed as it is on the flat piece; the model shows how the film's stretch bends it">As printed</button><button data-m="proj" aria-pressed="false" title="Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match">From view</button></div></div>
+            <div class="nrow"><button class="btn" id="artAdj" aria-pressed="false" title="Adjust the image: drag it (on the sheet, or over the model when it comes from the view), Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps)">Adjust</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><label class="pcang" title="Width of the image"><input type="number" id="artW" step="1" min="0.1"> <span id="artWU">mm</span></label><label class="pcang" title="Turn the image"><input type="number" id="artRot" step="1"> °</label></div>
+            <div class="nrow"><label class="chk" id="artTwinL" title="Off: the other side's image reads the right way round (text, logos). On: it is an exact mirror image"><input type="checkbox" id="artTwin"> Exact mirror on the other side</label></div>
+            <div class="nrow"><button class="btn" id="artRep" title="Use another image, keeping the placement">Replace…</button><button class="btn" id="artDel" title="Take the image off this piece">Remove</button></div>
+          </div>
+        </div>
       </div>
       <details class="notchbar sec fold" id="notchBar" hidden open>
         <summary><h2>Notches</h2><span class="sum" id="notchSum"></span></summary>
@@ -1376,11 +1388,16 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <label title="Adds the stretch colours as a layer under the cut lines. Remove it before cutting"><input type="checkbox" id="sheat"> Stretch map</label>
           <label class="stolw" title="How far exported curves may stray from the outline. Higher: fewer, smoother nodes">± <input type="number" id="stol" value="0.1" min="0.01" max="2" step="0.05"> mm</label>
         </div>
+        <div class="nrow layrow"><span class="count">Layout</span><div class="seg" id="shLayout" role="group" aria-label="Layout"><button data-l="auto" aria-pressed="true" title="FitFlat packs the pieces to use the sheet best">Auto</button><button data-l="manual" aria-pressed="false" title="Drag the pieces where you want them (Shift: 5 mm steps)">By hand</button></div><button class="btn" id="shArrange" title="Pack the pieces onto the sheet again">Arrange</button></div>
         <p class="note warn" id="sheetWarn"></p>
       </div>
       <div class="export">
         <p class="stalenote" id="staleNote" hidden><span></span> <button type="button" class="btn" id="staleUnwrap">Unwrap now</button></p>
         <div class="exprow"><button class="btn primary" id="export" disabled>Download SVG</button><button class="btn" id="exportDxf" disabled title="Download the cut sheet as DXF (millimetres), for cutter software that prefers it">DXF</button></div>
+        <div class="printbox">
+          <div class="nrow"><span class="count">Print</span><label class="pcang" title="How far each piece's image runs on past its cut line, so a slightly off cut never shows a white edge">Bleed <input type="number" id="prBleed" min="0" max="20" step="0.5"> mm</label><label class="pcang" title="Resolution of the print image">DPI <input type="number" id="prDpi" min="72" max="1200" step="50"></label></div>
+          <div class="nrow"><button class="btn" id="exportPng" disabled title="The sheet with each piece's image and bleed, as a PNG at print size (Registration marks included when on)">Print PNG</button><button class="btn" id="exportPdf" disabled title="The print as a PDF page at real size, with the cut lines as a CutContour spot-colour path for print-and-cut software">Print PDF</button><label class="chk" title="Draw the cut lines into the PNG as thin magenta lines"><input type="checkbox" id="prCut"> Cut lines in PNG</label></div>
+        </div>
         <p class="note" id="exportNote">Cut lines are black paths in millimetres on a "cut" layer. Labels and the sheet outline sit on their own layers so you can hide them in the cutter software.</p>
       </div>
       </div>
@@ -3429,7 +3446,7 @@ const UNIT = { mm: 1, cm: 10, m: 1000, in: 25.4 };
 const S = {
   model: null, source: null, decals: [], active: null, drawing: null, mode: 'edit', // FitFlat starts in Edit
   showStretch: false, sel: null, nextId: 1, lineStyle: 'straight', clipDist: 2, mirrorDefault: true, mirrorAxis: 'auto',
-  sheet: { w: 1500, h: 600, gap: 6, labels: true, border: true, mirror: false, curves: true, tol: 0.1 },
+  sheet: { w: 1500, h: 600, gap: 6, labels: true, border: true, mirror: false, curves: true, tol: 0.1, manual: false, bleed: 2, dpi: 300, printCut: false },
   packing: null, busy: false,
 };
 
@@ -3507,7 +3524,7 @@ let tween = null;
 // draw only while something happens: input, camera moves, scene changes, work in progress; otherwise a slow heartbeat
 let awakeUntil = 0, lastDraw = 0;
 const wake = (ms = 1500) => { awakeUntil = Math.max(awakeUntil, performance.now() + ms); };
-controls.addEventListener('change', () => wake());
+controls.addEventListener('change', () => { wake(); if (typeof artFollowView === 'function') artFollowView(); });
 for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'focus']) addEventListener(ev, () => wake(), { passive: true, capture: true });
 for (const g of [scene, decalGroup]) { const add = g.add.bind(g), rem = g.remove.bind(g); g.add = (...a) => { wake(); return add(...a); }; g.remove = (...a) => { wake(); return rem(...a); }; }
 new MutationObserver(() => wake(600)).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -4463,8 +4480,10 @@ function projectJSON() {
     sheet: S.sheet, film: S.film, ref: S.ref, mirrorAxis: S.mirrorAxis, mirrorDefault: S.mirrorDefault, clipDist: S.clipDist, modelOpacity: S.modelOpacity, grid: S.grid, views: S.views,
     frame: src.tubes ? { tubes: src.tubes, geo: src.geo, tubeSizes: src.tubeSizes, presetName: src.presetName, sizeIndex: src.sizeIndex } : null,
     presets: userPresets,
+    images: (() => { const o = {}; for (const d of S.decals) { const e = d.art && IMAGES.get(d.art.img); if (e) o[d.art.img] = e.src; } return Object.keys(o).length ? o : undefined; })(),
     decals: S.decals.filter(d => d.ctrl.length).map(d => ({
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
+      art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt || undefined,
+      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => d.dartV?.[i] === 'free' ? 'free' : typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
       ctrl: d.ctrl.map(c => ({ p: r3(c.p), type: c.type || 'auto', hin: r3(c.hin), hout: r3(c.hout), plane: !!c.plane, seam: c.seam })),
     })),
   });
@@ -4474,7 +4493,7 @@ async function saveFile(filename, data, note) {
     try { await downloadsApi.save({ filename, data }); if (note) note.textContent = 'Saved ' + filename; return true; }
     catch (e) { if (e?.code !== 'declined' && note) note.textContent = 'The file could not be saved here: ' + (e?.message || e?.code); return false; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.json') ? 'application/json' : filename.endsWith('.dxf') ? 'application/dxf' : 'image/svg+xml' })); a.download = filename; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.json') ? 'application/json' : filename.endsWith('.dxf') ? 'application/dxf' : 'image/svg+xml' })); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000); if (note) note.textContent = 'Saved ' + filename; return true;
 }
 // ---------- projects and templates kept in this browser (IndexedDB) ----------
@@ -5186,6 +5205,14 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey &
 // names and colours from opened files are checked before they reach the page
 const safeName = n => typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').slice(0, 120) : '';
 const safeColor = c => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : null;
+// an image placement read from a file: only the known fields, as numbers
+function cleanArt(a, ids) {
+  if (!a || typeof a !== 'object' || !ids.has(a.img)) return undefined;
+  const n = v => Number.isFinite(+v) ? +v : 0, o = { img: ids.get(a.img), mode: ['proj', 'model'].includes(a.mode) ? a.mode : 'flat', cx: n(a.cx), cy: n(a.cy), w: Math.max(0.1, n(a.w) || 100), rot: n(a.rot), twinMirror: !!a.twinMirror };
+  if (o.mode === 'proj') { if (!Array.isArray(a.vp) || a.vp.length !== 16 || !a.vp.every(Number.isFinite)) return undefined;
+    Object.assign(o, { vp: a.vp.map(Number), ortho: !!a.ortho, eye: (a.eye || [0, 0, 0]).slice(0, 3).map(n), dir: (a.dir || [0, 0, -1]).slice(0, 3).map(n), aspect: n(a.aspect) || 1, pcx: n(a.pcx), pcy: n(a.pcy), pw: Math.max(1e-4, n(a.pw) || 1), prot: n(a.prot) }); }
+  return o;
+}
 function restoreDecals(list, msg, fname) {
   setBusy('Restoring decals…');
   const kept = Promise.race([UNWRAPS.preload(S.model).catch(() => 0), new Promise(r => setTimeout(() => r(0), 4000))]); // unwraps kept from before, if any
@@ -5200,6 +5227,8 @@ function restoreDecals(list, msg, fname) {
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
         dartV: Array.isArray(dd.darts) && Array.isArray(dd.dartV) && dd.dartV.length === dd.darts.length && dd.darts.every(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))) ? dd.dartV.slice(0, 24).map(x => x === 'free' ? 'free' : typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(60, x)) : null) : undefined };
+      if (dd._art) d.art = dd._art;
+      if (dd.sheetAt && typeof dd.sheetAt === 'object') { const sa = {}; for (const k of ['d', 'm']) { const v = dd.sheetAt[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) sa[k] = v.map(Number); } if (Object.keys(sa).length) d.sheetAt = sa; }
       S.decals.push(d); made.push(d);
     }
     // live combinations keep their numbers apart from the decals' own ids
@@ -5221,7 +5250,7 @@ function loadProject(text, fname) {
   if (pj.app !== 'decal-unwrap') { alert('This JSON file is not a FitFlat project.'); return; }
   if (S.decals.length && S.dirty && !confirm('Opening a project replaces the current frame and decals. Continue?')) return;
   const restore = () => {
-    if (pj.sheet) { Object.assign(S.sheet, pj.sheet); $('#sw').value = S.sheet.w; $('#shh').value = S.sheet.h; $('#sgap').value = S.sheet.gap; $('#slab').checked = S.sheet.labels; $('#sbor').checked = S.sheet.border; $('#smir').checked = S.sheet.mirror; $('#scurve').checked = S.sheet.curves !== false; $('#stol').value = S.sheet.tol || 0.1; $('#sroll').checked = !!S.sheet.roll; $('#sreg').checked = !!S.sheet.reg; $('#sweed').checked = !!S.sheet.weed; $('#sheat').checked = !!S.sheet.heatMap; $('#shh').disabled = !!S.sheet.roll; }
+    if (pj.sheet) { Object.assign(S.sheet, pj.sheet); $('#sw').value = S.sheet.w; $('#shh').value = S.sheet.h; $('#sgap').value = S.sheet.gap; $('#slab').checked = S.sheet.labels; $('#sbor').checked = S.sheet.border; $('#smir').checked = S.sheet.mirror; $('#scurve').checked = S.sheet.curves !== false; $('#stol').value = S.sheet.tol || 0.1; $('#sroll').checked = !!S.sheet.roll; $('#sreg').checked = !!S.sheet.reg; $('#sweed').checked = !!S.sheet.weed; $('#sheat').checked = !!S.sheet.heatMap; $('#shh').disabled = !!S.sheet.roll; syncPrintUI(); }
     if (pj.film && pj.film.max > 0) setFilm(pj.film, true);
     S.ref = null; removeRefMesh(); syncRefUI(); if (pj.ref?.src && /^data:image\//.test(pj.ref.src)) loadRef(pj.ref.src, pj.ref);
     if (pj.mirrorAxis) { S.mirrorAxis = pj.mirrorAxis; $('#mirrorAxis').value = pj.mirrorAxis; }
@@ -5234,6 +5263,9 @@ function loadProject(text, fname) {
     renderSizes();
     S.projectPresets = Array.isArray(pj.presets) ? pj.presets : [];
     if (S.views.length) flyTo(S.views[0].pos, S.views[0].target);
+    // images on decals: data URLs of images only, each by its own id
+    const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) imgIds.set(k, registerImage(v));
+    for (const dd of pj.decals || []) dd._art = cleanArt(dd.art, imgIds);
     restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
@@ -5361,7 +5393,7 @@ function hitLine(x, y) {
 
 // ---------- history ----------
 const HIST = { undo: [], redo: [] };
-const decalState = d => ({ id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => typeof d.dartV?.[i] === 'number' ? d.dartV[i] : null) : undefined,
+const decalState = d => ({ art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt ? JSON.parse(JSON.stringify(d.sheetAt)) : undefined, id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null) : undefined,
   ctrl: d.ctrl.map(c => ({ p: c.p, face: c.face, type: c.type || 'auto', hin: c.hin, hout: c.hout, plane: !!c.plane, broken: !!c.broken, seam: c.seam })) });
 const snapshot = () => JSON.stringify({ decals: S.decals.map(decalState), drawing: S.drawing?.id ?? null });
 // each entry is the state before a step, with the step's name and time
@@ -5375,10 +5407,10 @@ function applySnapshot(str) {
   setBusy('Updating…'); S.restoring = true;
   for (const a of st.decals) {
     let d = S.decals.find(x => x.id === a.id);
-    const shape = x => { const o = decalState(x); o.notches = o.notches?.filter(n => n.relief); if (!o.notches?.length) delete o.notches; delete o.sheetRot; return JSON.stringify(o); }; // sheet turns and plain notches only change the sheet; notches that count in stretch need a new unwrap
+    const shape = x => { const o = decalState(x); o.notches = o.notches?.filter(n => n.relief); if (!o.notches?.length) delete o.notches; delete o.sheetRot; delete o.art; delete o.sheetAt; return JSON.stringify(o); }; // sheet turns and plain notches only change the sheet; notches that count in stretch need a new unwrap
     const before = d ? shape(d) : null;
     if (!d) { d = { ...a, res: null, twin: null, obj: [] }; S.decals.push(d); }
-    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden']) delete d[k]; Object.assign(d, a); }
+    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden', 'art', 'sheetAt']) delete d[k]; Object.assign(d, a); }
     if (before !== shape(d)) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else { d.res = null; d.twin = null; updateDecalVisual(d, true); } }
     order.push(d);
   }
@@ -5659,6 +5691,7 @@ function onDown(e) {
   if (e.pointerType === 'touch' && !e.isPrimary) { press = null; return; }
   const { x, y } = rel(e);
   if (S.placing) { press = { type: 'place', x0: x, y0: y, moved: false }; return; } // let the view turn on drag; a click places
+  if (viewArtDown(e, x, y)) { stopAll(e); return; } // adjusting a projected image: drag over the model moves it
   if (S.boolOp) {
     const h = hitLineAny(x, y), hit = h ? null : pickAt(x, y);
     const B = h ? h.d : hit ? S.decals.find(d => pickable(d) && d.res?.insideSet?.has(hit.face)) : null;
@@ -6678,7 +6711,7 @@ function addCurve(d, ctrl, res, preview, faint) {
     // the fill only changes with the unwrap, the colour, stretch view and holes: rebuild it only then
     const fk = [d.color, S.showStretch ? filmMax() : 0, faint ? 1 : 0, cutsOf(d).map(h => `${h.res?._v || 0}.${h.twin?.res?._v || 0}.${(faint ? h.twinSamples : (h.samples || h.res?.samples))?.length || 0}`).join(',')].join('|');
     const fc = res._fill && res._fill.get(fk);
-    if (fc) { addFill(d, fc.pos, fc.col, faint); return samples; }
+    if (fc) { addFill(d, fc.pos, fc.col, faint); if (!S.showStretch && d.art) addArtMesh(d, res, faint, fc.pos, fc.vf, fc.vb); return samples; }
     const P = mesh.pos, T = mesh.tri, faces = res.insideFaces;
     const pos = [], col = [], base = new THREE.Color(d.color);
     const lift = S.model.diag * 0.00015;
@@ -6693,30 +6726,32 @@ function addCurve(d, ctrl, res, preview, faint) {
       if (rings.length) { try { outl = polygonClipping.difference(outl, ...rings); } catch (e) {} } }
     const core = res.coreFaces ? new Set(res.coreFaces) : null;
     const nearHole = U => holeBox.some(b => Math.max(U[0][0], U[1][0], U[2][0]) >= b[0] && Math.min(U[0][0], U[1][0], U[2][0]) <= b[2] && Math.max(U[0][1], U[1][1], U[2][1]) >= b[1] && Math.min(U[0][1], U[1][1], U[2][1]) <= b[3]);
-    const pushTri = (A, B, C, c) => { pos.push(...A, ...B, ...C); if (Array.isArray(c)) { for (const k of c) col.push(k[0], k[1], k[2]); } else for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b); };
+    const vf = [], vb = []; // each corner's face and where in it (for an image on the decal)
+    const pushTri = (A, B, C, c, f, bs) => { pos.push(...A, ...B, ...C); if (Array.isArray(c)) { for (const k of c) col.push(k[0], k[1], k[2]); } else for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b);
+      vf.push(f, f, f); if (bs) for (const b of bs) vb.push(b[0], b[1], b[2]); else vb.push(1, 0, 0, 0, 1, 0, 0, 0, 1); };
     const hv = S.showStretch ? heatVerts(res) : null; // stretch shown smoothly: a colour per corner, blended across the face
     for (const f of faces) {
       // lifted a hair off the surface along the face normal, so it never flickers through the model on long thin triangles
       const nf = fnorm(f), V = [0, 1, 2].map(q => { const v = T[3*f+q]; return [P[3*v] + nf[0]*lift, P[3*v+1] + nf[1]*lift, P[3*v+2] + nf[2]*lift]; });
       const HV = hv ? [0, 1, 2].map(q => hv.get(T[3*f+q]) || [0, 0]) : null, cAt = b => HV ? heatRGB(b[0]*HV[0][0] + b[1]*HV[1][0] + b[2]*HV[2][0], b[0]*HV[0][1] + b[1]*HV[1][1] + b[2]*HV[2][1]) : base;
       const c = hv ? [cAt([1,0,0]), cAt([0,1,0]), cAt([0,0,1])] : base;
-      if (!outl || (core && core.has(f) && !holeBox.length)) { pushTri(V[0], V[1], V[2], c); continue; }
+      if (!outl || (core && core.has(f) && !holeBox.length)) { pushTri(V[0], V[1], V[2], c, f); continue; }
       const U = [[1,0,0],[0,1,0],[0,0,1]].map(b => res.uvOf(f, b));
-      if (U.some(u => !u)) { pushTri(V[0], V[1], V[2], c); continue; }
-      if (core && core.has(f) && !nearHole(U)) { pushTri(V[0], V[1], V[2], c); continue; }
+      if (U.some(u => !u)) { pushTri(V[0], V[1], V[2], c, f); continue; }
+      if (core && core.has(f) && !nearHole(U)) { pushTri(V[0], V[1], V[2], c, f); continue; }
       const dt = (U[1][0]-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(U[1][1]-U[0][1]); if (Math.abs(dt) < 1e-14) continue;
       const bary = ([x, y]) => { const b1 = ((x-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(y-U[0][1])) / dt, b2 = ((U[1][0]-U[0][0])*(y-U[0][1]) - (x-U[0][0])*(U[1][1]-U[0][1])) / dt; return [1 - b1 - b2, b1, b2]; };
       const to3 = p => { const [b0, b1, b2] = bary(p); return [0, 1, 2].map(k => b0*V[0][k] + b1*V[1][k] + b2*V[2][k]); };
-      let parts; try { parts = polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], outl); } catch (e) { pushTri(V[0], V[1], V[2], c); continue; }
+      let parts; try { parts = polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], outl); } catch (e) { pushTri(V[0], V[1], V[2], c, f); continue; }
       for (const poly of parts) {
         const rings = poly.map(r => r.slice(0, -1)), tris = THREE.ShapeUtils.triangulateShape(rings[0].map(p => new THREE.Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new THREE.Vector2(p[0], p[1]))));
         const all = rings.flat();
-        for (const t of tris) pushTri(to3(all[t[0]]), to3(all[t[1]]), to3(all[t[2]]), hv ? t.map(i => cAt(bary(all[i]))) : c);
+        for (const t of tris) pushTri(to3(all[t[0]]), to3(all[t[1]]), to3(all[t[2]]), hv ? t.map(i => cAt(bary(all[i]))) : c, f, t.map(i => bary(all[i])));
       }
     }
-    const fp = new Float32Array(pos), fcol = new Float32Array(col);
-    if (!res._fill) res._fill = new Map(); if (res._fill.size > 6) res._fill.clear(); res._fill.set(fk, { pos: fp, col: fcol });
-    addFill(d, fp, fcol, faint);
+    const fp = new Float32Array(pos), fcol = new Float32Array(col), fvf = Int32Array.from(vf), fvb = Float32Array.from(vb);
+    if (!res._fill) res._fill = new Map(); if (res._fill.size > 6) res._fill.clear(); res._fill.set(fk, { pos: fp, col: fcol, vf: fvf, vb: fvb });
+    addFill(d, fp, fcol, faint); if (!S.showStretch && d.art) addArtMesh(d, res, faint, fp, fvf, fvb);
   }
   return samples;
 }
@@ -7882,12 +7917,47 @@ const binColor = i => '#' + (i < 6 ? heat(filmMax() * (i + 0.5) / 5) : foldHeat(
 let packMemo = null;
 function packSheet(pieces) {
   const sh = S.sheet, margin = sh.reg ? 16 : sh.gap;
-  const key = JSON.stringify([sh.w, sh.h, sh.roll, sh.gap, margin]) + pieces.map(p => p.id + ':' + (p.id[0] === 'm' ? p.decal.twin?.res?._v : p.decal.res?._v) + ':' + (p.holes || []).length + ':' + (p.rot ?? '') + ':' + p.poly.length).join(',');
+  const key = JSON.stringify([sh.w, sh.h, sh.roll, sh.gap, margin, !!sh.manual]) + pieces.map(p => p.id + ':' + (p.id[0] === 'm' ? p.decal.twin?.res?._v : p.decal.res?._v) + ':' + (p.holes || []).length + ':' + (p.rot ?? '') + ':' + p.poly.length + ':' + (sh.manual ? JSON.stringify(p.decal.sheetAt?.[p.id[0]] || '') : '')).join(',');
   if (packMemo && packMemo.key === key && packMemo.pieces.length === pieces.length && packMemo.pieces.every((p, i) => p === pieces[i])) return packMemo.pk;
   const pk = Core.pack(pieces, sh.w, sh.roll ? 1e6 : sh.h, sh.gap, margin);
+  if (sh.manual) manualPlace(pk, pieces);
   pk.H = sh.roll ? Math.max(60, Math.ceil(pk.used + 1)) : sh.h;
   packMemo = { key, pieces, pk }; return pk;
 }
+// Manual layout: pieces stay where they were dragged (each piece keeps its own spot: [x, y, sheet], top-left corner);
+// pieces never placed by hand (new ones) go where packing put them
+function manualPlace(pk, pieces) {
+  const info = Object.fromEntries(pieces.map(p => [p.id, p])); let used = pk.used || 0, sheets = pk.sheets;
+  for (const p of pk.placed) { const at = info[p.id]?.decal?.sheetAt?.[p.id[0]]; if (!Array.isArray(at) || !at.every(Number.isFinite)) continue;
+    const dx = at[0] - p.x, dy = at[1] - p.y, mv = ([x, y]) => [x + dx, y + dy], tf = p.tf;
+    p.pts = p.pts.map(mv); p.holes = (p.holes || []).map(h => h.map(mv)); if (p.curves) p.curves = p.curves.map(r => r && r.map(sg => sg.map(mv))); if (p.slits) p.slits = p.slits.map(l => l.map(mv));
+    p.x = at[0]; p.y = at[1]; p.sheet = Math.max(0, Math.round(at[2] || 0)); p.tf = q => mv(tf(q)); sheets = Math.max(sheets, p.sheet + 1); used = Math.max(used, p.y + p.h + (pk.margin || 0)); }
+  pk.sheets = sheets; pk.used = used;
+}
+function storeLayout() { // keep every piece where it is now (switching to Manual, or after Arrange)
+  for (const p of S.packing?.placed || []) { const d = S.pieceInfo?.[p.id]?.decal; if (!d) continue; d.sheetAt = { ...(d.sheetAt || {}), [p.id[0]]: [+p.x.toFixed(2), +p.y.toFixed(2), p.sheet] }; }
+}
+let pieceDrag = null;
+function sheetPieceDown(e) {
+  if (!S.sheet.manual) return false; const el = e.target.closest?.('path[data-p]'); if (!el) return false;
+  const pid = el.dataset.p, p = S.packing?.placed.find(z => z.id === pid), q = sheetPt(e.clientX, e.clientY); if (!p || !q) return false;
+  const d = S.pieceInfo[pid]?.decal; if (!d) return false;
+  pieceDrag = { d, kind: pid[0], q0: [q.x, q.y], p0: [p.x, p.y, p.sheet], hist: false, moved: false }; e.preventDefault(); return true;
+}
+window.addEventListener('pointermove', e => { if (!pieceDrag) return; const q = sheetPt(e.clientX, e.clientY); if (!q) return; const dr = pieceDrag;
+  const dx = q.x - dr.q0[0], dy = q.y - dr.q0[1]; if (!dr.moved && Math.hypot(dx, dy) < 1) return;
+  if (!dr.hist) { pushHistory('Moved on the sheet'); dr.hist = true; } dr.moved = true;
+  const SH = S.packing.H, gapY = Math.max(SH * 0.06, 20), gy = dr.p0[2] * (SH + gapY) + dr.p0[1] + dy, sh = Math.max(0, Math.floor((gy + 1) / (SH + gapY)));
+  let x = dr.p0[0] + dx, y = gy - sh * (SH + gapY); if (e.shiftKey) { x = Math.round(x / 5) * 5; y = Math.round(y / 5) * 5; } // Shift: on the 5 mm grid
+  dr.d.sheetAt = { ...(dr.d.sheetAt || {}), [dr.kind]: [+x.toFixed(2), +y.toFixed(2), sh] };
+  cancelAnimationFrame(dr.raf); dr.raf = requestAnimationFrame(() => renderSheet()); });
+window.addEventListener('pointerup', () => { if (!pieceDrag) return; const moved = pieceDrag.moved; pieceDrag = null; if (moved) { S.dirty = true; renderSheet(); S._pieceMoved = Date.now(); } });
+function setLayout(manual) {
+  if (!!S.sheet.manual === manual) return; pushHistory(manual ? 'Manual layout' : 'Automatic layout');
+  if (manual) storeLayout(); S.sheet.manual = manual; renderSheet(); syncPrintUI();
+  flash(tr(manual ? 'Manual layout: drag the pieces on the sheet (Shift: 5 mm steps). Arrange packs them again.' : 'Automatic layout: FitFlat packs the pieces.'));
+}
+function arrangeSheet() { pushHistory('Arranged the sheet'); for (const d of S.decals) delete d.sheetAt; const m = S.sheet.manual; S.sheet.manual = false; renderSheet(); if (m) { storeLayout(); S.sheet.manual = true; renderSheet(); } }
 let heatClipN = 0;
 // one cut sheet as SVG text, for these pieces
 function cutSheetSVG(pieces, title) {
@@ -7969,10 +8039,10 @@ function sheetVB() { queueMicrotask(renderRuler);
   const r = svg.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // hidden (other panel): sized again when it shows
   const mmPx = Math.max(v.w / r.width, v.h / r.height);
   svg.querySelectorAll('pattern').forEach((p, i) => p.querySelectorAll('path').forEach(q => q.setAttribute('stroke-width', (mmPx * (i === 0 ? 0.5 : 0.9)).toFixed(4))));
-  // Glass dot grid: the dots keep their size on screen (like a design app); the small ones fade out when they would crowd together
-  const g1 = svg.querySelector('#g1'), d1 = g1?.querySelector('circle'), d5 = svg.querySelector('#g5 > circle');
-  if (d1) { const gapPx = (+g1.getAttribute('width')) / mmPx; d1.setAttribute('r', (gapPx < 7 ? 0 : mmPx * 0.8).toFixed(4)); }
-  if (d5) d5.setAttribute('r', (mmPx * 1.5).toFixed(4));
+  // the fine lines fade out when they would crowd together (zoomed far out); the strong ones stay
+  const g1 = svg.querySelector('#g1'), l1 = g1?.querySelector('path');
+  if (l1) { const gapPx = (+g1.getAttribute('width')) / mmPx; l1.style.opacity = gapPx < 5 ? 0 : gapPx < 9 ? (gapPx - 5) / 4 : '';
+    const l5 = svg.querySelector('#g5 > path'); if (l5 && isGlass()) l5.style.opacity = gapPx * 5 < 16 ? 0.3 : ''; }
   // the V handles keep their size on screen
   const lens = svg.querySelector('#pvLens'); if (lens) { lens.setAttribute('r', (mmPx * 70).toFixed(3)); svg.querySelector('#pvStd')?.setAttribute('stdDeviation', Math.max(2.5, mmPx * 5).toFixed(3)); } // preview without a licence
   svg.querySelectorAll('.vh circle').forEach(c => c.setAttribute('r', (mmPx * 8).toFixed(3))); svg.querySelectorAll('.vh text').forEach(t => t.setAttribute('font-size', (mmPx * 12).toFixed(3)));
@@ -8031,11 +8101,12 @@ function sheetZoom(k, cx, cy) {
 }
 {
   const svg = $('#sheet'); let pan = null, moved = false;
-  svg.addEventListener('wheel', e => { e.preventDefault(); sheetZoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  svg.addEventListener('wheel', e => { if (artWheel(e, true)) return; e.preventDefault(); sheetZoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   svg.addEventListener('pointerdown', e => { if (e.button !== 0 || !S.sheetFull) return;
     S.notch.ate = false; if (S.notch.on && notchDown(e)) { S.notch.ate = true; return; } // the click that follows must not select the piece under it
     if (S.sheetCut) { sheetCutStart(e); return; }
     if (S.ruler.on) { rulerDown(e); return; }
+    if (sheetArtDown(e) || sheetPieceDown(e)) { moved = false; return; } // the image or (manual layout) the piece moves, not the view
     pan = { x: e.clientX, y: e.clientY, v: { ...(S.sheetView || S.sheetFull) } }; moved = false; });
   window.addEventListener('pointermove', e => { if (S.notch.size) { notchSizeMove(e); return; } if (S.notch.turn) { notchTurnMove(e); return; } if (S.notch.on && S.notch.add && e.target.closest?.('#sheet') || S.notch.drag) { notchGhost(sheetPt(e.clientX, e.clientY)); if (S.notch.drag) return; } else if (S.notch.on) notchGhost(null);
     if (S.sheetCutDrag) { sheetCutMove(e); return; } if (S.ruler.drag) { rulerMove(e); return; } if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!moved && Math.hypot(dx, dy) < 4) return;
@@ -8045,7 +8116,7 @@ function sheetZoom(k, cx, cy) {
   $('#shRuler').addEventListener('click', () => setRuler(!S.ruler.on));
   $('#shCut').addEventListener('click', () => { S.sheetCut = !S.sheetCut; $('#shCut').setAttribute('aria-pressed', String(S.sheetCut)); svg.classList.toggle('cutting', S.sheetCut);
     renderSheet(); if (S.sheetCut) flash(tr('Cut on the sheet: drag from the edge of a piece into it, or click a dashed suggestion. FitFlat cuts it on the frame and unwraps again.')); });
-  svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  svg.addEventListener('click', e => { if (moved || Date.now() - (S._pieceMoved || 0) < 300) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
   svg.addEventListener('dblclick', () => { S.sheetView = null; sheetVB(); });
   $('#shIn').addEventListener('click', () => sheetZoom(1 / 1.5)); $('#shOut').addEventListener('click', () => sheetZoom(1.5));
   $('#shFit').addEventListener('click', () => { S.sheetView = null; sheetVB(); });
@@ -8387,7 +8458,42 @@ function renderPieceBar() {
   $('#pieceHead').textContent = tr(d.mirror ? '{0} on the sheet (both sides)' : '{0} on the sheet').replace('{0}', d.name);
   if (document.activeElement !== $('#pcAng')) $('#pcAng').value = Number.isFinite(d.sheetRot) ? d.sheetRot : '';
   $('#pcAng').placeholder = tr('auto'); $('#pcAuto').disabled = !Number.isFinite(d.sheetRot);
+  const a = d.art, im = artImg(d); $('#artNone').hidden = !!a; if (a && !a.mode) a.mode = 'model'; $('#artHas').hidden = !a; if (!a) { S.artAdjust = false; return; }
+  if (im && $('#artThumb').src !== im.src) $('#artThumb').src = im.src;
+  for (const b of $('#artMode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.m === (a.mode || 'flat')));
+  $('#artAdj').setAttribute('aria-pressed', String(!!S.artAdjust)); $('#artTwinL').hidden = !d.mirror; $('#artTwin').checked = !!a.twinMirror;
+  const proj = a.mode === 'proj'; $('#artWU').textContent = proj ? tr('% of view') : 'mm';
+  if (document.activeElement !== $('#artW')) $('#artW').value = proj ? +((a.pw || 0) * 50).toFixed(1) : +(a.w || 0).toFixed(1);
+  if (document.activeElement !== $('#artRot')) $('#artRot').value = +((proj ? a.prot : a.rot) || 0).toFixed(1);
 }
+function syncPrintUI() { const sh = S.sheet; $('#prBleed').value = sh.bleed ?? 2; $('#prDpi').value = sh.dpi || 300; $('#prCut').checked = !!sh.printCut;
+  for (const b of $('#shLayout').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.l === 'manual') === !!sh.manual)); }
+syncPrintUI();
+$('#prBleed').addEventListener('change', e => { const v = parseFloat(e.target.value); S.sheet.bleed = Number.isFinite(v) ? Math.max(0, Math.min(20, v)) : 2; syncPrintUI(); });
+$('#prDpi').addEventListener('change', e => { const v = parseFloat(e.target.value); S.sheet.dpi = Number.isFinite(v) ? Math.max(72, Math.min(1200, Math.round(v))) : 300; syncPrintUI(); });
+$('#prCut').addEventListener('change', e => { S.sheet.printCut = e.target.checked; });
+$('#shLayout').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) setLayout(b.dataset.l === 'manual'); });
+$('#shArrange').addEventListener('click', () => arrangeSheet());
+$('#artAdd').addEventListener('click', () => { S._artReplace = false; $('#artFile').click(); });
+$('#artRep').addEventListener('click', () => { S._artReplace = true; $('#artFile').click(); });
+$('#artFile').addEventListener('change', e => { const f = e.target.files?.[0], d = S.active; e.target.value = ''; if (!f || !d) return;
+  if (S._artReplace && d.art) { const rd = new FileReader(); rd.onload = () => { pushHistory('Replaced image'); d.art.img = registerImage(String(rd.result)); artChanged(d); }; rd.readAsDataURL(f); }
+  else addArtFile(d, f); });
+$('#artMode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'), d = S.active; if (!b || !d?.art || d.art.mode === b.dataset.m) return;
+  pushHistory('Image placement'); const ok = b.dataset.m === 'proj' ? artFitProj(d) : artFitFlat(d, b.dataset.m); if (!ok) flash(tr('Unwrap the decal first.'));
+  if (b.dataset.m === 'proj') { S.artAdjust = true; flash(tr('The image shines onto the model from this view. Turn the view, drag the image over the model, Alt + scroll to size it, Ctrl + scroll to turn it; Adjust again when it sits right.')); }
+  artChanged(d); });
+$('#artAdj').addEventListener('click', () => { const d = S.active; if (!d?.art) return; S.artAdjust = !S.artAdjust;
+  if (S.artAdjust) flash(tr(d.art.mode === 'proj' ? 'Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it. Turning the view moves the projector with it.' : d.art.mode === 'model' ? 'Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).' : 'Adjust: drag the image on the sheet, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).'));
+  else if (d.art.mode === 'proj') flash(tr('Projection fixed from this view.'));
+  renderPieceBar(); });
+$('#artFit').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!(d.art.mode === 'proj' ? artFitProj(d) : artFitFlat(d))) flash(tr('Unwrap the decal first.')); artChanged(d); });
+$('#artW').addEventListener('change', e => { const d = S.active, v = parseFloat(e.target.value); if (!d?.art || !(v > 0)) { renderPieceBar(); return; } pushHistory('Sized image');
+  if (d.art.mode === 'proj') d.art.pw = v / 50; else d.art.w = v; artChanged(d); });
+$('#artRot').addEventListener('change', e => { const d = S.active, v = parseFloat(e.target.value); if (!d?.art || !Number.isFinite(v)) { renderPieceBar(); return; } pushHistory('Turned image');
+  if (d.art.mode === 'proj') d.art.prot = v; else d.art.rot = v; artChanged(d); });
+$('#artTwin').addEventListener('change', e => { const d = S.active; if (!d?.art) return; pushHistory('Image on the other side'); d.art.twinMirror = e.target.checked; artChanged(d); });
+$('#artDel').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Removed image'); delete d.art; S.artAdjust = false; artChanged(d); });
 function setPieceRot(v) {
   const d = S.active; if (!d) return; pushHistory('Turned on the sheet');
   if (v == null) delete d.sheetRot; else d.sheetRot = ((Math.round(v * 10) / 10 % 360) + 540) % 360 - 180;
@@ -8555,6 +8661,305 @@ function makeSheetCut(p, uvA, uvB) {
   setBusy(tr('Unwrapping…')); setTimeout(() => { solveNow(d); reliefCache.map.clear(); setBusy(false); S.active = d; renderHandles(); updateUI();
     flash(tr('Cut made on the frame. Stretch {0}% → {1}%. Drag its handles on the model (Edit mode) to adjust it, or undo.').replace('{0}', (was * 100).toFixed(1)).replace('{1}', ((d.res?.stretchMax || 0) * 100).toFixed(1))); }, 20);
 }
+// ---------- artwork: an image printed on the film ----------
+// A decal can carry an image. It is placed either on the flat piece (as it is printed: the 3D view then shows how it lands
+// on the frame, with the film's real stretch), or shone onto the model from a view like a projector (it looks right from
+// there; the print is the image pre-distorted to match). On a mirrored decal the other side gets it too: readable (text
+// the right way round) or as an exact mirror. Print exports put each piece's image on the sheet with bleed past the cut.
+const IMAGES = new Map(); // id -> { src, w, h, img, tex, tw, th }
+const artAffMul = (A, B) => [A[0]*B[0] + A[2]*B[1], A[1]*B[0] + A[3]*B[1], A[0]*B[2] + A[2]*B[3], A[1]*B[2] + A[3]*B[3], A[0]*B[4] + A[2]*B[5] + A[4], A[1]*B[4] + A[3]*B[5] + A[5]]; // A after B
+const artAffInv = A => { const det = A[0]*A[3] - A[1]*A[2] || 1e-12; return [A[3]/det, -A[1]/det, -A[2]/det, A[0]/det, (A[2]*A[5] - A[3]*A[4])/det, (A[1]*A[4] - A[0]*A[5])/det]; };
+const artAffAt = (A, [x, y]) => [A[0]*x + A[2]*y + A[4], A[1]*x + A[3]*y + A[5]];
+function imageId(src) { let h = 2166136261; for (let i = 0; i < src.length; i += Math.max(1, src.length >> 16)) h = Math.imul(h ^ src.charCodeAt(i), 16777619); return 'i' + (h >>> 0).toString(36) + src.length.toString(36); }
+function registerImage(src) {
+  const id = imageId(src); if (IMAGES.has(id)) return id;
+  const e = { src, w: 0, h: 0, img: new Image(), tex: null }; IMAGES.set(id, e);
+  e.img.onload = () => { e.w = e.img.naturalWidth; e.h = e.img.naturalHeight;
+    // the texture for the 3D view: at most 4096 px, with a clear 1 px border, so anything past the image shows nothing
+    const k = Math.min(1, 4096 / Math.max(e.w, e.h)), tw = Math.max(1, Math.round(e.w * k)), th = Math.max(1, Math.round(e.h * k)), cv = document.createElement('canvas');
+    cv.width = tw + 2; cv.height = th + 2; cv.getContext('2d').drawImage(e.img, 1, 1, tw, th);
+    e.tex = new THREE.CanvasTexture(cv); if ('colorSpace' in e.tex) e.tex.colorSpace = THREE.SRGBColorSpace; e.tex.anisotropy = 8; e.tw = tw; e.th = th;
+    for (const d of S.decals) if (d.art?.img === id) updateDecalVisual(d);
+    renderSheet(); renderPieceBar(); };
+  e.img.onerror = () => { IMAGES.delete(id); flash(tr('This image could not be read.')); };
+  e.img.src = src; return id;
+}
+const artImg = d => { const e = d?.art && IMAGES.get(d.art.img); return e && e.w ? e : null; };
+const artKey = d => d.art ? JSON.stringify([d.art, artImg(d) ? 1 : 0, mirrorPlane()]) : '';
+// image -> the decal's flat piece (mm, x right, y down): the image's width, turn and centre
+function artImgToPoly(a, im) { const w = a.w, h = a.w * im.h / im.w, r = a.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), sx = w / im.w, sy = h / im.h;
+  return [sx*cs, sx*sn, -sy*sn, sy*cs, a.cx - (w/2)*cs + (h/2)*sn, a.cy - (w/2)*sn - (h/2)*cs]; }
+// where a 3D point lands in a projected image: [u, v] (0..1), or null behind the projector / facing away from it
+function artProjUV(a, im, p, n) {
+  const m = a.vp, x = m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12], y = m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13], w = m[3]*p[0] + m[7]*p[1] + m[11]*p[2] + m[15];
+  if (!(w > 1e-9)) return null;
+  if (n) { const dir = a.ortho ? a.dir : [p[0] - a.eye[0], p[1] - a.eye[1], p[2] - a.eye[2]]; if (n[0]*dir[0] + n[1]*dir[1] + n[2]*dir[2] > 0) return null; } // the back of the model gets none
+  const X = x / w * a.aspect - a.pcx, Y = y / w - a.pcy, r = a.prot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), h = a.pw * im.h / im.w;
+  return [(X*cs + Y*sn) / a.pw + 0.5, (-X*sn + Y*cs) / h + 0.5];
+}
+// the other side's piece -> this decal's flat piece: an affine fit through matching points (mirror images of each other)
+// On the model: the image lies on the surface itself, as true to size and shape as the surface allows, the way a sticker
+// would. That needs its own layout of the decal's surface: unwrapped plainly, with no film tension and no cuts. The print is
+// then that, carried over onto the film's own flat piece, so it comes out pre-distorted and looks undistorted on the frame,
+// also across cuts and petals (both sides of a cut show the image as it runs on)
+function artDesign(d, twin) {
+  const r = twin ? d.twin?.res : d.res; if (!r || r.error) return null;
+  if (r._dsn && r._dsn.key === r._v) return r._dsn.res;
+  let ctrl = twin ? d.twin?.ctrl : (mergedCtrl(d) || d.ctrl), dir = d.seamDir || null; const pl = mirrorPlane(); if (twin && dir && pl) dir = dir.map((v, k) => k === pl.k ? -v : v);
+  let res = null; try { res = ctrl ? Core.solveDecal(S.model, ctrl, d.flip, dir, null, 0) : null; } catch (e) { res = null; }
+  if (!res || res.error || !res.uvOf) res = r; else res._v = 'dsn' + r._v;
+  r._dsn = { key: r._v, res }; return res;
+}
+function twinAffine(d) { return fitTwinAffine(d.res, d.twin?.res); }
+function fitTwinAffine(r, t) {
+  const pl = mirrorPlane(); if (!r?.uvOf || !t?.uvOf || !pl || !r.insideFaces) return null;
+  const key = r._v + ':' + t._v + ':' + pl.k + ':' + pl.c; if (t._artA?.key === key) return t._artA.A;
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, inD = r.insideSet || new Set(r.insideFaces), F = t.insideFaces || [], step = Math.max(1, Math.floor(F.length / 400)), src = [], dst = [];
+  for (let i = 0; i < F.length; i += step) { const f = F[i], c = [0, 1, 2].map(k => (P[3*T[3*f]+k] + P[3*T[3*f+1]+k] + P[3*T[3*f+2]+k]) / 3), ut = t.uvOf(f, [1/3, 1/3, 1/3]); if (!ut) continue;
+    c[pl.k] = 2 * pl.c - c[pl.k]; const h = Core.closestPoint(M.mesh, M.grid, c, 4, g => inD.has(g)); if (!h) continue;
+    const ud = r.uvOf(h.face, affineBary(h.point, h.face)); if (!ud) continue; src.push([ut[0], -ut[1]]); dst.push([ud[0], -ud[1]]); }
+  if (src.length < 6) return null;
+  const N = [0, 0, 0, 0, 0, 0, 0, 0, 0], bx = [0, 0, 0], by = [0, 0, 0];
+  src.forEach((q, i) => { const v = [q[0], q[1], 1]; for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) N[3*a+b] += v[a] * v[b]; bx[a] += v[a] * dst[i][0]; by[a] += v[a] * dst[i][1]; } });
+  const X = solve3(N, bx), Y = solve3(N, by); if (!X || !Y) return null;
+  const A = [X[0], Y[0], X[1], Y[1], X[2], Y[2]]; t._artA = { key, A }; return A;
+}
+// the image coordinates (0..1) at a flat-piece corner of face f, for this decal or its mirror twin
+function artCorner(d, res, twin) {
+  const a = d.art, im = artImg(d); if (!a || !im || !res?.uvOf) return null;
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal, pl = mirrorPlane(), flip = twin && !a.twinMirror;
+  const out = uv => uv ? (flip ? [1 - uv[0], uv[1]] : uv) : [-1, -1];
+  if (a.mode === 'proj') { if (!a.vp) return null;
+    return f => { const n = [N[3*f], N[3*f+1], N[3*f+2]]; if (twin && pl) n[pl.k] = -n[pl.k];
+      return [0, 1, 2].map(k => { const v = T[3*f+k], p = [P[3*v], P[3*v+1], P[3*v+2]]; if (twin && pl) p[pl.k] = 2 * pl.c - p[pl.k]; return out(artProjUV(a, im, p, n)); }); }; }
+  const model = a.mode === 'model', src = model ? artDesign(d, twin) : res; if (!src?.uvOf) return null;
+  const A = twin ? (model ? fitTwinAffine(artDesign(d, false), src) : twinAffine(d)) : null; if (twin && !A) return null;
+  const toImg = artAffInv(artImgToPoly(a, im));
+  return f => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(b => { const u = src.uvOf(f, b); if (!u) return [-1, -1]; let q = [u[0], -u[1]]; if (A) q = artAffAt(A, q);
+    const ip = artAffAt(toImg, q); return out([ip[0] / im.w, 1 - ip[1] / im.h]); });
+}
+// the image as a texture on the decal in 3D, from the fill's own triangles (each corner knows its face and where in it)
+function addArtMesh(d, res, faint, pos, vf, vb) {
+  const im = artImg(d), corner = im && im.tex && artCorner(d, res, faint); if (!corner) return;
+  const n = vf.length, uv = new Float32Array(n * 2), cache = new Map(), tw = im.tw, th = im.th;
+  for (let i = 0; i < n; i++) { const f = vf[i]; let C = cache.get(f); if (!C) cache.set(f, C = corner(f));
+    const b0 = vb[3*i], b1 = vb[3*i+1], b2 = vb[3*i+2]; let U = b0*C[0][0] + b1*C[1][0] + b2*C[2][0], V = b0*C[0][1] + b1*C[1][1] + b2*C[2][1];
+    if (C[0][0] < 0 || C[1][0] < 0 || C[2][0] < 0) { U = -1; V = -1; }
+    uv[2*i] = (1 + Math.min(1.0001, Math.max(-0.0001, U)) * tw) / (tw + 2); uv[2*i+1] = (1 + Math.min(1.0001, Math.max(-0.0001, V)) * th) / (th + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: im.tex, transparent: true, roughness: 0.45, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: THREE.DoubleSide }));
+  m.renderOrder = 2.5; decalGroup.add(m); d.obj.push(m);
+}
+// the image on the sheet: a piece's mapping, image pixels -> sheet mm (flat), or a baked picture (projected)
+function pieceSheetAff(p, oy) { const mf = sheetMf(p), G = q => { const z = mf(p.tf(q)); return [z[0], z[1] + (oy || 0)]; }, o = G([0, 0]), ex = G([100, 0]), ey = G([0, 100]);
+  return [(ex[0] - o[0]) / 100, (ex[1] - o[1]) / 100, (ey[0] - o[0]) / 100, (ey[1] - o[1]) / 100, o[0], o[1]]; }
+function artImgToPiece(d, twin) { // image px -> this piece's own flat coords (x right, y down), flat placement only
+  const a = d.art, im = artImg(d); if (!a || !im || a.mode !== 'flat') return null;
+  let A = artImgToPoly(a, im);
+  if (twin) { const T = twinAffine(d); if (!T) return null; A = artAffMul(artAffInv(T), A); if (!a.twinMirror) A = artAffMul(A, [-1, 0, 0, 1, im.w, 0]); }
+  return A;
+}
+const artBakeCache = new Map();
+// a projected image drawn onto a flat piece, triangle by triangle (each triangle carries its own bit of the image)
+function bakeArt(ctx, d, res, twin, toPx, expandPx, onlyEdge) {
+  const im = artImg(d), corner = im && artCorner(d, res, twin), fl = res?.flat; if (!corner || !fl?.localFace) return;
+  let edgeV = null;
+  if (onlyEdge) { const cnt = new Map(), K = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a;
+    for (const t of fl.lf) for (let k = 0; k < 3; k++) { const key = K(t[k], t[(k+1)%3]); cnt.set(key, (cnt.get(key) || 0) + 1); }
+    edgeV = new Set(); for (const [key, c] of cnt) if (c === 1) { edgeV.add(Math.floor(key / 1e7)); edgeV.add(key % 1e7); } }
+  for (const [f, l] of fl.localFace) { const t = fl.lf[l]; if (edgeV && !t.some(i => edgeV.has(i))) continue;
+    const C = corner(f); if (C.some(c => c[0] < 0)) continue;
+    const S3 = t.map(i => toPx([fl.u[i], -fl.v[i]])), U3 = C.map(c => [c[0] * im.w, (1 - c[1]) * im.h]);
+    drawTexTri(ctx, im.img, S3, U3, expandPx); }
+}
+function drawTexTri(ctx, img, s, t, grow) {
+  const [x0, y0] = s[0], [x1, y1] = s[1], [x2, y2] = s[2], [u0, v0] = t[0], [u1, v1] = t[1], [u2, v2] = t[2];
+  const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0); if (Math.abs(det) < 1e-9) return;
+  const a = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det, c = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / det;
+  const b = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / det, dd = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / det;
+  const e = x0 - a * u0 - c * v0, f = y0 - b * u0 - dd * v0;
+  const cx = (x0 + x1 + x2) / 3, cy = (y0 + y1 + y2) / 3, k = q => { const dx = q[0] - cx, dy = q[1] - cy, L = Math.hypot(dx, dy) || 1; return [q[0] + dx / L * grow, q[1] + dy / L * grow]; };
+  const g = [k(s[0]), k(s[1]), k(s[2])];
+  ctx.save(); ctx.beginPath(); ctx.moveTo(g[0][0], g[0][1]); ctx.lineTo(g[1][0], g[1][1]); ctx.lineTo(g[2][0], g[2][1]); ctx.closePath(); ctx.clip();
+  ctx.setTransform(a, b, c, dd, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
+}
+// the SVG for a piece's image on the sheet preview (under the piece's outline)
+function artSheetSVG(p, d, res, oy, pd) {
+  const im = artImg(d); if (!im || !res || res.error || !p.tf) return '';
+  const twin = p.id[0] === 'm', cid = 'ac' + p.id.replace(/[^\w-]/g, '');
+  let body = '';
+  if (d.art.mode === 'flat') { const A = artImgToPiece(d, twin); if (!A) return ''; const M = artAffMul(pieceSheetAff(p, oy), A);
+    body = `<image href="${im.src}" width="${im.w}" height="${im.h}" preserveAspectRatio="none" transform="matrix(${M.map(v => +v.toFixed(6)).join(' ')})"/>`; }
+  else { const key = [p.id, res._v, artKey(d), p.x, p.y, p.w, p.h, p.sheet, S.sheet.mirror ? 1 : 0].join('|'); let b = artBakeCache.get(key);
+    if (!b) { const pxmm = Math.min(4, 1600 / Math.max(p.w, p.h, 1)), x0 = p.x - 4, y0 = p.y - 4, cv = document.createElement('canvas');
+      cv.width = Math.ceil((p.w + 8) * pxmm); cv.height = Math.ceil((p.h + 8) * pxmm); const ctx = cv.getContext('2d'), A = pieceSheetAff(p, 0);
+      bakeArt(ctx, d, res, twin, q => { const z = artAffAt(A, q); return [(z[0] - x0) * pxmm, (z[1] - y0) * pxmm]; }, 0.6);
+      b = { href: cv.toDataURL('image/png'), x0, y0, w: cv.width / pxmm, h: cv.height / pxmm }; if (artBakeCache.size > 60) artBakeCache.clear(); artBakeCache.set(key, b); }
+    body = `<image href="${b.href}" x="${b.x0.toFixed(2)}" y="${(b.y0 + oy).toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.h.toFixed(2)}" preserveAspectRatio="none"/>`; }
+  return `<clipPath id="${cid}"><path clip-rule="evenodd" d="${pd}"/></clipPath><g clip-path="url(#${cid})" pointer-events="none">${body}</g>`;
+}
+// ----- placing the image -----
+function artFitFlat(d, mode) { // cover the piece (and the bleed round it), upright as the model is seen now
+  mode = mode || (d.art?.mode === 'model' ? 'model' : 'flat');
+  const a = d.art, im = artImg(d), r = mode === 'model' ? artDesign(d, false) : d.res; if (!a || !im || !r?.uvOf || !r.outline?.length) return false;
+  const poly = r.outline.map(q => [q[0], -q[1]]), bl = Math.max(0, +S.sheet.bleed || 0);
+  let rot = 0;
+  { // which way is right and up on the piece, seen from the camera: through the triangle under the piece's middle
+    const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const M = S.model, T = M.mesh.tri, P = M.mesh.pos, fl = r.flat; let best = null, bd = Infinity;
+    for (const [f, l] of fl.localFace) { const t = fl.lf[l], q = t.map(i => [fl.u[i], -fl.v[i]]), m = [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3], dd = Math.hypot(m[0] - c[0], m[1] - c[1]); if (dd < bd) { bd = dd; best = [f, q]; } }
+    if (best) { const [f, q] = best, V = [0, 1, 2].map(k => [P[3*T[3*f+k]], P[3*T[3*f+k]+1], P[3*T[3*f+k]+2]]);
+      const e1 = v3.sub(V[1], V[0]), e2 = v3.sub(V[2], V[0]), q1 = [q[1][0] - q[0][0], q[1][1] - q[0][1]], q2 = [q[2][0] - q[0][0], q[2][1] - q[0][1]], det = q1[0]*q2[1] - q2[0]*q1[1];
+      if (Math.abs(det) > 1e-12) { const Jx = v3.add(v3.mul(e1, q2[1] / det), v3.mul(e2, -q1[1] / det)), Jy = v3.add(v3.mul(e1, -q2[0] / det), v3.mul(e2, q1[0] / det)); // 3D per mm along the piece's x and y
+        camera.updateMatrixWorld(); const m = camera.matrixWorld.elements, right = [m[0], m[1], m[2]];
+        const g11 = v3.dot(Jx, Jx), g12 = v3.dot(Jx, Jy), g22 = v3.dot(Jy, Jy), gd = g11*g22 - g12*g12 || 1e-12, b1 = v3.dot(Jx, right), b2 = v3.dot(Jy, right);
+        const rx = (g22*b1 - g12*b2) / gd, ry = (g11*b2 - g12*b1) / gd; if (Math.hypot(rx, ry) > 1e-9) rot = Math.atan2(ry, rx) * 180 / Math.PI; } } }
+  // cover: the piece's extent along the image's own axes
+  const rr = rot * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr), L = poly.map(([x, y]) => [x*cs + y*sn, -x*sn + y*cs]);
+  const lx0 = Math.min(...L.map(q => q[0])), lx1 = Math.max(...L.map(q => q[0])), ly0 = Math.min(...L.map(q => q[1])), ly1 = Math.max(...L.map(q => q[1]));
+  const mx = (lx0 + lx1) / 2, my = (ly0 + ly1) / 2;
+  a.mode = mode; a.rot = rot; a.cx = mx*cs - my*sn; a.cy = mx*sn + my*cs; a.w = Math.max(lx1 - lx0 + 2 * bl, (ly1 - ly0 + 2 * bl) * im.w / im.h); return true;
+}
+function artCapture(a) { // the projector: the camera as it is now
+  camera.updateMatrixWorld(); const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const r = renderer.domElement.getBoundingClientRect(); a.vp = vp.elements.slice(); a.ortho = !!camera.isOrthographicCamera; a.eye = camera.position.toArray(); a.dir = dir.toArray(); a.aspect = (r.width || 1) / (r.height || 1);
+}
+function artFitProj(d) { // cover the decal as seen from here
+  const a = d.art, im = artImg(d), sm = d.res?.samples; if (!a || !im || !sm?.length) return false;
+  artCapture(a); a.mode = 'proj'; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const m = a.vp;
+  for (const s of sm) { const p = s.point, w = m[3]*p[0] + m[7]*p[1] + m[11]*p[2] + m[15]; if (!(w > 1e-9)) continue; const X = (m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12]) / w * a.aspect, Y = (m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13]) / w;
+    x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  if (!(x1 > x0)) return false;
+  a.pcx = (x0 + x1) / 2; a.pcy = (y0 + y1) / 2; a.prot = 0; a.pw = Math.max(x1 - x0, (y1 - y0) * im.w / im.h) * 1.04; return true;
+}
+function artChanged(d, quiet) { updateDecalVisual(d); renderSheet(); renderPieceBar(); if (!quiet) S.dirty = true; }
+function addArtFile(d, file) {
+  if (!file || !/^image\//.test(file.type)) { flash(tr('Pick a PNG, JPEG or WebP image.')); return; }
+  const rd = new FileReader(); rd.onload = () => { const src = String(rd.result), id = registerImage(src);
+    pushHistory('Added image');
+    d.art = { img: id, mode: 'model', cx: 0, cy: 0, w: 100, rot: 0, twinMirror: false };
+    const go = () => { if (!artImg(d)) { setTimeout(go, 60); return; } if (!artFitFlat(d)) { const o = d.res?.outline || []; const xs = o.map(q => q[0]), ys = o.map(q => -q[1]); d.art.cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0; d.art.cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 0; d.art.w = (Math.max(...xs) - Math.min(...xs)) || 100; }
+      artChanged(d); flash(tr('Image added, lying on the model undistorted (the print is pre-distorted to match). Adjust moves it: drag it over the model, Alt + scroll sizes it, Ctrl + scroll turns it.')); };
+    go(); };
+  rd.readAsDataURL(file);
+}
+// adjusting: on the sheet (flat) drag moves the image, Alt+scroll sizes it, Ctrl+scroll turns it; in the 3D view (projected)
+// the same over the model, and the image follows the view until Done
+let artDrag = null;
+function artAdjusting() { const d = S.active; return S.artAdjust && d?.art && artImg(d) ? d : null; }
+function sheetArtDown(e) {
+  const d = artAdjusting(); if (!d || d.art.mode !== 'flat') return false; const q = sheetPt(e.clientX, e.clientY); if (!q) return false;
+  const p = S.packing?.placed.find(z => z.id === 'd' + d.id); if (!p) return false; const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20));
+  artDrag = { kind: 'sheet', d, A: pieceSheetAff(p, oy), q0: [q.x, q.y], c0: [d.art.cx, d.art.cy], hist: false }; e.preventDefault(); return true;
+}
+function artWheel(e, sheet) {
+  const d = artAdjusting(); if (!d || !(e.altKey || e.ctrlKey || e.metaKey)) return false; if (sheet !== (d.art.mode === 'flat')) return false;
+  e.preventDefault(); const a = d.art, big = e.shiftKey ? 5 : 1, dir = e.deltaY > 0 ? 1 : -1;
+  if (!S._artWheelHist) { pushHistory('Adjusted image'); S._artWheelHist = setTimeout(() => S._artWheelHist = null, 700); }
+  if (e.altKey) { const k = Math.pow(1.03, -dir * big); if (a.mode === 'proj') a.pw *= k; else a.w *= k; }
+  else { if (a.mode === 'proj') a.prot += dir * big; else a.rot += dir * big; }
+  if (a.mode === 'proj') artCapture(a); artChanged(d); return true;
+}
+const artDesignAt = (d, hit) => { const R = artDesign(d, false); if (!R?.uvOf || !R.insideFaces || !hit) return null; const u = R.uvOf(hit.face, affineBary(hit.point, hit.face)); return u ? [u[0], -u[1]] : null; };
+function viewArtDown(e, x, y) {
+  const d = artAdjusting(); if (!d || d.art.mode === 'flat') return false; const hit = pickAt(x, y); if (!hit) return false;
+  if (d.art.mode === 'model') { const q = artDesignAt(d, hit); if (!q) return false; artDrag = { kind: 'model', d, q0: q, c0: [d.art.cx, d.art.cy], hist: false }; return true; }
+  artDrag = { kind: 'view', d, x0: e.clientX, y0: e.clientY, c0: [d.art.pcx, d.art.pcy], hist: false }; return true;
+}
+window.addEventListener('pointermove', e => { if (!artDrag) return; const { d } = artDrag, a = d.art;
+  if (!artDrag.hist) { pushHistory('Moved image'); artDrag.hist = true; }
+  if (artDrag.kind === 'sheet') { const q = sheetPt(e.clientX, e.clientY); if (!q) return; const Ai = artAffInv(artDrag.A), p0 = artAffAt(Ai, artDrag.q0), p1 = artAffAt(Ai, [q.x, q.y]);
+    a.cx = artDrag.c0[0] + p1[0] - p0[0]; a.cy = artDrag.c0[1] + p1[1] - p0[1]; }
+  else if (artDrag.kind === 'model') { const { x, y } = rel(e), q = artDesignAt(d, pickAt(x, y)); if (!q) return; a.cx = artDrag.c0[0] + q[0] - artDrag.q0[0]; a.cy = artDrag.c0[1] + q[1] - artDrag.q0[1]; }
+  else { const r = renderer.domElement.getBoundingClientRect(); a.pcx = artDrag.c0[0] + (e.clientX - artDrag.x0) / r.height * 2; a.pcy = artDrag.c0[1] - (e.clientY - artDrag.y0) / r.height * 2; artCapture(a); }
+  cancelAnimationFrame(artDrag.raf); artDrag.raf = requestAnimationFrame(() => artChanged(d, true)); });
+window.addEventListener('pointerup', () => { if (artDrag) { const d = artDrag.d, mv = artDrag.hist; artDrag = null; if (mv) S._pieceMoved = Date.now(); artChanged(d); } });
+// while adjusting a projected image, it follows the view
+function artFollowView() { const d = artAdjusting(); if (!d || d.art.mode !== 'proj' || artDrag) return; clearTimeout(S._artFollow); S._artFollow = setTimeout(() => { if (artAdjusting() !== d) return; artCapture(d.art); updateDecalVisual(d); }, 120); }
+// ---------- print files: the sheet with each piece's image, bleed past the cut, for print-and-cut ----------
+// The layout is the cut sheet's own (same size, same places), so the cut file lines up with the print.
+function printSheets(dpiAsked) {
+  const sh = S.sheet, pieces = solvedPieces(), pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
+  const W = sh.w, H = pk.H, bleed = Math.max(0, +sh.bleed || 0);
+  let dpi = Math.max(50, Math.min(1200, +dpiAsked || 300)); const pxOf = d => [Math.round(W / 25.4 * d), Math.round(H / 25.4 * d)];
+  while (dpi > 50) { const [a, b] = pxOf(dpi); if (a <= 30000 && b <= 30000 && a * b <= 120e6) break; dpi = Math.floor(dpi * 0.9); } // what a browser can hold
+  const [cw, ch] = pxOf(dpi), k = cw / W, out = [];
+  for (let s = 0; s < pk.sheets; s++) {
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);
+    for (const p of pk.placed) { if (p.sheet !== s) continue; const pi = info[p.id], d = pi?.decal, im = artImg(d); if (!im) continue;
+      const twin = p.id[0] === 'm', res = twin ? d.twin?.res : d.res; if (!res || res.error) continue;
+      // the piece on its own canvas: the image, then kept only inside the outline grown by the bleed
+      const x0 = Math.floor((p.x - bleed - 2) * k), y0 = Math.floor((p.y - bleed - 2) * k), pw = Math.ceil((p.w + 2 * bleed + 4) * k), ph = Math.ceil((p.h + 2 * bleed + 4) * k);
+      const pc = document.createElement('canvas'); pc.width = Math.max(1, pw); pc.height = Math.max(1, ph); const c2 = pc.getContext('2d'), A = pieceSheetAff(p, 0), toPx = q => { const z = artAffAt(A, q); return [z[0] * k - x0, z[1] * k - y0]; };
+      if (d.art.mode === 'flat') { const M = artImgToPiece(d, twin); if (!M) continue; const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, M)); c2.setTransform(...T); c2.drawImage(im.img, 0, 0); c2.setTransform(1, 0, 0, 1, 0, 0); }
+      else { bakeArt(c2, d, res, twin, toPx, 0.6); if (bleed > 0) dilate(pc, Math.ceil(bleed * k) + 2); } // a pre-distorted image: drawn piece by piece, then run on past its edge for the bleed
+      const mask = document.createElement('canvas'); mask.width = pc.width; mask.height = pc.height; const mc = mask.getContext('2d'), path = new Path2D();
+      for (const r of [p.pts, ...(p.holes || [])]) { r.forEach(([x, y], i) => { const X = x * k - x0, Y = y * k - y0; i ? path.lineTo(X, Y) : path.moveTo(X, Y); }); path.closePath(); }
+      mc.fillStyle = '#000'; mc.fill(path, 'evenodd'); if (bleed > 0) { mc.strokeStyle = '#000'; mc.lineWidth = 2 * bleed * k; mc.lineJoin = 'round'; mc.stroke(path); }
+      c2.globalCompositeOperation = 'destination-in'; c2.drawImage(mask, 0, 0); ctx.drawImage(pc, x0, y0); }
+    if (sh.reg) { ctx.fillStyle = '#000000'; for (const [x, y] of [[8, 8], [W - 8, 8], [8, H - 8]]) { ctx.beginPath(); ctx.arc(x * k, y * k, 2.5 * k, 0, 2 * Math.PI); ctx.fill(); } } // the same marks the cut file has
+    const cut = pk.placed.filter(p => p.sheet === s).map(p => ({ rings: [p.pts, ...(p.holes || [])], slits: p.slits || [] }));
+    out.push({ canvas: cv, cut });
+  }
+  return { sheets: out, dpi, W, H, k };
+}
+// grow a picture out over its clear surroundings by about r px, repeating its edge (the usual way to make bleed)
+function dilate(cv, r) {
+  const ctx = cv.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; const t = tmp.getContext('2d');
+  for (let o = 1, done = 0; done < r; o = Math.min(o * 2, r - done)) { t.clearRect(0, 0, tmp.width, tmp.height); t.drawImage(cv, 0, 0);
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) ctx.drawImage(tmp, dx * o, dy * o); ctx.restore(); done += o; }
+}
+function drawCutLines(ctx, cut, k) { ctx.save(); ctx.strokeStyle = '#E5007E'; ctx.lineWidth = Math.max(1, 0.25 * k); ctx.lineJoin = 'round';
+  for (const c of cut) { ctx.beginPath(); for (const r of c.rings) { r.forEach(([x, y], i) => i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)); ctx.closePath(); } for (const l of c.slits) l.forEach(([x, y], i) => i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)); ctx.stroke(); }
+  ctx.restore(); }
+const canvasBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('The image is too big for this computer. Lower the DPI.')), type, q));
+// PNG with its print size written in (pHYs), so print software opens it at the right size
+async function pngWithDpi(cv, dpi) {
+  const buf = new Uint8Array(await (await canvasBlob(cv, 'image/png')).arrayBuffer()), ppm = Math.round(dpi / 0.0254);
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer); dv.setUint32(0, 9); chunk.set([112, 72, 89, 115], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+  let c = 0xFFFFFFFF; for (let i = 4; i < 17; i++) c = crcT[(c ^ chunk[i]) & 255] ^ (c >>> 8); dv.setUint32(17, (c ^ 0xFFFFFFFF) >>> 0);
+  const at = 8 + 25, outB = new Uint8Array(buf.length + 21); outB.set(buf.subarray(0, at)); outB.set(chunk, at); outB.set(buf.subarray(at), at + 21); return outB; // right after IHDR
+}
+// PDF: each sheet a page at its real size; the print as an image, the cut lines as a vector path in the spot colour
+// CutContour (what print-and-cut software looks for), and the registration marks in the print
+async function buildPrintPDF(R) {
+  const enc = s => new TextEncoder().encode(s), parts = [], offs = [], f = v => (Math.round(v * 1000) / 1000).toString(), pt = 72 / 25.4;
+  let len = 0; const push = b => { parts.push(b); len += b.length; };
+  const objs = []; const obj = body => { objs.push(body); return objs.length; };
+  const csId = obj(null), pagesId = obj(null), pageIds = [];
+  for (const sh of R.sheets) {
+    const jpg = new Uint8Array(await (await canvasBlob(sh.canvas, 'image/jpeg', 0.92)).arrayBuffer());
+    const imId = obj({ bin: jpg, dict: `<< /Type /XObject /Subtype /Image /Width ${sh.canvas.width} /Height ${sh.canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>` });
+    const Wp = R.W * pt, Hp = R.H * pt, Y = y => Hp - y * pt;
+    let path = ''; for (const c of sh.cut) { for (const r of c.rings) { path += r.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\nh\n'; } for (const l of c.slits) path += l.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\n'; }
+    const cs = enc(`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q\n/CS0 CS 1 SCN 0.25 w 1 j\n${path}S\n`);
+    const ctId = obj({ bin: cs, dict: `<< /Length ${cs.length} >>` });
+    pageIds.push(obj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /TrimBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 ${imId} 0 R >> /ColorSpace << /CS0 ${csId} 0 R >> >> /Contents ${ctId} 0 R >>`));
+  }
+  objs[csId - 1] = `[/Separation /CutContour /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 0 0] /N 1 >>]`;
+  objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  const catId = obj(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  push(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  objs.forEach((o, i) => { offs.push(len); if (typeof o === 'string') push(enc(`${i + 1} 0 obj\n${o}\nendobj\n`)); else { push(enc(`${i + 1} 0 obj\n${o.dict}\nstream\n`)); push(o.bin); push(enc('\nendstream\nendobj\n')); } });
+  const xref = len; push(enc(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root ${catId} 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
+  const outB = new Uint8Array(len); let o = 0; for (const b of parts) { outB.set(b, o); o += b.length; } return outB;
+}
+async function exportPrint(kind) {
+  if (!(await exportReady())) return; flushStaleThen(async () => {
+    const pieces = solvedPieces(); if (!pieces.length) return;
+    if (!pieces.some(p => artImg(p.decal))) { flash(tr('No piece has an image yet: add one in the piece panel (select a decal, Sheet tab).')); return; }
+    setBusy(tr('Making the print file…')); await new Promise(r => setTimeout(r, 30));
+    try {
+      const R = printSheets(S.sheet.dpi), note = $('#exportNote'), base = baseName();
+      if (kind === 'pdf') { const b = await buildPrintPDF(R); await saveFile(base + '_print.pdf', new Blob([b], { type: 'application/pdf' }), note); }
+      else for (let i = 0; i < R.sheets.length; i++) { const sh = R.sheets[i]; if (S.sheet.printCut) drawCutLines(sh.canvas.getContext('2d'), sh.cut, R.k);
+        const b = await pngWithDpi(sh.canvas, R.dpi); await saveFile(base + '_print' + (R.sheets.length > 1 ? '_' + (i + 1) : '') + '.png', new Blob([b], { type: 'image/png' }), note); }
+      if (R.dpi < (+S.sheet.dpi || 300)) flash(tr('The sheet is too big for {0} dpi here: saved at {1} dpi.').replace('{0}', S.sheet.dpi).replace('{1}', R.dpi));
+    } catch (e) { flash(String(e?.message || e)); }
+    setBusy(false);
+  });
+}
 function renderSheet() {
   const sh = S.sheet, svg = $('#sheet');
   const pieces = solvedPieces(); S.pieceInfo = Object.fromEntries(pieces.map(p => [p.id, p]));
@@ -8564,7 +8969,7 @@ function renderSheet() {
   if (!S.sheetFull || S.sheetFull.w !== full.w || S.sheetFull.h !== full.h) S.sheetView = null; // the sheet changed size: show all of it
   S.sheetFull = full; sheetVB();
   const step = sh.w > 2000 ? 50 : 10;
-  if (isGlass()) { const r1 = step * 0.07, r5 = step * 0.16; var gridDefs = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><circle cx="${step/2}" cy="${step/2}" r="${r1}" style="fill:var(--mat-grid-strong)"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><circle cx="${step/2}" cy="${step/2}" r="${r5}" fill="#FFFFFF" fill-opacity=".35"/></pattern></defs>`; }
+  if (isGlass()) var gridDefs = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" stroke="#FFFFFF" stroke-opacity=".24" stroke-width="1.4"/></pattern></defs>`;
   let s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
   if (isGlass()) s = gridDefs;
   for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="url(#g5)" stroke="#CFE3DA" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
@@ -8612,7 +9017,8 @@ function renderSheet() {
       } else sugg += path; });
     // the colours stay inside the piece: the triangles along the edge reach past the outline
     if (pImg) { const cid = 'hc' + p.id.replace(/[^\w-]/g, ''); s += `<clipPath id="${cid}"><path clip-rule="evenodd" d="${pd}"/></clipPath><g clip-path="url(#${cid})" pointer-events="none"><image href="${pImg.href}" x="${pImg.x.toFixed(2)}" y="${pImg.y.toFixed(2)}" width="${pImg.w.toFixed(2)}" height="${pImg.h.toFixed(2)}" preserveAspectRatio="none"/></g>`; }
-    s += `<path data-id="${d.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch ? 0 : act ? 0.45 : 0.22}" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.65)'}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
+    const hasArt = !S.showStretch && artImg(d); if (hasArt) s += artSheetSVG(p, d, res, oy, pd);
+    s += `<path data-id="${d.id}" data-p="${p.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch || hasArt ? (hasArt && act ? 0.08 : 0) : act ? 0.45 : 0.22}" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.65)'}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
     if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.75)'}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
@@ -8643,7 +9049,7 @@ function renderSheet() {
   const filmM2 = sh.w * (n * SH) / 1e6, use = filmM2 ? area / 1e6 / filmM2 * 100 : 0;
   $('#matSize').textContent = sh.roll ? `${tr('Roll')} ${sh.w} mm × ${Math.round(SH)} mm` : `${sh.w} × ${sh.h} mm${n > 1 ? `, ${n} ${tr('sheets')}` : ''}`;
   $('#matCount').innerHTML = `<strong>${pieces.length}</strong> ${tr(pieces.length === 1 ? 'piece' : 'pieces')}` + (pieces.length ? ` · <span title="${esc(tr('Share of the film the pieces use, and the film area'))}">${use.toFixed(0)}% ${tr('used')} · ${filmM2.toFixed(2)} m²</span>` : '');
-  $('#export').disabled = $('#exportDxf').disabled = !pieces.length;
+  $('#export').disabled = $('#exportDxf').disabled = !pieces.length; $('#exportPng').disabled = $('#exportPdf').disabled = !pieces.some(p => artImg(p.decal));
   $('#sheetWarn').textContent = S.packing.oversize ? 'A piece is larger than the sheet. Increase the sheet size or split the decal.' : '';
 }
 
@@ -10912,6 +11318,9 @@ $('#exportDxf').addEventListener('click', async () => { if (!(await exportReady(
   const pieces = solvedPieces(); if (!pieces.length) return; const r = cutSheetSVG(pieces);
   await saveFile(baseName() + '_cut_sheet.dxf', cutSheetDXF(r.pk, S.sheet.w, r.names), $('#exportNote'));
 }); });
+$('#exportPng').addEventListener('click', () => exportPrint('png'));
+$('#exportPdf').addEventListener('click', () => exportPrint('pdf'));
+canvas.addEventListener('wheel', e => { if (artWheel(e, false)) e.stopImmediatePropagation(); }, { capture: true, passive: false });
 
 updateUI();
 // ---------- floating panels: drag by the grip, drop near an edge to pin it there; the pin button frees or docks a panel ----------
@@ -11012,7 +11421,7 @@ function setStyle(v, keep) {
   dispatchEvent(new Event('resize'));
 }
 document.querySelectorAll('#uiStyle [data-style]').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
-{ let v = 'classic'; try { v = localStorage.getItem('fitflat-style') || 'classic'; } catch (e) {} setStyle(v, true); }
+{ let v = 'glass'; try { v = localStorage.getItem('fitflat-style') || 'glass'; } catch (e) {} setStyle(v, true); } // Glass is the default; Classic is the alternative
 document.fonts?.ready?.then(() => applyGP());
 new ResizeObserver(() => document.documentElement.style.setProperty('--toph', $('.top').offsetHeight + 'px')).observe($('.top'));
 // Glass: hide the panel for a full view of the model (\ or the button in the top bar); a tab or 1–3 brings it back
@@ -11281,6 +11690,70 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "By hand": "Von Hand",
+  "Cover": "Füllen",
+  "Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).": "Anpassen: Bild über das Modell ziehen, Alt + Scrollen ändert die Größe, Strg + Scrollen dreht es (Umschalt: größere Schritte).",
+  "Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it. Turning the view moves the projector with it.": "Anpassen: Bild über das Modell ziehen, Alt + Scrollen ändert die Größe, Strg + Scrollen dreht es. Drehst du die Ansicht, dreht sich der Projektor mit.",
+  "Manual layout: drag the pieces on the sheet (Shift: 5 mm steps). Arrange packs them again.": "Anordnung von Hand: Zieh die Teile auf dem Bogen (Umschalt: 5-mm-Schritte). Anordnen packt sie neu.",
+  "Manual layout": "Anordnung von Hand",
+  "Layout": "Anordnung",
+  "Arrange": "Anordnen",
+  "FitFlat packs the pieces to use the sheet best": "FitFlat packt die Teile so, dass der Bogen am besten genutzt wird",
+  "Drag the pieces where you want them (Shift: 5 mm steps)": "Zieh die Teile dorthin, wo du sie haben willst (Umschalt: 5-mm-Schritte)",
+  "Pack the pieces onto the sheet again": "Die Teile neu auf dem Bogen anordnen",
+  "Print": "Druck",
+  "Bleed": "Beschnitt",
+  "DPI": "DPI",
+  "How far each piece's image runs on past its cut line, so a slightly off cut never shows a white edge": "Wie weit das Bild jedes Teils über die Schnittlinie hinausläuft, damit ein leicht versetzter Schnitt nie einen weißen Rand zeigt",
+  "Resolution of the print image": "Auflösung des Druckbilds",
+  "Print PNG": "Druck-PNG",
+  "Print PDF": "Druck-PDF",
+  "The sheet with each piece's image and bleed, as a PNG at print size (Registration marks included when on)": "Der Bogen mit dem Bild jedes Teils und Beschnitt, als PNG in Druckgröße (mit Passermarken, wenn eingeschaltet)",
+  "The print as a PDF page at real size, with the cut lines as a CutContour spot-colour path for print-and-cut software": "Der Druck als PDF-Seite in echter Größe, mit den Schnittlinien als CutContour-Sonderfarbpfad für Print-and-Cut-Software",
+  "Draw the cut lines into the PNG as thin magenta lines": "Die Schnittlinien als dünne Magenta-Linien ins PNG zeichnen",
+  "Cut lines in PNG": "Schnittlinien im PNG",
+  "Put an image on this piece: it is printed on the film and shown on the model": "Ein Bild auf dieses Teil legen: Es wird auf die Folie gedruckt und auf dem Modell gezeigt",
+  "Add image…": "Bild hinzufügen …",
+  "On the model": "Auf dem Modell",
+  "As printed": "Wie gedruckt",
+  "From view": "Aus der Ansicht",
+  "The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it": "Das Bild liegt maß- und formgetreu auf dem Modell, wie ein Aufkleber; der Druck wird vorverzerrt, damit Dehnung und Schnitte der Folie darin nicht zu sehen sind",
+  "The image is printed as it is on the flat piece; the model shows how the film's stretch bends it": "Das Bild wird so, wie es ist, auf das flache Teil gedruckt; das Modell zeigt, wie die Dehnung der Folie es verbiegt",
+  "Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match": "Das Bild aus der aktuellen Ansicht wie mit einem Projektor auf das Modell werfen: Von dort sieht es richtig aus, und der Druck wird passend vorverzerrt",
+  "Adjust the image: drag it (on the sheet, or over the model when it comes from the view), Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps)": "Bild anpassen: ziehen (auf dem Bogen oder über dem Modell), Alt + Scrollen ändert die Größe, Strg + Scrollen dreht es (Umschalt: größere Schritte)",
+  "Size and place the image to cover the whole piece": "Das Bild so groß machen und platzieren, dass es das ganze Teil bedeckt",
+  "Width of the image": "Breite des Bilds",
+  "Turn the image": "Das Bild drehen",
+  "% of view": "% der Ansicht",
+  "Off: the other side's image reads the right way round (text, logos). On: it is an exact mirror image": "Aus: Das Bild auf der anderen Seite ist richtig herum lesbar (Text, Logos). An: Es ist ein genaues Spiegelbild",
+  "Exact mirror on the other side": "Genaues Spiegelbild auf der anderen Seite",
+  "Use another image, keeping the placement": "Ein anderes Bild verwenden, die Platzierung bleibt",
+  "Replace…": "Ersetzen …",
+  "Take the image off this piece": "Das Bild von diesem Teil nehmen",
+  "This image could not be read.": "Dieses Bild ließ sich nicht lesen.",
+  "Pick a PNG, JPEG or WebP image.": "Wähl ein PNG-, JPEG- oder WebP-Bild.",
+  "Image added, lying on the model undistorted (the print is pre-distorted to match). Adjust moves it: drag it over the model, Alt + scroll sizes it, Ctrl + scroll turns it.": "Bild hinzugefügt, es liegt unverzerrt auf dem Modell (der Druck wird passend vorverzerrt). Mit Anpassen verschiebst du es: über das Modell ziehen, Alt + Scrollen für die Größe, Strg + Scrollen zum Drehen.",
+  "The image shines onto the model from this view. Turn the view, drag the image over the model, Alt + scroll to size it, Ctrl + scroll to turn it; Adjust again when it sits right.": "Das Bild wird aus dieser Ansicht auf das Modell geworfen. Dreh die Ansicht, zieh das Bild über das Modell, Alt + Scrollen für die Größe, Strg + Scrollen zum Drehen; klick erneut auf Anpassen, wenn es passt.",
+  "Adjust: drag the image on the sheet, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).": "Anpassen: Bild auf dem Bogen ziehen, Alt + Scrollen ändert die Größe, Strg + Scrollen dreht es (Umschalt: größere Schritte).",
+  "Projection fixed from this view.": "Projektion aus dieser Ansicht festgelegt.",
+  "Automatic layout: FitFlat packs the pieces.": "Automatische Anordnung: FitFlat packt die Teile.",
+  "No piece has an image yet: add one in the piece panel (select a decal, Sheet tab).": "Noch kein Teil hat ein Bild: Füg eines im Teilebereich hinzu (Decal auswählen, Reiter Bogen).",
+  "Making the print file…": "Druckdatei wird erstellt …",
+  "The sheet is too big for {0} dpi here: saved at {1} dpi.": "Der Bogen ist hier zu groß für {0} dpi: mit {1} dpi gespeichert.",
+  "The image is too big for this computer. Lower the DPI.": "Das Bild ist zu groß für diesen Computer. Senke die DPI.",
+  "Added image": "Bild hinzugefügt",
+  "Moved image": "Bild verschoben",
+  "Adjusted image": "Bild angepasst",
+  "Replaced image": "Bild ersetzt",
+  "Image placement": "Bildplatzierung",
+  "Fitted image": "Bild eingepasst",
+  "Sized image": "Bildgröße geändert",
+  "Turned image": "Bild gedreht",
+  "Image on the other side": "Bild auf der anderen Seite",
+  "Removed image": "Bild entfernt",
+  "Moved on the sheet": "Auf dem Bogen verschoben",
+  "Automatic layout": "Automatische Anordnung",
+  "Arranged the sheet": "Bogen angeordnet",
   "Area": "Fläche",
   "Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)": "Fläche: Klick auf eine Fläche, und sie wird bis zu ihren scharfen Kanten zum Aufkleber; auf einem runden Rohr legt er sich mit einer Naht ganz herum (A)",
   "Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam": "Fläche: Klick auf eine Fläche, und sie wird bis zu ihren scharfen Kanten zum Aufkleber; auf einem runden Rohr legt er sich mit einer Naht ganz herum",

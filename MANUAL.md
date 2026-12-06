@@ -130,7 +130,7 @@ Use a generated frame for layout and sizing; for production cuts use the real fr
 
 ## 3. Moving around the 3D view
 
-**Style** in Settings: **Classic** keeps the sidebar on the right. **Glass** lets frosted panels float over the whole 3D view and shows one panel at a time: pick it with **1 … 3** or the tabs at the top of the panel (Decal, Sheet, View). The tools sit on the left of the view and their options at the bottom. The panel button next to Settings, or **\\**, hides the panel for a full view of the model. Hold **W** (or **Tab**) over the view for a pie menu of the panels and tools, hold **Q** (or **`**) for the views; move toward an item and let go. A quick tap of Tab goes back to the last panel. Right-click a decal, in the list or on the model, for its less common actions (Apply mirror, Join, Seam, Invert, Duplicate, Delete). The views moved to **Alt + digit** or the number pad, in both styles.
+**Style** in Settings: **Glass** (the default) lets frosted panels float over the whole 3D view and shows one panel at a time: pick it with **1 … 3** or the tabs at the top of the panel (Decal, Sheet, View). The tools sit on the left of the view and their options in the second row of the top bar. The panel button next to Settings, or **\\**, hides the panel for a full view of the model. Hold **W** (or **Tab**) over the view for a pie menu of the panels and tools, hold **Q** (or **`**) for the views; move toward an item and let go. A quick tap of Tab goes back to the last panel. Right-click a decal, in the list or on the model, for its less common actions (Apply mirror, Join, Seam, Invert, Duplicate, Delete). The views moved to **Alt + digit** or the number pad, in both styles. **Classic**, the alternative, keeps the sidebar on the right.
 
 **Navigation** in Settings chooses how the mouse moves the view: **FitFlat** (below) or **Blender**: middle mouse turns, Shift + middle slides, Ctrl + middle (drag up and down) or scroll zooms, and Alt + left drag stands in for a missing middle button. Numpad 1 / 3 / 7 / 5, Home and Numpad . (zoom to the selection) work as in Blender. **Trackpad** (on by default): on a trackpad two fingers turn the view, Shift + two fingers slide it, a pinch zooms. A mouse wheel still zooms: FitFlat tells a trackpad from a mouse wheel by itself, so the switch is only for turning the gestures off (then two fingers zoom too). **Ctrl + `** hides the move, turn and size handles (the gizmo) on the selected decal for the moment; press it again, or reload, to bring them back.
 
@@ -411,6 +411,27 @@ If a piece is larger than the sheet, increase the sheet or split the decal.
 
 ### Pieces on the sheet
 FitFlat lays the pieces out by itself: each is turned so the box around it is as small as possible (long side across), then they are packed in rows. Several orders and lying/standing turns are tried, and the layout that needs the least film wins. To turn a piece yourself, select its decal (click it on the sheet or in the list): under the preview, **↔** lays it flat (long side across) and **↕** stands it up, and it stays that way when the sheet is packed; **⟲ 90°** / **⟳ 90°** turn it, the **°** box takes any angle (arrow keys: 1°, Shift: 15°), and **Auto** gives the turn back to FitFlat (which may then stand it up if that packs better). A mirrored decal's other piece turns the opposite way, so both stay mirror images. The turn is saved with the project and can be undone.
+
+### Layout: automatic or by hand
+**Layout** in the Sheet settings: **Auto** (the default) packs the pieces as described above. **By hand** keeps every piece where you put it: drag the pieces on the sheet (Shift: 5 mm steps); new pieces start where packing would put them. **Arrange** packs them again (in By hand they then stay there, ready to move). The cut file and the print file use the same layout.
+
+### Images on decals (printing)
+A decal can carry an image (PNG, JPEG or WebP) that is printed on the film. Select the decal, open the Sheet tab, and click **Add image…** in the piece panel.
+
+- **On the model** (the default): the image lies on the model true to size and shape, like a sticker. FitFlat lays out the decal's surface once more without film tension or cuts and puts the image there, then carries it over onto the film's flat piece. The print comes out pre-distorted, so on the frame the image looks undistorted, also across cuts and petals.
+- **As printed:** the image goes onto the flat piece exactly as it is printed. The model then shows how the film's stretch bends it, and cuts and petals interrupt it.
+- **From view:** the image is shone onto the model from the current view, like a projector. It looks right from that angle; the print is pre-distorted to match. Parts of the piece facing away from the view get none.
+- **Adjust:** drag the image (over the model, or on the sheet for As printed), **Alt + scroll** sizes it, **Ctrl + scroll** turns it (Shift: bigger steps). With From view, turning the view moves the projector until you click Adjust again. **Cover** sizes the image to cover the whole piece and its bleed, upright as you see the model. Width and turn can also be typed in.
+- **Mirrored decals:** the other side gets the image too. By default it reads the right way round (text and logos); tick **Exact mirror on the other side** for a true mirror image.
+- **Replace…** swaps the image and keeps the placement; **Remove** takes it off.
+
+### Print files
+- **Bleed:** how far each piece's image runs on past its cut line (2 mm to start with), so a slightly off cut never shows a white edge.
+- **DPI:** the print resolution (300 to start with). A very large sheet is saved at a lower DPI if the computer can't hold it at full size; FitFlat says so.
+- **Print PNG:** the sheet with each piece's image and bleed, at print size, with the resolution written into the file. **Cut lines in PNG** draws the cut lines in thin magenta for checking.
+- **Print PDF:** each sheet a page at real size, the print as an image, and the cut lines as a vector path in the spot colour **CutContour**, which print-and-cut software (RIPs) reads as the cut.
+- **Registration marks** (Sheet settings) are printed too, in the same places as in the cut file, so a print-and-cut machine finds the sheet. The print and the SVG cut file share one layout and line up.
+- With **Mirror pieces** on, the print is mirrored with the pieces (for printing on the back of clear film).
 
 ### Film
 Pick your film in **Film** (PPF gloss or matte, cast or calendered vinyl, or Custom) and set its **Max stretch**. The stretch colours, the badges in the list and the relief-cut suggestions all use this limit. The presets are starting points; check your film's data sheet.
