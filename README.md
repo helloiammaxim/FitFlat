@@ -93,7 +93,4 @@ FitFlat läuft komplett im Browser. Es gibt keinen Server, kein Konto, keine Ana
 
 ## License
 
-Copyright 2026 Maksym Soldatkin. Released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-
-- **Personal and other noncommercial use is free.**
-- **Any commercial use needs my written permission.** That includes using FitFlat in a business to make decals for customers, selling it, or building it into another product. Get in touch through GitHub ([@helloiammaxim](https://github.com/helloiammaxim)) to arrange a commercial license.
+Copyright © 2026 Maksym Soldatkin. All rights reserved. FitFlat is proprietary software: **no use of any kind without a valid licence or written permission.** See [LICENSE.md](LICENSE.md) and the [terms of use](TERMS.md).

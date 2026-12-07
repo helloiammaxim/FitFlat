@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- FitFlat. Copyright 2026 Maksym Soldatkin. Licensed under PolyForm Noncommercial 1.0.0: free for personal use, commercial use needs written permission. See LICENSE.md. -->
+<!-- FitFlat. Copyright 2026 Maksym Soldatkin. All rights reserved. Proprietary software: no use of any kind without a valid licence or written permission. Terms: https://fitflat.app/terms/ -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1003,13 +1003,14 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
     </div>
     <div class="tmenu dd" id="helpMenu" role="menu" aria-label="Help" hidden>
       <button role="menuitem" data-m="welcome"><b>Welcome screen</b><small>the start page again</small></button>
-      <button role="menuitem" data-m="download" class="webonly" hidden><b>Download FitFlat</b><small>the app for Mac and Windows: free to try</small></button>
+      <button role="menuitem" data-m="download" class="webonly" hidden><b>Download FitFlat</b><small>the app for Mac and Windows, with your licence</small></button>
       <button role="menuitem" data-m="tour"><b>Walkthrough</b><small>the short tour of FitFlat, again</small></button>
       <button role="menuitem" data-m="manual"><b>Manual</b><small>everything, step by step</small></button>
       <button role="menuitem" data-m="keys"><b>Keyboard shortcuts</b><small>every key and mouse trick on one page</small></button>
       <button role="menuitem" data-m="request"><b>Send a request</b><small>a question, a problem or a licence: we answer by email</small></button>
       <button role="menuitem" data-m="imprint"><b>Legal notice</b><small>who makes FitFlat (Impressum)</small></button>
       <button role="menuitem" data-m="privacy"><b>Privacy</b><small>what FitFlat does with your data (nothing, mostly)</small></button>
+      <button role="menuitem" data-m="terms"><b>Terms of use</b><small>FitFlat is used only with a licence</small></button>
     </div>
     <div class="tmenu dd" id="importMenu" role="menu" aria-label="Import" hidden>
       <button role="menuitem" data-m="model"><b>3D model or scan</b><small>.obj, .stl, .glb, .fbx, .ply, .3mf, .dae, point clouds, .blend</small></button>
@@ -1019,7 +1020,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
     <div class="tmenu" id="settingsPop" role="dialog" aria-label="Settings" hidden>
       <div class="trow" id="buyRow" hidden><span>Licence</span><span class="trbtns"><button type="button" class="btn" id="licOpenWeb" hidden title="Open your licence file to unlock exporting in this browser">Open file…</button><a class="btn primary" id="buyBtn" href="https://fitflat.app/buy.html" target="_blank" rel="noopener" title="Exporting cut files needs a licence">Buy</a></span></div>
       <div class="trow" id="licWebOk" hidden><span>Licence</span><span class="trbtns"><span class="note" id="licWebTxt">Exporting unlocked</span><button type="button" class="btn" id="licWebForget" title="Lock exporting again in this browser">Forget</button></span></div>
-      <div class="trow webonly" id="dlRow" hidden><span>Desktop app</span><a class="btn" id="getApp" href="https://fitflat.app/download.html" target="_blank" rel="noopener" title="FitFlat for Mac and Windows: free to download and try">Download</a></div>
+      <div class="trow webonly" id="dlRow" hidden><span>Desktop app</span><a class="btn" id="getApp" href="https://fitflat.app/download.html" target="_blank" rel="noopener" title="FitFlat for Mac and Windows, with your licence">Download</a></div>
       <div class="trow"><span>Language</span><div class="seg" id="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true" title="English">EN</button><button data-lang="de" aria-pressed="false" title="Deutsch">DE</button></div></div>
       <div class="trow"><span>Appearance</span><div class="seg" id="theme" role="group" aria-label="Colours"><button data-theme="auto" aria-pressed="true" title="Colours: same as your system" aria-label="Same as your system"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button><button data-theme="light" aria-pressed="false" title="Light" aria-label="Light"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></g></svg></button><button data-theme="dark" aria-pressed="false" title="Dark" aria-label="Dark"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
       <div class="trow"><span>Style</span><div class="seg" id="uiStyle" role="group" aria-label="Style"><button data-style="glass" aria-pressed="true" title="Glass: frosted panels floating over the whole 3D view, one panel at a time">Glass</button><button data-style="classic" aria-pressed="false" title="The classic FitFlat look: sidebar on the right">Classic</button></div></div>
@@ -11785,6 +11786,8 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Terms of use": "Nutzungsbedingungen",
+  "FitFlat is used only with a licence": "FitFlat nur mit Lizenz",
   "By hand": "Von Hand",
   "Cover": "Füllen",
   "Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).": "Anpassen: Bild über das Modell ziehen, Alt + Scrollen ändert die Größe, Strg + Scrollen dreht es (Umschalt: größere Schritte).",
@@ -12495,10 +12498,10 @@ const DE = {
   "Desktop app": "Desktop-App", "Exporting unlocked ({0})": "Export freigeschaltet ({0})", "Exporting unlocked": "Export freigeschaltet", "Forget": "Vergessen", "Lock exporting again in this browser": "Den Export in diesem Browser wieder sperren", "Exporting is locked again in this browser.": "Der Export ist in diesem Browser wieder gesperrt.",
   "Exporting cut files needs a licence": "Für den Export von Schnittdateien braucht es eine Lizenz",
   "Exporting needs a licence": "Exportieren braucht eine Lizenz", "Everything else in FitFlat is free to use here. To download cut files, open your licence file: it is read only in this browser and never uploaded.": "Alles andere in FitFlat kannst du hier frei nutzen. Um Schnittdateien herunterzuladen, öffne deine Lizenzdatei: sie wird nur in diesem Browser gelesen und nie hochgeladen.", "Open licence file…": "Lizenzdatei öffnen …", "or drop it here": "oder hier ablegen", "Remember on this computer": "Auf diesem Computer merken", "I have an access key": "Ich habe einen Zugangsschlüssel", "I have a licence key or access key": "Ich habe einen Lizenzschlüssel oder Zugangsschlüssel", "An access key has 20 letters and digits; a licence key starts with FITFLAT-.": "Ein Zugangsschlüssel hat 20 Buchstaben und Ziffern; ein Lizenzschlüssel beginnt mit FITFLAT-.", "Unlock": "Freischalten", "No licence yet?": "Noch keine Lizenz?", "Buy a licence": "Lizenz kaufen", "download FitFlat": "lade FitFlat herunter", "Not now": "Später", "This licence does not unlock exporting (it may have ended or been withdrawn).": "Diese Lizenz schaltet den Export nicht frei (vielleicht ist sie abgelaufen oder wurde zurückgezogen).", "Exporting could not be unlocked: {0}": "Der Export konnte nicht freigeschaltet werden: {0}", "This is not a FitFlat licence file.": "Das ist keine FitFlat-Lizenzdatei.", "Licence opened: exporting is unlocked.": "Lizenz geöffnet: der Export ist freigeschaltet.", "An access key has 20 letters and digits.": "Ein Zugangsschlüssel hat 20 Buchstaben und Ziffern.", "Exporting is unlocked.": "Der Export ist freigeschaltet.",
-  "Welcome screen": "Startbildschirm", "the start page again": "die Startseite noch einmal", "Download FitFlat": "FitFlat herunterladen", "the app for Mac and Windows: free to try": "die App für Mac und Windows: kostenlos testen", "Get the app": "App holen",
+  "Welcome screen": "Startbildschirm", "the start page again": "die Startseite noch einmal", "Download FitFlat": "FitFlat herunterladen", "the app for Mac and Windows, with your licence": "die App für Mac und Windows, mit deiner Lizenz", "Get the app": "App holen",
   "Open on fitflat.app": "Auf fitflat.app öffnen",
   "Legal notice": "Impressum", "who makes FitFlat (Impressum)": "wer FitFlat macht (Impressum)",
-  "From a template": "Aus einer Vorlage", "A starting point you saved: a frame with the decals you always use on it.": "Ein gespeicherter Startpunkt: ein Rahmen mit den Dekoren, die du immer darauf verwendest.", "Continue in the browser": "Im Browser weiter", "Download the app": "App herunterladen", "FitFlat for Mac and Windows: free to download and try": "FitFlat für Mac und Windows: kostenlos laden und ausprobieren",
+  "From a template": "Aus einer Vorlage", "A starting point you saved: a frame with the decals you always use on it.": "Ein gespeicherter Startpunkt: ein Rahmen mit den Dekoren, die du immer darauf verwendest.", "Continue in the browser": "Im Browser weiter", "Download the app": "App herunterladen", "FitFlat for Mac and Windows, with your licence": "FitFlat für Mac und Windows, mit deiner Lizenz",
   "Unwrapping {0} decals…": "{0} Dekore werden abgewickelt …", "Unwrapping… {0} of {1} parts": "Wird abgewickelt … {0} von {1} Teilen",
   "Show explanations in the panels and tips at the bottom of the view": "Erklärungen in den Feldern und Tipps unten in der Ansicht zeigen",
   "Frame builder": "Rahmen-Baukasten", "Frame builder: build a frame from geometry numbers or change its size": "Rahmen-Baukasten: einen Rahmen aus Geometriedaten bauen oder seine Größe ändern",
@@ -13084,7 +13087,7 @@ setLang(LANG);
   $('#introSkip').addEventListener('click', () => leave(() => setTimeout(askStoreOnce, 300)));
   if (!window.FFDesk && !window.__TAURI__) document.querySelectorAll('.webonly').forEach(el => el.hidden = false); // in the browser: point to the desktop app
   if (window.__FFX_SEALED) { let seen = false; try { seen = sessionStorage.getItem('fitflat-intro-seen') === '1'; sessionStorage.setItem('fitflat-intro-seen', '1'); } catch (e) {} if (!seen) setTimeout(() => { if (!dlg.open && !document.querySelector('dialog[open]')) welcome(); }, 300); } // fitflat.app: the start page on every visit
-  if (!window.FFDesk && !window.__TAURI__) { $('#introSkip').textContent = tr('Continue in the browser'); $('#introDl').hidden = false; $('#introDl').title = tr('FitFlat for Mac and Windows: free to download and try');
+  if (!window.FFDesk && !window.__TAURI__) { $('#introSkip').textContent = tr('Continue in the browser'); $('#introDl').hidden = false; $('#introDl').title = tr('FitFlat for Mac and Windows, with your licence');
     $('#introDl').addEventListener('click', () => window.open('https://fitflat.app/download.html', '_blank', 'noopener')); }
   $('#introGo').addEventListener('click', () => leave(startTour));
   $('#introOk').addEventListener('click', () => { if (at === steps.length - 1) endTour(); else go(at + 1); });
@@ -13093,7 +13096,7 @@ setLang(LANG);
   tour.addEventListener('pointerdown', e => { if (e.target === tour) endTour(); });
   addEventListener('keydown', e => { if (tour.hidden) return; if (e.key === 'Escape') endTour(); else if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); else return; e.preventDefault(); e.stopPropagation(); }, true);
   addEventListener('resize', () => { if (!tour.hidden) place(); });
-  headerMenu($('#introBtn'), $('#helpMenu'), m => { if (m === 'tour') startTour(); else if (m === 'privacy') openPrivacy(); else if (m === 'keys') openKeys(); else if (m === 'request') openRequest(); else if (m === 'imprint') openImprint(); else if (m === 'manual') openManual(); else if (m === 'welcome') window.FFWelcome?.(); else if (m === 'download') window.open('https://fitflat.app/download.html', '_blank', 'noopener'); });
+  headerMenu($('#introBtn'), $('#helpMenu'), m => { if (m === 'tour') startTour(); else if (m === 'privacy') openPrivacy(); else if (m === 'keys') openKeys(); else if (m === 'request') openRequest(); else if (m === 'imprint') openImprint(); else if (m === 'manual') openManual(); else if (m === 'welcome') window.FFWelcome?.(); else if (m === 'download') window.open('https://fitflat.app/download.html', '_blank', 'noopener'); else if (m === 'terms') window.open(LANG === 'de' ? 'https://fitflat.app/terms/de.html' : 'https://fitflat.app/terms/', '_blank', 'noopener'); });
   let seen = false; try { seen = !!localStorage.getItem(KEY); } catch (e) {}
   if (!seen) setTimeout(() => { if (!document.querySelector('dialog[open]')) welcome(); }, 700);
   else setTimeout(askStoreOnce, 1500); // seen the welcome before: ask now, once
