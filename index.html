@@ -451,7 +451,14 @@ button.swatch:hover{ box-shadow:0 0 0 2px var(--ink); }
 .export{ margin:0 12px 16px; display:flex; flex-direction:column; gap:8px; }
 .layoutsel{ width:auto !important; flex:none !important; max-width:170px; }
 .artbox{ margin-top:8px; border-top:1px solid rgba(127,127,127,.25); padding-top:8px; display:grid; gap:6px; } .artbox .nrow{ flex-wrap:wrap; } #artThumb{ width:44px; height:44px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0/10px 10px; flex:none; }
-.artbox input[type=number], .printbox input[type=number]{ width:5.2em; flex:none; } .artbox .pcang, .printbox .pcang{ display:inline-flex; align-items:center; gap:4px; width:auto; }
+.artbox input[type=number], .printbox input[type=number]{ width:5.2em; flex:none; }
+.arthead{ display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px; align-items:center; }
+#artMode{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); } #artMode button{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:4px; padding-right:4px; font-size:12px; }
+.artnums{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 10px; }
+.notchbar .fld{ font-size:12px; white-space:nowrap; min-width:0; } .notchbar .fld input[type=number]{ width:auto; min-width:2.5em; flex:1 1 auto; max-width:6em; }
+.notchbar .ib2{ padding:3px 6px; line-height:0; } .notchbar .ib2[aria-pressed="true"]{ color:var(--accent, #0A84FF); }
+#artGiz .agbox{ fill:transparent; cursor:move; } #artGiz .agh{ fill:#fff; stroke:#0A84FF; } #artGiz .agrot{ cursor:grab; } #artGiz .agline{ stroke:#0A84FF; fill:none; pointer-events:none; }
+#artOverlay{ position:absolute; left:0; top:0; overflow:visible; pointer-events:none; z-index:3; } #artOverlay *{ pointer-events:auto; } #artOverlay .agline{ pointer-events:none; } .artbox .pcang, .printbox .pcang{ display:inline-flex; align-items:center; gap:4px; width:auto; }
 .printbox{ margin:8px 0; display:grid; gap:6px; } .printbox .nrow, .layrow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .layrow{ margin-top:8px; }
 .exprow{ display:flex; gap:8px; } .exprow .btn{ flex:1 1 0; } .exprow #exportDxf{ background:var(--fill); } .exprow #exportDxf:hover:not(:disabled){ background:color-mix(in srgb, var(--fill) 80%, var(--ink)); } .exprow .btn:focus:not(:focus-visible){ outline:none; box-shadow:none; }
 .export .btn{ justify-content:center; padding:11px; border-radius:12px; font-weight:600; }
@@ -1307,15 +1314,16 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       </div>
       <div class="notchbar sec" id="pieceBar" hidden>
         <h2 id="pieceHead">Piece</h2>
-        <div class="nrow"><button class="btn" id="pcH" title="Lay the piece flat: its long side across, and it stays like that when the sheet is packed">↔</button><button class="btn" id="pcV" title="Stand the piece up, long side vertical, also when the sheet is packed">↕</button><button class="btn" id="pcL" title="Turn the piece 90° to the left on the sheet">⟲ 90°</button><button class="btn" id="pcR" title="Turn the piece 90° to the right on the sheet">⟳ 90°</button>
-          <label class="pcang" title="Turn the piece by this angle on the sheet (arrow keys in the box: 1°, Shift: 15°)"><input type="number" id="pcAng" step="1"> °</label><button class="btn" id="pcAuto" title="Let FitFlat turn the piece to pack the sheet best">Auto</button></div>
+        <div class="nrow"><button class="btn" id="pcH" title="Lay the piece flat: its long side across, and it stays like that when the sheet is packed">↔</button><button class="btn" id="pcV" title="Stand the piece up, long side vertical, also when the sheet is packed">↕</button><button class="btn" id="pcL" title="Turn the piece 90° to the left on the sheet">⟲ 90°</button><button class="btn" id="pcR" title="Turn the piece 90° to the right on the sheet">⟳ 90°</button></div>
+        <div class="nrow"><label class="pcang fld" title="Turn the piece by this angle on the sheet (arrow keys in the box: 1°, Shift: 15°)"><span>Angle</span><input type="number" id="pcAng" step="1"><span>°</span></label><button class="btn" id="pcAuto" title="Let FitFlat turn the piece to pack the sheet best">Auto</button></div>
         <div class="artbox" id="artBox">
           <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp" hidden></div>
           <div id="artHas" hidden>
-            <div class="nrow"><img id="artThumb" alt="" width="44" height="44"><div class="seg" id="artMode" role="group" aria-label="Image placement"><button data-m="model" aria-pressed="true" title="The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it">On the model</button><button data-m="flat" aria-pressed="false" title="The image is printed as it is on the flat piece; the model shows how the film's stretch bends it">As printed</button><button data-m="proj" aria-pressed="false" title="Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match">From view</button></div></div>
-            <div class="nrow"><button class="btn" id="artAdj" aria-pressed="false" title="Adjust the image: drag it (on the sheet, or over the model when it comes from the view), Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps)">Adjust</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><label class="pcang" title="Width of the image"><input type="number" id="artW" step="1" min="0.1"> <span id="artWU">mm</span></label><label class="pcang" title="Turn the image"><input type="number" id="artRot" step="1"> °</label></div>
+            <div class="arthead"><img id="artThumb" alt="" width="44" height="44"><div class="seg" id="artMode" role="group" aria-label="Image placement"><button data-m="model" aria-pressed="true" title="The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it">On the model</button><button data-m="flat" aria-pressed="false" title="The image is printed as it is on the flat piece; the model shows how the film's stretch bends it">As printed</button><button data-m="proj" aria-pressed="false" title="Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match">From view</button></div></div>
+            <div class="nrow artacts"><button class="btn" id="artAdj" aria-pressed="false" title="Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)">Edit</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><span class="spacer"></span><button class="btn ib2" id="artFx" aria-pressed="false" title="Flip the image left to right" aria-label="Flip the image left to right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15" stroke-dasharray="2 2"/><path d="M7.5 5 2.5 15h5z"/><path d="M12.5 5l5 10h-5z" fill="currentColor"/></svg></button><button class="btn ib2" id="artFy" aria-pressed="false" title="Flip the image upside down" aria-label="Flip the image upside down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15" stroke-dasharray="2 2"/><path d="M5 7.5 15 2.5v5z"/><path d="M5 12.5l10 5v-5z" fill="currentColor"/></svg></button></div>
+            <div class="artnums"><label class="pcang fld" title="Width of the image"><span>Width</span><input type="number" id="artW" step="1" min="0.1"><span id="artWU">mm</span></label><label class="pcang fld" title="Turn the image"><span>Turn</span><input type="number" id="artRot" step="1"><span>°</span></label></div>
             <div class="nrow"><label class="chk" id="artTwinL" title="Off: the other side's image reads the right way round (text, logos). On: it is an exact mirror image"><input type="checkbox" id="artTwin"> Exact mirror on the other side</label></div>
-            <div class="nrow"><button class="btn" id="artRep" title="Use another image, keeping the placement">Replace…</button><button class="btn" id="artDel" title="Take the image off this piece">Remove</button></div>
+            <div class="nrow"><button class="btn" id="artRep" title="Use another image, keeping the placement">Replace…</button><span class="spacer"></span><button class="btn" id="artDel" title="Take the image off this piece">Remove</button></div>
           </div>
         </div>
       </div>
@@ -5208,7 +5216,7 @@ const safeColor = c => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c 
 // an image placement read from a file: only the known fields, as numbers
 function cleanArt(a, ids) {
   if (!a || typeof a !== 'object' || !ids.has(a.img)) return undefined;
-  const n = v => Number.isFinite(+v) ? +v : 0, o = { img: ids.get(a.img), mode: ['proj', 'model'].includes(a.mode) ? a.mode : 'flat', cx: n(a.cx), cy: n(a.cy), w: Math.max(0.1, n(a.w) || 100), rot: n(a.rot), twinMirror: !!a.twinMirror };
+  const n = v => Number.isFinite(+v) ? +v : 0, o = { img: ids.get(a.img), mode: ['proj', 'model'].includes(a.mode) ? a.mode : 'flat', cx: n(a.cx), cy: n(a.cy), w: Math.max(0.1, n(a.w) || 100), rot: n(a.rot), twinMirror: !!a.twinMirror, fx: +a.fx < 0 ? -1 : 1, fy: +a.fy < 0 ? -1 : 1 };
   if (o.mode === 'proj') { if (!Array.isArray(a.vp) || a.vp.length !== 16 || !a.vp.every(Number.isFinite)) return undefined;
     Object.assign(o, { vp: a.vp.map(Number), ortho: !!a.ortho, eye: (a.eye || [0, 0, 0]).slice(0, 3).map(n), dir: (a.dir || [0, 0, -1]).slice(0, 3).map(n), aspect: n(a.aspect) || 1, pcx: n(a.pcx), pcy: n(a.pcy), pw: Math.max(1e-4, n(a.pw) || 1), prot: n(a.prot) }); }
   return o;
@@ -8034,7 +8042,7 @@ let sheetRO = null;
 function sheetVB() { queueMicrotask(renderRuler);
   if (!sheetRO && window.ResizeObserver) { sheetRO = new ResizeObserver(() => sheetVB()); sheetRO.observe($('#sheet')); }
   const v = S.sheetView || S.sheetFull, svg = $('#sheet'); if (!v) return;
-  svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); placeTurnKnob();
+  svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); placeTurnKnob(); drawArtGizmo();
   // the grid is a pattern, which doesn't keep its line weight by itself: set it from the zoom
   const r = svg.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // hidden (other panel): sized again when it shows
   const mmPx = Math.max(v.w / r.width, v.h / r.height);
@@ -8454,17 +8462,19 @@ function renderNotches3D() {
 // the selected decal's piece on the sheet: turn it by hand (its mirror piece turns the other way, so both stay mirror images)
 function renderPieceBar() {
   const d = S.active, has = d && !(S.notch.on && S.notch.add) && S.pieceInfo && S.pieceInfo['d' + d.id];
-  $('#pieceBar').hidden = !has; if (!has) return;
+  $('#pieceBar').hidden = !has; if (!has) { drawArtOverlay(); return; }
   $('#pieceHead').textContent = tr(d.mirror ? '{0} on the sheet (both sides)' : '{0} on the sheet').replace('{0}', d.name);
   if (document.activeElement !== $('#pcAng')) $('#pcAng').value = Number.isFinite(d.sheetRot) ? d.sheetRot : '';
   $('#pcAng').placeholder = tr('auto'); $('#pcAuto').disabled = !Number.isFinite(d.sheetRot);
-  const a = d.art, im = artImg(d); $('#artNone').hidden = !!a; if (a && !a.mode) a.mode = 'model'; $('#artHas').hidden = !a; if (!a) { S.artAdjust = false; return; }
+  const a = d.art, im = artImg(d); $('#artNone').hidden = !!a; if (a && !a.mode) a.mode = 'model'; $('#artHas').hidden = !a; if (!a) { S.artAdjust = false; drawArtOverlay(); return; }
   if (im && $('#artThumb').src !== im.src) $('#artThumb').src = im.src;
   for (const b of $('#artMode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.m === (a.mode || 'flat')));
   $('#artAdj').setAttribute('aria-pressed', String(!!S.artAdjust)); $('#artTwinL').hidden = !d.mirror; $('#artTwin').checked = !!a.twinMirror;
   const proj = a.mode === 'proj'; $('#artWU').textContent = proj ? tr('% of view') : 'mm';
   if (document.activeElement !== $('#artW')) $('#artW').value = proj ? +((a.pw || 0) * 50).toFixed(1) : +(a.w || 0).toFixed(1);
   if (document.activeElement !== $('#artRot')) $('#artRot').value = +((proj ? a.prot : a.rot) || 0).toFixed(1);
+  $('#artFx').setAttribute('aria-pressed', String(a.fx < 0)); $('#artFy').setAttribute('aria-pressed', String(a.fy < 0));
+  drawArtOverlay();
 }
 function syncPrintUI() { const sh = S.sheet; $('#prBleed').value = sh.bleed ?? 2; $('#prDpi').value = sh.dpi || 300; $('#prCut').checked = !!sh.printCut;
   for (const b of $('#shLayout').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.l === 'manual') === !!sh.manual)); }
@@ -8484,9 +8494,11 @@ $('#artMode').addEventListener('click', e => { const b = e.target.closest('butto
   if (b.dataset.m === 'proj') { S.artAdjust = true; flash(tr('The image shines onto the model from this view. Turn the view, drag the image over the model, Alt + scroll to size it, Ctrl + scroll to turn it; Adjust again when it sits right.')); }
   artChanged(d); });
 $('#artAdj').addEventListener('click', () => { const d = S.active; if (!d?.art) return; S.artAdjust = !S.artAdjust;
-  if (S.artAdjust) flash(tr(d.art.mode === 'proj' ? 'Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it. Turning the view moves the projector with it.' : d.art.mode === 'model' ? 'Adjust: drag the image over the model, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).' : 'Adjust: drag the image on the sheet, Alt + scroll sizes it, Ctrl + scroll turns it (Shift: bigger steps).'));
+  if (S.artAdjust) flash(tr(d.art.mode === 'proj' ? 'Edit: handles over the view. Drag the image to move it, corners size it, the round knob turns it, drag a side handle across to flip it. Turning the view moves the projector with it.' : 'Edit: handles on the sheet. Drag the image to move it, corners size it, the round knob turns it, drag a side handle across to flip it (Shift: 15° steps).'));
   else if (d.art.mode === 'proj') flash(tr('Projection fixed from this view.'));
-  renderPieceBar(); });
+  renderPieceBar(); sheetVB(); });
+for (const k of ['x', 'y']) $('#artF' + k).addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Flipped image');
+  const f = 'f' + k; d.art[f] = d.art[f] < 0 ? 1 : -1; if (d.art.mode === 'proj' && S.artAdjust) artCapture(d.art); artChanged(d); });
 $('#artFit').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!(d.art.mode === 'proj' ? artFitProj(d) : artFitFlat(d))) flash(tr('Unwrap the decal first.')); artChanged(d); });
 $('#artW').addEventListener('change', e => { const d = S.active, v = parseFloat(e.target.value); if (!d?.art || !(v > 0)) { renderPieceBar(); return; } pushHistory('Sized image');
   if (d.art.mode === 'proj') d.art.pw = v / 50; else d.art.w = v; artChanged(d); });
@@ -8687,15 +8699,16 @@ function registerImage(src) {
 const artImg = d => { const e = d?.art && IMAGES.get(d.art.img); return e && e.w ? e : null; };
 const artKey = d => d.art ? JSON.stringify([d.art, artImg(d) ? 1 : 0, mirrorPlane()]) : '';
 // image -> the decal's flat piece (mm, x right, y down): the image's width, turn and centre
-function artImgToPoly(a, im) { const w = a.w, h = a.w * im.h / im.w, r = a.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), sx = w / im.w, sy = h / im.h;
-  return [sx*cs, sx*sn, -sy*sn, sy*cs, a.cx - (w/2)*cs + (h/2)*sn, a.cy - (w/2)*sn - (h/2)*cs]; }
+// fx / fy = -1: the image flipped left to right / upside down (about its own middle)
+function artImgToPoly(a, im) { const w = a.w, h = a.w * im.h / im.w, r = a.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), sx = w / im.w * (a.fx < 0 ? -1 : 1), sy = h / im.h * (a.fy < 0 ? -1 : 1);
+  const A = sx*cs, B = sx*sn, C = -sy*sn, D = sy*cs; return [A, B, C, D, a.cx - A*im.w/2 - C*im.h/2, a.cy - B*im.w/2 - D*im.h/2]; }
 // where a 3D point lands in a projected image: [u, v] (0..1), or null behind the projector / facing away from it
 function artProjUV(a, im, p, n) {
   const m = a.vp, x = m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12], y = m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13], w = m[3]*p[0] + m[7]*p[1] + m[11]*p[2] + m[15];
   if (!(w > 1e-9)) return null;
   if (n) { const dir = a.ortho ? a.dir : [p[0] - a.eye[0], p[1] - a.eye[1], p[2] - a.eye[2]]; if (n[0]*dir[0] + n[1]*dir[1] + n[2]*dir[2] > 0) return null; } // the back of the model gets none
   const X = x / w * a.aspect - a.pcx, Y = y / w - a.pcy, r = a.prot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), h = a.pw * im.h / im.w;
-  return [(X*cs + Y*sn) / a.pw + 0.5, (-X*sn + Y*cs) / h + 0.5];
+  const U = (X*cs + Y*sn) / a.pw + 0.5, V = (-X*sn + Y*cs) / h + 0.5; return [a.fx < 0 ? 1 - U : U, a.fy < 0 ? 1 - V : V];
 }
 // the other side's piece -> this decal's flat piece: an affine fit through matching points (mirror images of each other)
 // On the model: the image lies on the surface itself, as true to size and shape as the surface allows, the way a sticker
@@ -8848,6 +8861,7 @@ function addArtFile(d, file) {
 let artDrag = null;
 function artAdjusting() { const d = S.active; return S.artAdjust && d?.art && artImg(d) ? d : null; }
 function sheetArtDown(e) {
+  if (artGizDown(e, 'sheet')) return true;
   const d = artAdjusting(); if (!d || d.art.mode !== 'flat') return false; const q = sheetPt(e.clientX, e.clientY); if (!q) return false;
   const p = S.packing?.placed.find(z => z.id === 'd' + d.id); if (!p) return false; const SH = S.packing.H, oy = p.sheet * (SH + Math.max(SH * 0.06, 20));
   artDrag = { kind: 'sheet', d, A: pieceSheetAff(p, oy), q0: [q.x, q.y], c0: [d.art.cx, d.art.cy], hist: false }; e.preventDefault(); return true;
@@ -8867,15 +8881,96 @@ function viewArtDown(e, x, y) {
   artDrag = { kind: 'view', d, x0: e.clientX, y0: e.clientY, c0: [d.art.pcx, d.art.pcy], hist: false }; return true;
 }
 window.addEventListener('pointermove', e => { if (!artDrag) return; const { d } = artDrag, a = d.art;
-  if (!artDrag.hist) { pushHistory('Moved image'); artDrag.hist = true; }
-  if (artDrag.kind === 'sheet') { const q = sheetPt(e.clientX, e.clientY); if (!q) return; const Ai = artAffInv(artDrag.A), p0 = artAffAt(Ai, artDrag.q0), p1 = artAffAt(Ai, [q.x, q.y]);
+  if (!artDrag.hist) { pushHistory(artDrag.kind !== 'giz' || artDrag.h === 'move' ? 'Moved image' : artDrag.h === 'rot' ? 'Turned image' : 'Sized image'); artDrag.hist = true; }
+  if (artDrag.kind === 'giz') artGizMove(artDrag, e);
+  else if (artDrag.kind === 'sheet') { const q = sheetPt(e.clientX, e.clientY); if (!q) return; const Ai = artAffInv(artDrag.A), p0 = artAffAt(Ai, artDrag.q0), p1 = artAffAt(Ai, [q.x, q.y]);
     a.cx = artDrag.c0[0] + p1[0] - p0[0]; a.cy = artDrag.c0[1] + p1[1] - p0[1]; }
   else if (artDrag.kind === 'model') { const { x, y } = rel(e), q = artDesignAt(d, pickAt(x, y)); if (!q) return; a.cx = artDrag.c0[0] + q[0] - artDrag.q0[0]; a.cy = artDrag.c0[1] + q[1] - artDrag.q0[1]; }
   else { const r = renderer.domElement.getBoundingClientRect(); a.pcx = artDrag.c0[0] + (e.clientX - artDrag.x0) / r.height * 2; a.pcy = artDrag.c0[1] - (e.clientY - artDrag.y0) / r.height * 2; artCapture(a); }
   cancelAnimationFrame(artDrag.raf); artDrag.raf = requestAnimationFrame(() => artChanged(d, true)); });
 window.addEventListener('pointerup', () => { if (artDrag) { const d = artDrag.d, mv = artDrag.hist; artDrag = null; if (mv) S._pieceMoved = Date.now(); artChanged(d); } });
 // while adjusting a projected image, it follows the view
-function artFollowView() { const d = artAdjusting(); if (!d || d.art.mode !== 'proj' || artDrag) return; clearTimeout(S._artFollow); S._artFollow = setTimeout(() => { if (artAdjusting() !== d) return; artCapture(d.art); updateDecalVisual(d); }, 120); }
+function artFollowView() { const d = artAdjusting(); if (!d || d.art.mode !== 'proj' || artDrag) return; clearTimeout(S._artFollow); S._artFollow = setTimeout(() => { if (artAdjusting() !== d) return; artCapture(d.art); updateDecalVisual(d); drawArtOverlay(); }, 120); }
+// ----- handles: move, size, turn and flip the image directly -----
+// Each placement has a plane its numbers live in: the flat piece (mm, y down) for 'flat', the image's own layout on the model
+// for 'model', the projector's view (y up) for 'proj'. The handles work there, so they agree with the numbers in the panel.
+const artP = a => a.mode === 'proj' ? { cx: a.pcx, cy: a.pcy, w: a.pw, rot: a.prot } : { cx: a.cx, cy: a.cy, w: a.w, rot: a.rot };
+function artSetP(a, p) { if (a.mode === 'proj') { a.pcx = p.cx; a.pcy = p.cy; a.pw = p.w; a.prot = p.rot; } else { a.cx = p.cx; a.cy = p.cy; a.w = p.w; a.rot = p.rot; } }
+function artPlaneAff(a, im) { // image px (y down) -> the placement's plane
+  if (a.mode !== 'proj') return artImgToPoly(a, im);
+  const h = a.pw * im.h / im.w, r = a.prot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), fx = a.fx < 0 ? -1 : 1, fy = a.fy < 0 ? -1 : 1;
+  const kx = fx * a.pw / im.w, lx = -fx * a.pw / 2, ky = -fy * h / im.h, ly = fy * h / 2;
+  return [cs*kx, sn*kx, -sn*ky, cs*ky, cs*lx - sn*ly + a.pcx, sn*lx + cs*ly + a.pcy];
+}
+function artFitAff(src, dst) { // least-squares affine src -> dst
+  if (src.length < 6) return null; const N = [0, 0, 0, 0, 0, 0, 0, 0, 0], bx = [0, 0, 0], by = [0, 0, 0];
+  src.forEach((q, i) => { const v = [q[0], q[1], 1]; for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) N[3*a+b] += v[a] * v[b]; bx[a] += v[a] * dst[i][0]; by[a] += v[a] * dst[i][1]; } });
+  const X = solve3(N, bx), Y = solve3(N, by); return X && Y ? [X[0], Y[0], X[1], Y[1], X[2], Y[2]] : null;
+}
+function artDesignAff(d) { // the image's layout on the model -> the film's flat piece, as one best-fit affine (for the handles only)
+  const r = d.res, s = artDesign(d, false); if (!r?.uvOf || !s?.uvOf) return null; if (s === r) return [1, 0, 0, 1, 0, 0];
+  if (s._toRes?.key === r._v) return s._toRes.A;
+  const F = r.insideFaces || [], step = Math.max(1, Math.floor(F.length / 600)), src = [], dst = [], b = [1/3, 1/3, 1/3];
+  for (let i = 0; i < F.length; i += step) { const u = s.uvOf(F[i], b), v = r.uvOf(F[i], b); if (u && v) { src.push([u[0], -u[1]]); dst.push([v[0], -v[1]]); } }
+  const A = artFitAff(src, dst); s._toRes = { key: r._v, A }; return A;
+}
+function artSheetK(d) { // the plane -> sheet mm, for the active piece (not its mirror twin)
+  const a = d.art; if (!a || a.mode === 'proj' || !S.packing) return null;
+  const p = S.packing.placed.find(z => z.id === 'd' + d.id); if (!p?.tf) return null;
+  const SH = S.packing.H; let K = pieceSheetAff(p, p.sheet * (SH + Math.max(SH * 0.06, 20)));
+  if (a.mode === 'model') { const D = artDesignAff(d); if (!D) return null; K = artAffMul(K, D); }
+  return K;
+}
+function artViewK(a) { const r = canvas.getBoundingClientRect(); return [r.width / 2 / (a.aspect || 1), 0, 0, -r.height / 2, r.width / 2, r.height / 2]; } // projector plane -> view px
+// the handles' SVG: M maps image px to the drawing's units, u is one screen pixel in those units
+const AG_PTS = { c0: [0, 0], c1: [1, 0], c2: [1, 1], c3: [0, 1], e0: [.5, 0], e1: [1, .5], e2: [.5, 1], e3: [0, .5] };
+function artGizmoSVG(M, im, u) {
+  const P = k => artAffAt(M, [AG_PTS[k][0] * im.w, AG_PTS[k][1] * im.h]), c = artAffAt(M, [im.w / 2, im.h / 2]), f = v => +v.toFixed(3);
+  const box = ['c0', 'c1', 'c2', 'c3'].map(P), tm = P('e0'), dx = tm[0] - c[0], dy = tm[1] - c[1], l = Math.hypot(dx, dy) || 1, kn = [tm[0] + dx / l * 26 * u, tm[1] + dy / l * 26 * u];
+  const cur = q => { const a = ((Math.atan2(q[1] - c[1], q[0] - c[0]) * 180 / Math.PI) % 180 + 180) % 180; return ['ew', 'nwse', 'ns', 'nesw'][Math.round(a / 45) % 4] + '-resize'; };
+  let s = `<g id="artGiz"><path class="agbox" data-ah="move" d="M${box.map(q => f(q[0]) + ' ' + f(q[1])).join('L')}Z"/>`
+    + `<path class="agline" style="stroke:#0A84FF;fill:none" d="M${box.map(q => f(q[0]) + ' ' + f(q[1])).join('L')}Z" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/>`
+    + `<path class="agline" style="stroke:#0A84FF;fill:none" d="M${f(tm[0])} ${f(tm[1])}L${f(kn[0])} ${f(kn[1])}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
+  for (const k of ['e0', 'e1', 'e2', 'e3']) { const q = P(k); s += `<circle class="agh" data-ah="${k}" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(4.5 * u)}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="cursor:${cur(q)};fill:#fff;stroke:#0A84FF"/>`; }
+  for (const k of ['c0', 'c1', 'c2', 'c3']) { const q = P(k), r = 5 * u; s += `<rect class="agh" data-ah="${k}" x="${f(q[0] - r)}" y="${f(q[1] - r)}" width="${f(2 * r)}" height="${f(2 * r)}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="cursor:${cur(q)};fill:#fff;stroke:#0A84FF"/>`; }
+  return s + `<circle class="agh agrot" data-ah="rot" cx="${f(kn[0])}" cy="${f(kn[1])}" r="${f(6 * u)}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="fill:#0A84FF;stroke:#fff"/></g>`;
+}
+function drawArtGizmo() { // on the sheet: 'flat' and 'model'
+  const svg = $('#sheet'); svg?.querySelector('#artGiz')?.remove(); const d = artAdjusting(); if (!svg || !d || d.art.mode === 'proj' || S.showStretch) return;
+  const im = artImg(d), K = artSheetK(d), v = S.sheetView || S.sheetFull, r = svg.getBoundingClientRect(); if (!K || !v || r.width < 2) return;
+  svg.insertAdjacentHTML('beforeend', artGizmoSVG(artAffMul(K, artPlaneAff(d.art, im)), im, Math.max(v.w / r.width, v.h / r.height)));
+}
+function drawArtOverlay() { // over the 3D view: 'proj'
+  let o = $('#artOverlay'); const d = artAdjusting(), on = d && d.art.mode === 'proj' && d.art.vp;
+  if (!on) { if (o) o.innerHTML = ''; return; }
+  if (!o) { o = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); o.id = 'artOverlay'; stage.appendChild(o); o.addEventListener('pointerdown', e => { if (artGizDown(e, 'view')) e.stopPropagation(); }); }
+  const cr = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  Object.assign(o.style, { left: (cr.left - sr.left) + 'px', top: (cr.top - sr.top) + 'px', width: cr.width + 'px', height: cr.height + 'px' });
+  const im = artImg(d); o.innerHTML = artGizmoSVG(artAffMul(artViewK(d.art), artPlaneAff(d.art, im)), im, 1);
+}
+addEventListener('resize', () => drawArtOverlay());
+// a press on a handle: where = 'sheet' or 'view'
+function artGizDown(e, where) {
+  const h = e.target.closest?.('[data-ah]')?.dataset.ah, d = artAdjusting(); if (!h || !d || e.button !== 0) return false;
+  const a = d.art, im = artImg(d), K = where === 'sheet' ? artSheetK(d) : artViewK(a); if (!K) return false;
+  const zOf = where === 'sheet' ? ev => { const q = sheetPt(ev.clientX, ev.clientY); return q && [q.x, q.y]; } : ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  const z0 = zOf(e); if (!z0) return false;
+  artDrag = { kind: 'giz', h, d, zOf, Ki: artAffInv(K), A0: artPlaneAff(a, im), P0: artP(a), f0: [a.fx < 0 ? -1 : 1, a.fy < 0 ? -1 : 1], z0, hist: false };
+  e.preventDefault(); try { e.target.setPointerCapture?.(e.pointerId); } catch (er) {} return true;
+}
+function artGizMove(g, e) {
+  const z = g.zOf(e); if (!z) return; const a = g.d.art, im = artImg(g.d), p = artAffAt(g.Ki, z), p0 = artAffAt(g.Ki, g.z0), P = { ...g.P0 };
+  if (g.h === 'move') { P.cx += p[0] - p0[0]; P.cy += p[1] - p0[1]; }
+  else if (g.h === 'rot') { let r = P.rot + (Math.atan2(p[1] - P.cy, p[0] - P.cx) - Math.atan2(p0[1] - P.cy, p0[0] - P.cx)) * 180 / Math.PI; if (e.shiftKey) r = Math.round(r / 15) * 15; P.rot = +((((r % 360) + 540) % 360) - 180).toFixed(2); }
+  else { // size from the opposite corner / side, which stays put; a side dragged past the other one flips the image
+    const q = artAffAt(artAffInv(g.A0), p), H = AG_PTS[g.h], hp = [H[0] * im.w, H[1] * im.h], ap = [im.w - hp[0], im.h - hp[1]], mid = [im.w / 2, im.h / 2];
+    let k, nc;
+    if (g.h[0] === 'c') { const vx = hp[0] - ap[0], vy = hp[1] - ap[1]; k = Math.max(0.02, ((q[0] - ap[0]) * vx + (q[1] - ap[1]) * vy) / (vx * vx + vy * vy)); nc = [ap[0] + (mid[0] - ap[0]) * k, ap[1] + (mid[1] - ap[1]) * k]; }
+    else { const ax = H[1] === 0.5 ? 0 : 1; k = (q[ax] - ap[ax]) / (hp[ax] - ap[ax]); if (Math.abs(k) < 0.02) k = k < 0 ? -0.02 : 0.02; nc = mid.slice(); nc[ax] = ap[ax] + (mid[ax] - ap[ax]) * k;
+      a[ax ? 'fy' : 'fx'] = g.f0[ax] * (k < 0 ? -1 : 1); a[ax ? 'fx' : 'fy'] = g.f0[1 - ax]; k = Math.abs(k); }
+    const c = artAffAt(g.A0, nc); P.cx = c[0]; P.cy = c[1]; P.w = g.P0.w * k; }
+  artSetP(a, P); if (a.mode === 'proj') artCapture(a);
+}
 // ---------- print files: the sheet with each piece's image, bleed past the cut, for print-and-cut ----------
 // The layout is the cut sheet's own (same size, same places), so the cut file lines up with the print.
 function printSheets(dpiAsked) {
@@ -11743,6 +11838,13 @@ const DE = {
   "The image is too big for this computer. Lower the DPI.": "Das Bild ist zu groß für diesen Computer. Senke die DPI.",
   "Added image": "Bild hinzugefügt",
   "Moved image": "Bild verschoben",
+  "Flipped image": "Bild gespiegelt",
+  "Angle": "Winkel",
+  "Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)": "Das Bild mit Griffen bearbeiten: ziehen zum Verschieben, die Ecken ändern die Größe, der runde Knopf dreht es, einen Seitengriff über die andere Seite ziehen spiegelt es (Umschalt: in 15°-Schritten drehen)",
+  "Flip the image left to right": "Das Bild links-rechts spiegeln",
+  "Flip the image upside down": "Das Bild auf den Kopf stellen",
+  "Edit: handles over the view. Drag the image to move it, corners size it, the round knob turns it, drag a side handle across to flip it. Turning the view moves the projector with it.": "Bearbeiten: Griffe über der Ansicht. Bild ziehen zum Verschieben, die Ecken ändern die Größe, der runde Knopf dreht es, einen Seitengriff hinüberziehen spiegelt es. Wenn du die Ansicht drehst, dreht sich der Projektor mit.",
+  "Edit: handles on the sheet. Drag the image to move it, corners size it, the round knob turns it, drag a side handle across to flip it (Shift: 15° steps).": "Bearbeiten: Griffe auf dem Bogen. Bild ziehen zum Verschieben, die Ecken ändern die Größe, der runde Knopf dreht es, einen Seitengriff hinüberziehen spiegelt es (Umschalt: 15°-Schritte).",
   "Adjusted image": "Bild angepasst",
   "Replaced image": "Bild ersetzt",
   "Image placement": "Bildplatzierung",
