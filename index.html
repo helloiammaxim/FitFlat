@@ -7538,7 +7538,20 @@ function eig3(A) {
 // the outline of a tube wrap: round one end, along the seam, round the other end, back along the seam (a thin gap between)
 function tubePlan(tb) {
   // the ends stop short of where the joint starts to round out (it is found a little way into that rounding), then the gap
-  const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st, lo = S0[0].s + back, hi = S0[S0.length - 1].s - back;
+  const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st;
+  // where the joints start to round out: the walk stops a little way into that, so the ends are checked again against the
+  // tube's own shape (each angle's distance from the axis along the middle stretch, fitted with a gentle curve: tapers and
+  // slowly changing sections fit it, a blend into a joint doesn't)
+  let s0 = S0[0].s, s1 = S0[S0.length - 1].s;
+  if (S0.length >= 14) { const n = S0.length, i0 = Math.floor(n * 0.15), i1 = Math.ceil(n * 0.85), NA_ = tb.NA, mm = S0[n >> 1].m;
+    const fits = []; for (let i = 0; i < NA_; i++) { const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], b = [0, 0, 0];
+      for (let j = i0; j < i1; j++) { const x = (S0[j].s - S0[n >> 1].s) / 100, r = S0[j].ring[i].r, v = [1, x, x * x]; for (let p = 0; p < 3; p++) { b[p] += v[p] * r; for (let q = 0; q < 3; q++) A[3*p+q] += v[p] * v[q]; } }
+      fits.push(solve3(A, b)); }
+    if (fits.every(Boolean)) { const tol = Math.max(0.25, 0.012 * mm);
+      const dev = j => { const x = (S0[j].s - S0[n >> 1].s) / 100; let d = 0; for (let i = 0; i < NA_; i++) { const c = fits[i]; d = Math.max(d, Math.abs(S0[j].ring[i].r - (c[0] + c[1] * x + c[2] * x * x))); } return d; };
+      let a = i0; while (a > 0 && dev(a - 1) <= tol) a--; let z = i1 - 1; while (z < n - 1 && dev(z + 1) <= tol) z++;
+      s0 = S0[a].s; s1 = S0[z].s; } }
+  const lo = s0 + back, hi = s1 - back;
   const use = S0.filter(q => q.s >= lo && q.s <= hi); if (use.length < 3) return null;
   const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85;
   const sd = seamDir(tb, mid, axisUp), want = sd.dir;
