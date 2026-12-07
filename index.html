@@ -308,6 +308,8 @@ body.nohints [data-tip]:is(h2){ cursor:help; }
 #sheet .ssug:hover line:first-child{ stroke:#E5007E; }
 #sheet path, #sheet rect, #sheet line, #sheet circle, #sheet polyline, #sheet polygon{ vector-effect:non-scaling-stroke; }
 .mat{ position:relative; }
+.mat.light .matmeta, .mat.light .matmeta *{ color:#3A3A3C !important; }
+#bgCustom{ width:30px; height:26px; padding:0 2px; margin-left:6px; border:0; border-radius:8px; background:transparent; cursor:pointer; vertical-align:middle; }
 .notchbar{ display:grid; gap:10px; font-size:12.5px; }
 .notchbar > h2{ margin:0; }
 details.notchbar:not([open]){ display:block; }
@@ -1048,7 +1050,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="railgrp" role="group" aria-label="Tool">
             <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
-            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 1.3-3 3-3h10c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H7c-1.7 0-3-1.3-3-3z" stroke-dasharray="2.4 2.4"/><path d="M8 9.5h8M8 12h8M8 14.5h5"/></svg><span>Area</span></button>
+            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20H7.5A3.5 3.5 0 0 1 4 16.5v-9A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5V10"/><path d="M12.5 12.5l8 8"/><path d="M10.5 7v1.4M7 10.5h1.4M13.5 8.1l1-1M8.1 13.5l-1 1"/></svg><span>Area</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
             <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
@@ -1095,7 +1097,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <span id="areaNote">Click a surface or a tube</span>
               <label class="clip" title="Edges sharper than this are the border of the area. Lower: smaller areas; higher: the area runs over softer edges">Edge <input type="number" id="areaAng" style="width:4.2em" min="5" max="85" step="5" value="30"> °</label>
               <label class="clip" title="How far the film stays in from the edges">Gap <input type="number" id="areaGap" style="width:4.2em" min="0" max="20" step="0.5" value="1"> mm</label>
-              <label class="clip" title="On a round tube: where the seam goes. Auto: underneath, or at the back on an upright tube">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label>
+              <label class="clip" title="On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="centre">Centre line</option><option value="inside">Inside</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label><span id="areaSeamWhy" hidden></span>
               <label class="clip" title="On a round tube: the gap between the two edges at the seam">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0.1" max="5" step="0.1" value="0.5"> mm</label>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
@@ -1398,6 +1400,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <label class="stolw" title="How far exported curves may stray from the outline. Higher: fewer, smoother nodes">± <input type="number" id="stol" value="0.1" min="0.01" max="2" step="0.05"> mm</label>
         </div>
         <div class="nrow layrow"><span class="count">Layout</span><div class="seg" id="shLayout" role="group" aria-label="Layout"><button data-l="auto" aria-pressed="true" title="FitFlat packs the pieces to use the sheet best">Auto</button><button data-l="manual" aria-pressed="false" title="Drag the pieces where you want them (Shift: 5 mm steps)">By hand</button></div><button class="btn" id="shArrange" title="Pack the pieces onto the sheet again">Arrange</button></div>
+        <div class="nrow bgrow"><span class="count">Background</span><div class="seg" id="bgPat" role="group" aria-label="Background"><button data-v="grid" aria-pressed="true" title="Grid lines every 10 mm, stronger every 50 mm">Grid</button><button data-v="dots" aria-pressed="false" title="A dot every 10 mm">Dots</button><button data-v="none" aria-pressed="false" title="Plain, no pattern">None</button></div></div>
+        <div class="nrow bgrow"><span class="count">Colour</span><div class="seg" id="bgCol" role="group" aria-label="Colour"><button data-v="green" aria-pressed="true" title="Cutting-mat green">Green</button><button data-v="white" aria-pressed="false" title="White, like the film you print on: best for judging images">White</button><button data-v="grey" aria-pressed="false" title="Dark grey">Grey</button><button data-v="custom" aria-pressed="false" title="Your own colour">Custom</button></div><input type="color" id="bgCustom" value="#FFFFFF" title="Pick the custom colour" aria-label="Custom colour"></div>
         <p class="note warn" id="sheetWarn"></p>
       </div>
       <div class="export">
@@ -2075,10 +2079,11 @@ const Core = (() => {
       let l = [nn[1]*t[2]-nn[2]*t[1], nn[2]*t[0]-nn[0]*t[2], nn[0]*t[1]-nn[1]*t[0]];
       const ll = Math.hypot(...l); if (ll < 1e-12) continue; l = l.map(x=>x/ll);
       for (const sg of [1, -1]) {
-        const q = [p[0]+sg*l[0]*off, p[1]+sg*l[1]*off, p[2]+sg*l[2]*off];
-        const h = closestPoint(mesh, grid, q, 80, allow);
-        if (!h || barrier[h.face]) continue;
-        const c = comp[h.face]; if (c < 0) continue;
+        // a probe that lands in the strip round the outline goes on further out (long thin triangles make that strip wide)
+        let c = -1;
+        for (const k of [1, 1.7, 2.6, 4]) { const q = [p[0]+sg*l[0]*off*k, p[1]+sg*l[1]*off*k, p[2]+sg*l[2]*off*k];
+          const h = closestPoint(mesh, grid, q, 80, allow); if (!h) break; if (barrier[h.face]) continue; c = comp[h.face]; break; }
+        if (c < 0) continue;
         if (sg > 0) vL[c]++; else vR[c]++;
       }
     }
@@ -7636,6 +7641,8 @@ function renderArea(plan) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
     grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0A84FF, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))); }
   for (const L of [plan.ctrl, ...(plan.holes || [])]) { const pts = L.map(q => offsetPt(q.p, q.face, k)); if (pts.length > 2) grp.add(fatLine(pts, true, lineMat('#0A84FF', 2.5, 1, true))); }
+  if (plan.kind === 'tube' && plan.seam?.length > 1) { const pts = plan.seam.map(q => offsetPt(q.p, q.face, k * 2)); // the seam: shown through the tube too, so it can be seen round the back
+    grp.add(fatLine(pts, false, lineMat('#FF9F0A', 3.5, 1, true))); grp.add(fatLine(pts, false, lineMat('#FF9F0A', 2, 0.7, false))); }
   grp.children.forEach(o => o.renderOrder = 12); scene.add(grp); areaObj = grp; wake?.(100);
 }
 let areaLast = null; // { face, plan }
@@ -7798,7 +7805,8 @@ function updateUI() {
   if (S.mode === 'area') { const kd = areaLast?.plan.kind; $('#areaNote').hidden = !!kd && kd !== 'none'; // the bar shows what this spot needs: edges for a surface, the seam for a tube
     $('#areaAng').closest('label').hidden = kd === 'tube'; $('#areaSeam').closest('label').hidden = $('#areaSgap').closest('label').hidden = kd === 'surface';
     if (document.activeElement !== $('#areaAng')) $('#areaAng').value = areaOpt.ang; if (document.activeElement !== $('#areaGap')) $('#areaGap').value = areaOpt.gap;
-    if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam; }
+    if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam;
+    const sw = kd === 'tube' && SEAM_WHY[areaLast?.plan?.seamWhy]; $('#areaSeamWhy').hidden = !sw; if (sw) $('#areaSeamWhy').textContent = tr(sw); }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -8158,6 +8166,7 @@ function sheetVB() { queueMicrotask(renderRuler);
   const r = svg.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // hidden (other panel): sized again when it shows
   const mmPx = Math.max(v.w / r.width, v.h / r.height);
   svg.querySelectorAll('pattern').forEach((p, i) => p.querySelectorAll('path').forEach(q => q.setAttribute('stroke-width', (mmPx * (i === 0 ? 0.5 : 0.9)).toFixed(4))));
+  { const g1d = svg.querySelector('#g1'), dots = svg.querySelectorAll('#g1 .dot'); if (dots.length) { const gp = (+g1d.getAttribute('width')) / mmPx; dots.forEach(c => { c.setAttribute('r', (mmPx * 1.1).toFixed(4)); c.style.opacity = gp < 6 ? 0 : gp < 10 ? (gp - 6) / 4 : ''; }); } }
   // the fine lines fade out when they would crowd together (zoomed far out); the strong ones stay
   const g1 = svg.querySelector('#g1'), l1 = g1?.querySelector('path');
   if (l1) { const gapPx = (+g1.getAttribute('width')) / mmPx; l1.style.opacity = gapPx < 5 ? 0 : gapPx < 9 ? (gapPx - 5) / 4 : '';
@@ -9166,6 +9175,27 @@ async function exportPrint(kind) {
     setBusy(false);
   });
 }
+// the sheet's background: a grid, dots or nothing, on cutting-mat green, white (like the film), dark grey or a colour of
+// your own. A setting of this computer, not of the project; the export doesn't change
+const SHEET_BG = { green: null, white: '#FFFFFF', grey: '#2C2C2E' };
+let sheetBgOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-sheetbg') || 'null'); if (o && typeof o === 'object') return { pat: ['grid', 'dots', 'none'].includes(o.pat) ? o.pat : 'grid', col: ['green', 'white', 'grey', 'custom'].includes(o.col) ? o.col : 'green', custom: /^#[0-9a-f]{6}$/i.test(o.custom) ? o.custom : '#FFFFFF' }; } catch (e) {} return { pat: 'grid', col: 'green', custom: '#FFFFFF' }; })();
+function sheetBg() {
+  const o = sheetBgOpt, c = o.col === 'custom' ? o.custom : SHEET_BG[o.col], box = $('#matBox');
+  if (box) { if (c) box.style.setProperty('--mat', c); else box.style.removeProperty('--mat'); }
+  let light = false; if (c) { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); light = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 0.35; }
+  box?.classList.toggle('light', light);
+  return { pat: o.pat, col: o.col, light, ink: light ? '#1C1C1E' : '#FFFFFF', soft: light ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.65)', edge: light ? '#A1A1A6' : '#CFE3DA', line: light ? '#000000' : '#FFFFFF', lo: light ? 0.09 : 0.14, hi: light ? 0.17 : 0.24, act: light ? '#0A84FF' : '#FFFFFF' };
+}
+function setSheetBg(k, v) { sheetBgOpt[k] = v; try { localStorage.setItem('fitflat-sheetbg', JSON.stringify(sheetBgOpt)); } catch (e) {} syncSheetBgUI(); renderSheet(); }
+function syncSheetBgUI() { const o = sheetBgOpt;
+  document.querySelectorAll('#bgPat button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === o.pat)));
+  document.querySelectorAll('#bgCol button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === o.col)));
+  const ci = $('#bgCustom'); if (ci) ci.value = o.custom; }
+setTimeout(() => {
+  document.querySelectorAll('#bgPat button').forEach(b => b.addEventListener('click', () => setSheetBg('pat', b.dataset.v)));
+  document.querySelectorAll('#bgCol button').forEach(b => b.addEventListener('click', () => setSheetBg('col', b.dataset.v)));
+  $('#bgCustom')?.addEventListener('input', e => { sheetBgOpt.custom = e.target.value; setSheetBg('col', 'custom'); });
+  syncSheetBgUI(); }, 0);
 function renderSheet() {
   const sh = S.sheet, svg = $('#sheet');
   const pieces = solvedPieces(); S.pieceInfo = Object.fromEntries(pieces.map(p => [p.id, p]));
@@ -9174,12 +9204,14 @@ function renderSheet() {
   const full = { x: -8, y: -8, w: sh.w + 16, h: H + 16 };
   if (!S.sheetFull || S.sheetFull.w !== full.w || S.sheetFull.h !== full.h) S.sheetView = null; // the sheet changed size: show all of it
   S.sheetFull = full; sheetVB();
-  const step = sh.w > 2000 ? 50 : 10;
-  if (isGlass()) var gridDefs = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" stroke="#FFFFFF" stroke-opacity=".24" stroke-width="1.4"/></pattern></defs>`;
-  let s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
-  if (isGlass()) s = gridDefs;
-  for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="url(#g5)" stroke="#CFE3DA" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
-  if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="#FFFFFF" fill-opacity=".9"/>`;
+  const step = sh.w > 2000 ? 50 : 10, bg = sheetBg();
+  let s;
+  if (!isGlass() && bg.col === 'green' && bg.pat === 'grid') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
+  else if (bg.pat === 'grid') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" stroke="${bg.line}" stroke-opacity="${bg.lo}" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" stroke="${bg.line}" stroke-opacity="${bg.hi}" stroke-width="1.4"/></pattern></defs>`;
+  else if (bg.pat === 'dots') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><circle class="dot" cx="0" cy="0" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="${step}" cy="0" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="0" cy="${step}" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="${step}" cy="${step}" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/></pattern></defs>`;
+  else s = '';
+  for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="${s ? 'url(#g5)' : 'none'}" stroke="${bg.edge}" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
+  if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="${bg.ink}" fill-opacity=".9"/>`;
   let area = 0;
   let sugg = '';
   const sPieces = s.length;
@@ -9224,10 +9256,10 @@ function renderSheet() {
     // the colours stay inside the piece: the triangles along the edge reach past the outline
     if (pImg) { const cid = 'hc' + p.id.replace(/[^\w-]/g, ''); s += `<clipPath id="${cid}"><path clip-rule="evenodd" d="${pd}"/></clipPath><g clip-path="url(#${cid})" pointer-events="none"><image href="${pImg.href}" x="${pImg.x.toFixed(2)}" y="${pImg.y.toFixed(2)}" width="${pImg.w.toFixed(2)}" height="${pImg.h.toFixed(2)}" preserveAspectRatio="none"/></g>`; }
     const hasArt = !S.showStretch && artImg(d); if (hasArt) s += artSheetSVG(p, d, res, oy, pd);
-    s += `<path data-id="${d.id}" data-p="${p.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch || hasArt ? (hasArt && act ? 0.08 : 0) : act ? 0.45 : 0.22}" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.65)'}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
-    if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.75)'}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    s += `<path data-id="${d.id}" data-p="${p.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch || hasArt ? (hasArt && act ? 0.08 : 0) : act ? 0.45 : 0.22}" stroke="${act ? bg.act : bg.soft}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
+    if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? bg.act : bg.soft}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
-    if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
+    if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="${bg.ink}" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
   }
   if (previewWarpOn() && S.packing.placed.length) { // the pieces blurred, sharp only in a soft circle round the pointer
     const pm = s.slice(sPieces); s = s.slice(0, sPieces);
@@ -11896,6 +11928,23 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Background": "Hintergrund",
+  "Dots": "Punkte",
+  "None": "Keins",
+  "White": "Weiß",
+  "Grey": "Grau",
+  "Grid lines every 10 mm, stronger every 50 mm": "Rasterlinien alle 10 mm, kräftiger alle 50 mm",
+  "A dot every 10 mm": "Ein Punkt alle 10 mm",
+  "Plain, no pattern": "Einfarbig, ohne Muster",
+  "Cutting-mat green": "Schneidematten-Grün",
+  "White, like the film you print on: best for judging images": "Weiß wie die Folie, auf die du druckst: am besten, um Bilder zu beurteilen",
+  "Dark grey": "Dunkelgrau",
+  "Your own colour": "Deine eigene Farbe",
+  "Pick the custom colour": "Eigene Farbe wählen",
+  "Custom colour": "Eigene Farbe",
+  "Centre line": "Mittellinie",
+  "Inside": "Innen",
+  "On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs": "Bei einem runden Rohr: wo die Naht liegt (die orange Linie). Auto: auf der Mittellinie bei einem Rohr in der Rahmenmitte, innen bei Streben und Gabelbeinen",
   "other side": "andere Seite",
   "The other side differs a little, so it got its own wrap.": "Die andere Seite ist etwas anders, deshalb hat sie eine eigene Wicklung bekommen.",
   "Seam on the centre line, underneath": "Naht auf der Mittellinie, unten",
