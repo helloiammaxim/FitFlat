@@ -2613,14 +2613,17 @@ const Core = (() => {
     const reg = computeRegion(mesh, topo, grid, samples, flip);
     if (reg.error) return { error: reg.error, samples };
     // where the outline runs back along itself (a slit, like the open seam of a band), that line is where a wrapped shape opens
+    // ... and where it runs back past itself with only a narrow gap (narrower than the strip of triangles round the outline,
+    // so the piece closes round there): the seam goes down the middle of that gap
     const slit = () => {
-      const cs = step * 1.5, g = new Map(), key = p => Math.floor(p[0]/cs) + ',' + Math.floor(p[1]/cs) + ',' + Math.floor(p[2]/cs), N = samples.length, out = [];
+      const thr = Math.max(step * 0.6, Math.min(4 * topo.medianEdge, 6)), minGap = 2 * Math.ceil(thr / step) + 8;
+      const cs = Math.max(step * 1.5, thr), g = new Map(), key = p => Math.floor(p[0]/cs) + ',' + Math.floor(p[1]/cs) + ',' + Math.floor(p[2]/cs), N = samples.length, out = [];
       samples.forEach((s, i) => { const k = key(s.point); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); });
-      for (let i = 0; i < N; i++) { const p = samples[i].point, c = [Math.floor(p[0]/cs), Math.floor(p[1]/cs), Math.floor(p[2]/cs)]; let hit = false;
-        for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++) for (let dz = -1; dz <= 1 && !hit; dz++) for (const j of (g.get((c[0]+dx) + ',' + (c[1]+dy) + ',' + (c[2]+dz)) || [])) {
-          const gap = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (gap < 8) continue;
-          const q = samples[j].point; if (Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) < step * 0.6) { hit = true; break; } }
-        if (hit) out.push(p); }
+      for (let i = 0; i < N; i++) { const p = samples[i].point, c = [Math.floor(p[0]/cs), Math.floor(p[1]/cs), Math.floor(p[2]/cs)]; let bq = null, bd = thr;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const j of (g.get((c[0]+dx) + ',' + (c[1]+dy) + ',' + (c[2]+dz)) || [])) {
+          const gap = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (gap < minGap) continue;
+          const q = samples[j].point, dd = Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); if (dd < bd) { bd = dd; bq = q; } }
+        if (bq) out.push([(p[0] + bq[0]) / 2, (p[1] + bq[1]) / 2, (p[2] + bq[2]) / 2]); }
       return out.length >= 2 ? out : null;
     };
     let hint = null;
@@ -7430,14 +7433,18 @@ function tubeAt(hit) {
   const tubes = S.source?.tubes, rec = tubes && toTube(hit.p, tubes);
   if (rec && rec.err < 4) { const tb = tubes.find(t => t.name === rec.name), b = tubeBasis(tb); u = [b.u.x, b.u.y, b.u.z]; const a = [b.A.x, b.A.y, b.A.z]; c0 = v3.add(a, v3.mul(u, rec.sA)); R = v3.len(v3.sub(hit.p, c0)); }
   else { // the normals round a tube all lie across its axis: the axis is the direction they leave out
-    const T = mesh.tri, P = mesh.pos, seen = new Set([hit.face]), st = [hit.face], C = [0, 0, 0, 0, 0, 0, 0, 0, 0], pts = [], rad = 30;
+    const T = mesh.tri, P = mesh.pos; let ev = null, tr = 0, pts = [];
+    // the patch round the spot: wider until it bends round (the long flat side of an aero tube needs a wide one)
+    for (const rad of [30, 60, 100]) { const seen = new Set([hit.face]), st = [hit.face], C = [0, 0, 0, 0, 0, 0, 0, 0, 0]; pts = [];
     while (st.length) { const f = st.pop(), a = topo.area[f], n = [N[3*f], N[3*f+1], N[3*f+2]];
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3*i+j] += a * n[i] * n[j];
       const c = [0, 1, 2].map(d => (P[3*T[3*f]+d] + P[3*T[3*f+1]+d] + P[3*T[3*f+2]+d]) / 3); pts.push([c, n, a]);
       for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || seen.has(g)) continue; seen.add(g);
         const cg = [0, 1, 2].map(d => (P[3*T[3*g]+d] + P[3*T[3*g+1]+d] + P[3*T[3*g+2]+d]) / 3); if (v3.len(v3.sub(cg, hit.p)) < rad) st.push(g); } }
-    const ev = eig3(C), tr = ev.val[0] + ev.val[1] + ev.val[2]; if (!(tr > 0)) return null;
-    if (ev.val[0] > 0.08 * tr || ev.val[1] < 0.15 * tr) return null; // flat, or not curved round one direction
+    ev = eig3(C); tr = ev.val[0] + ev.val[1] + ev.val[2]; if (!(tr > 0)) return null;
+    if (ev.val[0] > 0.08 * tr) return null; // curved both ways: not a tube
+    if (ev.val[1] >= 0.15 * tr) break; } // curved round one direction: a tube
+    if (ev.val[1] < 0.15 * tr) return null; // flat
     u = ev.vec[0];
     // centre: where the normals point from (least squares: the point closest to all the normal lines)
     const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], bb = [0, 0, 0];
@@ -7449,27 +7456,54 @@ function tubeAt(hit) {
   if (!(R > 2)) return null;
   const perp = (w, e) => v3n(v3.sub(e, v3.mul(w, v3.dot(e, w))));
   // one ring at centre c, axis w, frame e1: the surface straight out from the axis at NA angles
-  const ring = (c, w, e1, Rg) => { const e2 = v3cross(w, e1), out = [];
+  const ring = (c, w, e1, Rg, loose) => { const e2 = v3cross(w, e1), out = [];
     for (let i = 0; i < NA; i++) { const a = 2 * Math.PI * i / NA, dir = v3.add(v3.mul(e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
-      const h = Core.closestPoint(mesh, grid, v3.add(c, v3.mul(dir, Rg)), Rg * 0.6, onPiece); if (!h) return null;
+      if (M.bvh) { // straight out from the centre to the wall: any cross-section that the centre sees all round (round, oval, aero)
+        const hr = Core.rayBVH(M.bvh, mesh, c, dir); if (!hr || !onPiece(hr.face) || hr.t < Rg * (loose ? 0.15 : 0.3) || hr.t > Rg * (loose ? 4 : 2.6)) return null;
+        const n = [N[3*hr.face], N[3*hr.face+1], N[3*hr.face+2]]; if (Math.abs(v3.dot(n, w)) > (loose ? 0.6 : 0.5) || Math.abs(v3.dot(n, dir)) < 0.08) return null;
+        out.push({ p: v3.add(c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }); continue; }
+      const h = Core.closestPoint(mesh, grid, v3.add(c, v3.mul(dir, Rg)), Rg * (loose ? 1.6 : 0.6), onPiece); if (!h) return null;
       const r = v3.sub(h.point, c), al = v3.dot(r, w), n = [N[3*h.face], N[3*h.face+1], N[3*h.face+2]];
-      if (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4) return null;
+      if (loose ? Math.abs(v3.dot(n, w)) > 0.5 : (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4)) return null;
       out.push({ p: h.point, face: h.face, r: v3.len(v3.sub(r, v3.mul(w, al))) }); }
     return out; };
   let e1 = perp(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]);
-  const r0 = ring(c0, u, e1, R); if (!r0) return null;
-  const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length, cen = r => v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length);
-  const m0 = mean(r0), prof0 = r0.map(q => q.r / m0); c0 = cen(r0); // the centre of the cross-section, for oval tubes too
+  const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length;
+  // the centre of a ring: the centroid of the area it closes (the same wherever the rays came from), across the axis w
+  const cen = (r, w) => { const o = r[0].p; let A = 0, C = [0, 0, 0];
+    for (let i = 1; i + 1 < r.length; i++) { const a = v3.sub(r[i].p, o), b = v3.sub(r[i + 1].p, o), t = v3.dot(v3cross(a, b), w) / 2; A += t; C = v3.add(C, v3.mul(v3.add(a, b), t / 3)); }
+    if (!(Math.abs(A) > 1e-9)) return v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length);
+    const c = v3.add(o, v3.mul(C, 1 / A)), m = v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length); return v3.add(c, v3.mul(w, v3.dot(v3.sub(m, c), w))); };
+  // the first ring, centred on the cross-section itself (the normals of an oval tube don't meet in one point, and from the
+  // tight end of an oval they point to a spot well off the middle): loose rings first, then the real one
+  for (let it = 0; it < 6; it++) { const rl = ring(c0, u, e1, R, true); if (!rl) break; const cc = cen(rl, u), mv = v3.len(v3.sub(cc, c0)); c0 = cc;
+    R = rl.reduce((s, q) => s + v3.len(v3.sub(q.p, cc)), 0) / NA; if (mv < 0.02) break; }
+  let r0 = ring(c0, u, e1, R); if (!r0) return null;
+  for (let it = 0; it < 4; it++) { const cc = cen(r0, u); if (v3.len(v3.sub(cc, c0)) < 0.01) break; const r1 = ring(cc, u, e1, mean(r0)); if (!r1) break; c0 = cc; r0 = r1; }
+  const m0 = mean(r0), prof0 = r0.map(q => q.r / m0); c0 = cen(r0, u);
+  // how rough the surface is (a scan, a coarse mesh): the ring against itself smoothed; the tests below allow for it
+  const sm0 = r0.map((_, i) => (r0[(i + NA - 2) % NA].r + r0[(i + NA - 1) % NA].r + r0[i].r + r0[(i + 1) % NA].r + r0[(i + 2) % NA].r) / 5);
+  const sig = Math.sqrt(r0.reduce((s, q, i) => s + (q.r - sm0[i]) ** 2, 0) / NA);
   const h = Math.max(1, Math.min(3, m0 / 8)), slices = [{ s: 0, c: c0, w: u, e1, ring: r0, m: m0 }];
-  for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0];
+  const nW = Math.max(6, Math.round(24 / h)), tolC = Math.max(0.2, 0.008 * m0, 1.5 * sig);
+  for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0], H = [r0.map(q => q.r)];
+    // a radius smoothed over 3 slices and 3 angles (slice j counted back from the newest)
+    const smR = (j, i) => { let t = 0; for (let a = j - 1; a <= j + 1; a++) { const R_ = H[H.length - 1 - a]; t += R_[(i + NA - 1) % NA] + R_[i] + R_[(i + 1) % NA]; } return t / 9; };
     for (let k = 0; k < 4000; k++) { const cn = v3.add(c, v3.mul(w, h)), r = ring(cn, v3.mul(w, dirS), f1, m); if (!r) break; // rings always turn the same way round the axis
-      const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m)) break; // the size jumps: a joint or a flare
+      const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m, 3 * sig)) break; // the size jumps: a joint or a flare
       // a steady taper is fine; one that starts to bend (a rounded end, a blend) isn't: the size against the straight line
       // through the stretch before (so a slow start of the bend adds up instead of hiding step by step)
-      if (ms.length >= 30) { const a = ms[ms.length - 30], b = ms[ms.length - 10]; if (Math.abs(mm - (b + (b - a) / 2)) > Math.max(0.05, 0.004 * m)) break; }
-      ms.push(mm);
-      const tolA = Math.max(0.2, 0.008 * mm); if (r.some((q, i) => Math.abs(q.r - prof0[i] * mm) > tolA)) break; // the shape changes on one side: a fillet starts
-      const cc = cen(r); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
+      const n30 = Math.round(30 / h), n10 = Math.round(10 / h);
+      if (ms.length >= n30) { const a = ms[ms.length - n30], b = ms[ms.length - n10]; if (Math.abs(mm - (b + (b - a) * n10 / (n30 - n10))) > Math.max(0.08, 0.005 * m, sig)) break; }
+      ms.push(mm); H.push(r.map(q => q.r));
+      // the shape may change slowly along the tube (tubes taper and go oval), but not suddenly on one side: a fillet starts.
+      // Near the start: against the first ring, allowing a little change per mm. Further on: each angle against the straight
+      // line through the stretch before it
+      const tol0 = Math.max(0.25, 0.01 * mm, 4 * sig) + 0.015 * (s + h); if (r.some((q, i) => Math.abs(q.r - prof0[i] * mm) > tol0)) break;
+      if (H.length >= nW + 3) { const jb = Math.round(nW / 2) + 1, ja = nW + 1; let bad = false;
+        for (let i = 0; i < NA && !bad; i++) { const a = smR(ja, i), b = smR(jb, i), pr = b + (b - a) * (jb - 1) / (ja - jb); if (Math.abs(smR(1, i) - pr) > tolC) bad = true; }
+        if (bad) break; }
+      const cc = cen(r, w); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
       w = v3n(v3.add(v3.mul(w, 0.6), v3.mul(wn, 0.4))); f1 = perp(w, f1); prevC = cc; c = cc; m = mm; s += h;
       slices.push({ s: s * dirS, c: cc, w: v3.mul(w, dirS), e1: f1, ring: r, m: mm }); } }
   slices.sort((a, b) => a.s - b.s);
@@ -7496,24 +7530,52 @@ function tubePlan(tb) {
   // the ends stop short of where the joint starts to round out (it is found a little way into that rounding), then the gap
   const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st, lo = S0[0].s + back, hi = S0[S0.length - 1].s - back;
   const use = S0.filter(q => q.s >= lo && q.s <= hi); if (use.length < 3) return null;
-  const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85; // seat and head tubes: the seam at the back
-  const want = { down: [0, -1, 0], up: [0, 1, 0], rear: [-1, 0, 0], front: [1, 0, 0] }[areaOpt.seam === 'auto' ? (axisUp ? 'rear' : 'down') : areaOpt.seam] || [0, -1, 0];
-  // the seam angle: where the surface faces most the way asked, over the whole length
-  let best = 0, bs = -1e9; for (let i = 0; i < NA; i++) { let sc = 0; for (const q of use) sc += v3.dot(v3n(v3.sub(q.ring[i].p, q.c)), want); if (sc > bs) { bs = sc; best = i; } }
-  const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(q.e2 || e2, Math.sin(a)));
-    const h = Core.closestPoint(S.model.mesh, S.model.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, f => S.model.topo.piece[f] === S.model.topo.piece[q.ring[0].face]); return h ? { p: h.point, face: h.face } : null; };
-  const a0 = 2 * Math.PI * best / NA, half = Math.max(0.1, areaOpt.sgap) / 2 / tb.R, A1 = a0 + half, A2 = a0 + 2 * Math.PI - half;
+  const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85;
+  const sd = seamDir(tb, mid, axisUp), want = sd.dir;
+  // the seam angle: the way asked, across the tube (in each slice's own frame, averaged over the whole length)
+  let sx = 0, sy = 0; for (const q of use) { const e2 = v3cross(q.w, q.e1), wp = v3.sub(want, v3.mul(q.w, v3.dot(want, q.w))); sx += v3.dot(wp, q.e1); sy += v3.dot(wp, e2); }
+  const M_ = S.model, pieceOf = f => M_.topo.piece[f] === M_.topo.piece[mid.ring[0].face];
+  // a point on the wall at angle a of slice q: straight out from the centre (so oval and aero tubes keep their seam lines
+  // apart and parallel), else the nearest surface point
+  const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
+    if (M_.bvh) { const hr = Core.rayBVH(M_.bvh, M_.mesh, q.c, dir); if (hr && pieceOf(hr.face) && hr.t < q.m * 3) return { p: v3.add(q.c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }; }
+    const h = Core.closestPoint(M_.mesh, M_.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, pieceOf); return h ? { p: h.point, face: h.face, r: v3.len(v3.sub(h.point, q.c)) } : null; };
+  const a0 = Math.atan2(sy, sx), g2 = Math.max(0.1, areaOpt.sgap) / 2;
+  // the two seam edges sit sgap apart on the surface: the angle that takes depends on the wall's distance there
+  const hw = q => { const h = at(q, a0); return g2 / Math.max(1, h ? h.r : tb.R); };
+  const A1 = a0, A2 = a0 + 2 * Math.PI; // offsets added per slice below
   const steps = 24, first = use[0], last = use[use.length - 1], pts = [];
   const push = (h, type) => { if (!h) throw 0; pts.push({ p: h.p, face: h.face, type }); };
   try {
-    for (let i = 0; i <= steps; i++) push(at(first, A1 + (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the first end
+    const hf = hw(first), hl = hw(last);
+    for (let i = 0; i <= steps; i++) push(at(first, A1 + hf + (A2 - A1 - 2 * hf) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the first end
     const along = use.filter((_, k) => k > 0 && k < use.length - 1 && k % Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s))) === 0);
-    for (const q of along) push(at(q, A2), 'auto'); // along the seam
-    for (let i = 0; i <= steps; i++) push(at(last, A2 - (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the other end, back
-    for (const q of [...along].reverse()) push(at(q, A1), 'auto'); // and back along the other side of the seam
+    // along the seam: straight runs (smooth ones could wander across the narrow gap)
+    for (const q of along) push(at(q, A2 - hw(q)), 'corner');
+    for (let i = 0; i <= steps; i++) push(at(last, A2 - hl - (A2 - A1 - 2 * hl) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the other end, back
+    for (const q of [...along].reverse()) push(at(q, A1 + hw(q)), 'corner'); // and back along the other side of the seam
   } catch (e) { return null; }
-  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use };
+  const seam = use.map(q => at(q, a0)).filter(Boolean);
+  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use, seam, seamWhy: sd.why };
 }
+// which way the seam faces. Auto: a tube on the centre plane gets it on the centre line (underneath, or on an upright tube
+// the side facing into the frame); a tube to one side (stays, fork legs) gets it on the inside, facing the wheel
+function seamDir(tb, mid, axisUp) {
+  const fixed = { down: [0, -1, 0], up: [0, 1, 0], rear: [-1, 0, 0], front: [1, 0, 0] }, pl = mirrorPlane(), M = S.model;
+  const into = () => { const c = [0, 1, 2].map(k => (M.mn[k] + M.mx[k]) / 2), d = v3.sub(c, mid.c); return v3.len(d) > 1e-6 ? v3n(d) : [-1, 0, 0]; };
+  const onPlane = pl && Math.abs(mid.c[pl.k] - pl.c) < Math.max(3, 0.35 * mid.m);
+  const inward = () => { const d = [0, 0, 0]; d[pl.k] = mid.c[pl.k] > pl.c ? -1 : 1; return d; };
+  const centre = () => { const n = [0, 0, 0]; n[pl.k] = 1; const d = v3n(v3cross(n, mid.w)), pref = axisUp ? into() : [0, -1, 0]; return v3.dot(d, pref) >= 0 ? d : v3.mul(d, -1); };
+  const o = areaOpt.seam;
+  if (o === 'auto' || o === 'centre' || o === 'inside') {
+    if (pl && onPlane && o !== 'inside') return { dir: centre(), why: axisUp ? 'centreIn' : 'centreDown' };
+    if (pl && !onPlane && o !== 'centre') return { dir: inward(), why: 'inside' };
+    if (pl && o === 'inside') return { dir: centre(), why: axisUp ? 'centreIn' : 'centreDown' }; // a centre tube has no inside: the centre line
+    return axisUp ? { dir: into(), why: 'in' } : { dir: fixed.down, why: 'down' };
+  }
+  return { dir: fixed[o] || fixed.down, why: o };
+}
+const SEAM_WHY = { centreDown: 'Seam on the centre line, underneath', centreIn: 'Seam on the centre line, facing into the frame', inside: 'Seam on the inside, facing the wheel', in: 'Seam facing into the frame', down: 'Seam underneath', up: 'Seam on top', rear: 'Seam at the back', front: 'Seam at the front' };
 // what a click at this point would make: a surface up to its edges, or a tube wrap
 function areaPlan(hit) {
   const M = S.model, C = creaseLabels(), L = C.lab[hit.face], pa = C.pieceA.get(M.topo.piece[hit.face]) || 1;
