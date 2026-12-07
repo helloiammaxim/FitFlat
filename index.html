@@ -1320,10 +1320,10 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <div class="nrow"><button class="btn" id="pcH" title="Lay the piece flat: its long side across, and it stays like that when the sheet is packed">↔</button><button class="btn" id="pcV" title="Stand the piece up, long side vertical, also when the sheet is packed">↕</button><button class="btn" id="pcL" title="Turn the piece 90° to the left on the sheet">⟲ 90°</button><button class="btn" id="pcR" title="Turn the piece 90° to the right on the sheet">⟳ 90°</button></div>
         <div class="nrow"><label class="pcang fld" title="Turn the piece by this angle on the sheet (arrow keys in the box: 1°, Shift: 15°)"><span>Angle</span><input type="number" id="pcAng" step="1"><span>°</span></label><button class="btn" id="pcAuto" title="Let FitFlat turn the piece to pack the sheet best">Auto</button></div>
         <div class="artbox" id="artBox">
-          <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image or vector art (SVG) on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></div>
           <div id="artHas" hidden>
             <div class="arthead"><img id="artThumb" alt="" width="44" height="44"><div class="seg" id="artMode" role="group" aria-label="Image placement"><button data-m="model" aria-pressed="true" title="The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it">On the model</button><button data-m="flat" aria-pressed="false" title="The image is printed as it is on the flat piece; the model shows how the film's stretch bends it">As printed</button><button data-m="proj" aria-pressed="false" title="Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match">From view</button></div></div>
-            <div class="nrow artacts"><button class="btn" id="artAdj" aria-pressed="false" title="Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)">Edit</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><span class="spacer"></span><button class="btn ib2" id="artFx" aria-pressed="false" title="Flip the image left to right" aria-label="Flip the image left to right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15" stroke-dasharray="2 2"/><path d="M7.5 5 2.5 15h5z"/><path d="M12.5 5l5 10h-5z" fill="currentColor"/></svg></button><button class="btn ib2" id="artFy" aria-pressed="false" title="Flip the image upside down" aria-label="Flip the image upside down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15" stroke-dasharray="2 2"/><path d="M5 7.5 15 2.5v5z"/><path d="M5 12.5l10 5v-5z" fill="currentColor"/></svg></button></div>
+            <div class="nrow artacts"><button class="btn" id="artAdj" aria-pressed="false" title="Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)">Edit</button><button class="btn" id="artIn" title="Make the image as big as fits inside the piece, along its long side, the right way up as you see the model now">Fit inside</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><span class="spacer"></span><button class="btn ib2" id="artFx" aria-pressed="false" title="Flip the image left to right" aria-label="Flip the image left to right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15" stroke-dasharray="2 2"/><path d="M7.5 5 2.5 15h5z"/><path d="M12.5 5l5 10h-5z" fill="currentColor"/></svg></button><button class="btn ib2" id="artFy" aria-pressed="false" title="Flip the image upside down" aria-label="Flip the image upside down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15" stroke-dasharray="2 2"/><path d="M5 7.5 15 2.5v5z"/><path d="M5 12.5l10 5v-5z" fill="currentColor"/></svg></button></div>
             <div class="artnums"><label class="pcang fld" title="Width of the image"><span>Width</span><input type="number" id="artW" step="1" min="0.1"><span id="artWU">mm</span></label><label class="pcang fld" title="Turn the image"><span>Turn</span><input type="number" id="artRot" step="1"><span>°</span></label></div>
             <div class="nrow"><label class="chk" id="artTwinL" title="Off: the other side's image reads the right way round (text, logos). On: it is an exact mirror image"><input type="checkbox" id="artTwin"> Exact mirror on the other side</label></div>
             <div class="nrow"><button class="btn" id="artRep" title="Use another image, keeping the placement">Replace…</button><span class="spacer"></span><button class="btn" id="artDel" title="Take the image off this piece">Remove</button></div>
@@ -2127,7 +2127,7 @@ const Core = (() => {
     const faces = []; for (let f = 0; f < nf; f++) if (keep[f]) faces.push(f);
     for (const s of samples) if (!keep[s.face]) return { error: 'The outline jumps onto a separate part of the model. Keep each decal on one connected surface.' };
     const insideFaces = []; for (let f = 0; f < nf; f++) if (keep[f] && inside[f]) insideFaces.push(f);
-    return { faces, insideFaces };
+    return { faces, insideFaces, inSide };
   }
 
   // ---------- flattening ----------
@@ -2630,41 +2630,55 @@ const Core = (() => {
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const j of (g.get((c[0]+dx) + ',' + (c[1]+dy) + ',' + (c[2]+dz)) || [])) {
           const gap = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (gap < minGap) continue;
           const q = samples[j].point, dd = Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); if (dd < bd) { bd = dd; bq = q; } }
-        if (bq) out.push([(p[0] + bq[0]) / 2, (p[1] + bq[1]) / 2, (p[2] + bq[2]) / 2]); }
+        if (bq) { out.push([(p[0] + bq[0]) / 2, (p[1] + bq[1]) / 2, (p[2] + bq[2]) / 2]); pair[i] = 1; } }
       return out.length >= 2 ? out : null;
     };
+    const pair = new Uint8Array(samples.length);
     let hint = null;
     const fl = flatten(mesh, reg.faces, () => (hint = slit()), seamDir, darts, shrink || 0, new Set(samples.map(q => q.face)));
     if (fl.error) return { error: fl.error, samples };
     const uvFace = (f, b) => { const t = fl.lf[fl.localFace.get(f)]; return [b[0]*fl.u[t[0]] + b[1]*fl.u[t[1]] + b[2]*fl.u[t[2]], b[0]*fl.v[t[0]] + b[1]*fl.v[t[1]] + b[2]*fl.v[t[2]]]; };
     let outline = samples.map(s => uvFace(s.face, s.bary));
-    if (fl.seam && fl.seam.length) {
-      // next to the seam the two sides of the cut lie far apart on the flat sheet: follow the outline and keep each sample on the side it came along
-      const Pp = mesh.pos, Tt = mesh.tri, sv = fl.seam.map(v => [Pp[3*v], Pp[3*v+1], Pp[3*v+2]]), rr = Math.max(topo.medianEdge, step) * 3;
+    const Pp0 = mesh.pos, Tt0 = mesh.tri;
+    const affB = (p, f) => { const a = Tt0[3*f]*3, b = Tt0[3*f+1]*3, c = Tt0[3*f+2]*3, e1 = [Pp0[b]-Pp0[a], Pp0[b+1]-Pp0[a+1], Pp0[b+2]-Pp0[a+2]], e2 = [Pp0[c]-Pp0[a], Pp0[c+1]-Pp0[a+1], Pp0[c+2]-Pp0[a+2]], r = [p[0]-Pp0[a], p[1]-Pp0[a+1], p[2]-Pp0[a+2]];
+      const a11 = e1[0]*e1[0]+e1[1]*e1[1]+e1[2]*e1[2], a12 = e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], a22 = e2[0]*e2[0]+e2[1]*e2[1]+e2[2]*e2[2], b1 = r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2], b2 = r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2], det = a11*a22 - a12*a12 || 1e-12;
+      const u = (a22*b1 - a12*b2) / det, v = (a11*b2 - a12*b1) / det; return [1 - u - v, u, v]; };
+    // samples beside a narrow gap: a triangle there can reach across the gap and belong to the other side's film. The film
+    // lies on the inside of the outline, so the sample is placed by the triangle a step inward from it
+    const inward = i => { if (!reg.inSide) return null; const N_ = samples.length, s = samples[i], a_ = samples[(i - 4 + N_) % N_].point, b_ = samples[(i + 4) % N_].point, tt = [b_[0]-a_[0], b_[1]-a_[1], b_[2]-a_[2]], nf = s.face, nn = [topo.normal[3*nf], topo.normal[3*nf+1], topo.normal[3*nf+2]];
+      const l = [nn[1]*tt[2]-nn[2]*tt[1], nn[2]*tt[0]-nn[0]*tt[2], nn[0]*tt[1]-nn[1]*tt[0]], ll = Math.hypot(...l); if (!(ll > 1e-12)) return null;
+      const dq = Math.max(step, topo.medianEdge * 1.5), sg = reg.inSide / ll;
+      for (const k of [1, 2, 3, 5]) { const q3 = [s.point[0] + l[0]*sg*dq*k, s.point[1] + l[1]*sg*dq*k, s.point[2] + l[2]*sg*dq*k], h = closestPoint(mesh, grid, q3, dq * 2, f => fl.localFace.has(f));
+        if (h && h.face !== s.face) return uvFace(h.face, affB(s.point, h.face)); } return null; };
+    // Beside a cut (the seam of a wrapped piece) or a narrow gap the two sides lie apart on the flat sheet, and a triangle
+    // there can belong to the other side. Each such sample gets every place its nearby triangles put it (and the place a
+    // step inside the outline gives); then the whole outline picks one place per sample so that neighbouring samples lie as
+    // far apart on the flat as they do on the model (a best path over the outline: a wrong side shows as a jump)
+    const gapped = hint || slit(), seamV = fl.seam?.length ? fl.seam : null;
+    if (gapped || seamV) {
+      const N = samples.length, rr = Math.max(topo.medianEdge, step) * 3, sv = seamV ? seamV.map(v => [Pp0[3*v], Pp0[3*v+1], Pp0[3*v+2]]) : [];
       const nearSeam = p => { for (const q of sv) if (Math.abs(p[0]-q[0]) < rr && Math.abs(p[1]-q[1]) < rr && Math.abs(p[2]-q[2]) < rr) return true; return false; };
-      const aff = (p, f) => { const a = Tt[3*f]*3, b = Tt[3*f+1]*3, c = Tt[3*f+2]*3, e1 = [Pp[b]-Pp[a], Pp[b+1]-Pp[a+1], Pp[b+2]-Pp[a+2]], e2 = [Pp[c]-Pp[a], Pp[c+1]-Pp[a+1], Pp[c+2]-Pp[a+2]], r = [p[0]-Pp[a], p[1]-Pp[a+1], p[2]-Pp[a+2]];
-        const a11 = e1[0]*e1[0]+e1[1]*e1[1]+e1[2]*e1[2], a12 = e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], a22 = e2[0]*e2[0]+e2[1]*e2[1]+e2[2]*e2[2], b1 = r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2], b2 = r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2], det = a11*a22 - a12*a12 || 1e-12;
-        const u = (a22*b1 - a12*b2) / det, v = (a11*b2 - a12*b1) / det; return [1 - u - v, u, v]; };
-      const near = samples.map(s => nearSeam(s.point)), N = samples.length;
-      let i0 = near.indexOf(false); if (i0 < 0) i0 = 0;
-      let prev = outline[i0];
-      for (let q = 1; q < N; q++) {
-        const i = (i0 + q) % N, s = samples[i];
-        if (near[i]) {
+      const tol = Math.max(step, topo.medianEdge) * 1.5, C = new Array(N), IN = new Int8Array(N).fill(-1); // IN: which place the inward step gave
+      for (let i = 0; i < N; i++) { const s = samples[i], L = [outline[i]];
+        if (pair[i] || (seamV && nearSeam(s.point))) {
+          const add = u => { if (!u) return -1; const k = L.findIndex(w => Math.hypot(w[0]-u[0], w[1]-u[1]) < tol); if (k >= 0) return k; L.push(u); return L.length - 1; };
+          IN[i] = add(inward(i));
           const cand = new Set([s.face]);
-          for (let ring = 0; ring < 2; ring++) for (const f of [...cand]) for (let k = 0; k < 3; k++) { const v = Tt[3*f+k]; for (let z = topo.vfStart[v]; z < topo.vfStart[v+1]; z++) if (fl.localFace.has(topo.vf[z])) cand.add(topo.vf[z]); }
-          let best = null, bc = 1e30;
-          for (const f of cand) {
-            const a = Tt[3*f]*3, b = Tt[3*f+1]*3, c = Tt[3*f+2]*3, cb = closestOnTri(s.point[0], s.point[1], s.point[2], Pp[a], Pp[a+1], Pp[a+2], Pp[b], Pp[b+1], Pp[b+2], Pp[c], Pp[c+1], Pp[c+2]);
-            const d3 = Math.hypot(cb[0]*Pp[a] + cb[1]*Pp[b] + cb[2]*Pp[c] - s.point[0], cb[0]*Pp[a+1] + cb[1]*Pp[b+1] + cb[2]*Pp[c+1] - s.point[1], cb[0]*Pp[a+2] + cb[1]*Pp[b+2] + cb[2]*Pp[c+2] - s.point[2]);
-            if (d3 > topo.medianEdge * 2.5 + step) continue;
-            const uv = uvFace(f, f === s.face ? s.bary : aff(s.point, f)), cost = Math.hypot(uv[0]-prev[0], uv[1]-prev[1]) + 4 * d3;
-            if (cost < bc) { bc = cost; best = uv; }
-          }
-          if (best) outline[i] = best;
-        }
-        prev = outline[i];
-      }
+          for (let ring = 0; ring < 2; ring++) for (const f of [...cand]) for (let k = 0; k < 3; k++) { const v = Tt0[3*f+k]; for (let z = topo.vfStart[v]; z < topo.vfStart[v+1]; z++) if (fl.localFace.has(topo.vf[z])) cand.add(topo.vf[z]); }
+          for (const f of cand) { if (L.length >= 4) break; const a = Tt0[3*f]*3, b = Tt0[3*f+1]*3, c = Tt0[3*f+2]*3, cb = closestOnTri(s.point[0], s.point[1], s.point[2], Pp0[a], Pp0[a+1], Pp0[a+2], Pp0[b], Pp0[b+1], Pp0[b+2], Pp0[c], Pp0[c+1], Pp0[c+2]);
+            const d3 = Math.hypot(cb[0]*Pp0[a] + cb[1]*Pp0[b] + cb[2]*Pp0[c] - s.point[0], cb[0]*Pp0[a+1] + cb[1]*Pp0[b+1] + cb[2]*Pp0[c+1] - s.point[1], cb[0]*Pp0[a+2] + cb[1]*Pp0[b+2] + cb[2]*Pp0[c+2] - s.point[2]);
+            if (d3 > topo.medianEdge * 2.5 + step) continue; add(uvFace(f, f === s.face ? s.bary : affB(s.point, f))); } }
+        C[i] = L; }
+      // start where there is no doubt, then the cheapest path round (and back to the start)
+      let i0 = 0; for (let i = 0; i < N; i++) if (C[i].length === 1) { i0 = i; break; }
+      const d3 = i => { const p = samples[i].point, q = samples[(i + 1) % N].point; return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); };
+      let cost = C[i0].map(() => 0); const back = [];
+      for (let q = 1; q <= N; q++) { const i = (i0 + q) % N, j = (i0 + q - 1) % N, dd = d3(j), nc = [], bk = [];
+        const lean = Math.max(step, 0.3); // the place a step inside gave is usually right: the others cost a little each
+        C[i].forEach((u, ui) => { let bc = Infinity, bi = 0; C[j].forEach((w, k) => { const c = cost[k] + Math.abs(Math.hypot(u[0]-w[0], u[1]-w[1]) - dd); if (c < bc) { bc = c; bi = k; } }); nc.push(bc + (IN[i] >= 0 && ui !== IN[i] ? lean : 0)); bk.push(bi); });
+        cost = nc; back.push(bk); }
+      let k = 0; // back at i0: its first (only, when unambiguous) place
+      for (let q = N; q >= 1; q--) { const i = (i0 + q) % N; if (q < N) outline[i] = C[i][k]; k = back[q - 1][k]; }
     }
     // darts: open each into its V on the flat outline, where the outline passes the dart's start
     const dartInfo = [];
@@ -5283,7 +5297,7 @@ function loadProject(text, fname) {
     S.projectPresets = Array.isArray(pj.presets) ? pj.presets : [];
     if (S.views.length) flyTo(S.views[0].pos, S.views[0].target);
     // images on decals: data URLs of images only, each by its own id
-    const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) imgIds.set(k, registerImage(v));
+    const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v)) { const id = registerImage(v); if (id) imgIds.set(k, id); }
     for (const dd of pj.decals || []) dd._art = cleanArt(dd.art, imgIds);
     restoreDecals(pj.decals || [], null, fname);
   };
@@ -7582,15 +7596,16 @@ function tubePlan(tb) {
   // the two seam edges sit sgap apart on the surface: the angle that takes depends on the wall's distance there
   const hw = q => { const h = at(q, a0); return g2 / Math.max(1, h ? h.r : tb.R); };
   const A1 = a0, A2 = a0 + 2 * Math.PI; // offsets added per slice below
-  const steps = 24, first = use[0], last = use[use.length - 1], pts = [];
+  const steps = 36, first = use[0], last = use[use.length - 1], pts = [];
   const push = (h, type) => { if (!h) throw 0; pts.push({ p: h.p, face: h.face, type }); };
   try {
     const hf = hw(first), hl = hw(last);
-    for (let i = 0; i <= steps; i++) push(at(first, A1 + hf + (A2 - A1 - 2 * hf) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the first end
-    const along = use.filter((_, k) => k > 0 && k < use.length - 1 && k % Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s))) === 0);
+    for (let i = 0; i <= steps; i++) push(at(first, A1 + hf + (A2 - A1 - 2 * hf) * i / steps), 'corner'); // round the first end (straight runs between close points: a smooth curve could bend across the narrow gap)
+    const every = Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s)));
+    const along = use.filter((_, k) => k > 0 && k < use.length - 1 && (k % every === 0 || k <= 2 || k >= use.length - 3)); // close together next to the ends, where the seam meets the end rings
     // along the seam: straight runs (smooth ones could wander across the narrow gap)
     for (const q of along) push(at(q, A2 - hw(q)), 'corner');
-    for (let i = 0; i <= steps; i++) push(at(last, A2 - hl - (A2 - A1 - 2 * hl) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the other end, back
+    for (let i = 0; i <= steps; i++) push(at(last, A2 - hl - (A2 - A1 - 2 * hl) * i / steps), 'corner'); // round the other end, back
     for (const q of [...along].reverse()) push(at(q, A1 + hw(q)), 'corner'); // and back along the other side of the seam
   } catch (e) { return null; }
   const seam = use.map(q => at(q, a0)).filter(Boolean);
@@ -8607,7 +8622,8 @@ $('#shArrange').addEventListener('click', () => arrangeSheet());
 $('#artAdd').addEventListener('click', () => { S._artReplace = false; $('#artFile').click(); });
 $('#artRep').addEventListener('click', () => { S._artReplace = true; $('#artFile').click(); });
 $('#artFile').addEventListener('change', e => { const f = e.target.files?.[0], d = S.active; e.target.value = ''; if (!f || !d) return;
-  if (S._artReplace && d.art) { const rd = new FileReader(); rd.onload = () => { pushHistory('Replaced image'); d.art.img = registerImage(String(rd.result)); artChanged(d); }; rd.readAsDataURL(f); }
+  if (S._artReplace && d.art) { const rd = new FileReader(); rd.onload = () => { let src = String(rd.result); if (/\.svg$/i.test(f.name) && !/^data:image\/svg\+xml/i.test(src)) src = 'data:image/svg+xml;base64,' + src.slice(src.indexOf(',') + 1);
+    const id = registerImage(src); if (!id) return; pushHistory('Replaced image'); d.art.img = id; artChanged(d); }; rd.readAsDataURL(f); }
   else addArtFile(d, f); });
 $('#artMode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'), d = S.active; if (!b || !d?.art || d.art.mode === b.dataset.m) return;
   pushHistory('Image placement'); const ok = b.dataset.m === 'proj' ? artFitProj(d) : artFitFlat(d, b.dataset.m); if (!ok) flash(tr('Unwrap the decal first.'));
@@ -8619,6 +8635,7 @@ $('#artAdj').addEventListener('click', () => { const d = S.active; if (!d?.art) 
   renderPieceBar(); sheetVB(); });
 for (const k of ['x', 'y']) $('#artF' + k).addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Flipped image');
   const f = 'f' + k; d.art[f] = d.art[f] < 0 ? 1 : -1; if (d.art.mode === 'proj' && S.artAdjust) artCapture(d.art); artChanged(d); });
+$('#artIn').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!artFitInside(d)) flash(tr('Unwrap the decal first.')); artChanged(d); });
 $('#artFit').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!(d.art.mode === 'proj' ? artFitProj(d) : artFitFlat(d))) flash(tr('Unwrap the decal first.')); artChanged(d); });
 $('#artW').addEventListener('change', e => { const d = S.active, v = parseFloat(e.target.value); if (!d?.art || !(v > 0)) { renderPieceBar(); return; } pushHistory('Sized image');
   if (d.art.mode === 'proj') d.art.pw = v / 50; else d.art.w = v; artChanged(d); });
@@ -8806,7 +8823,11 @@ function imageId(src) { let h = 2166136261; for (let i = 0; i < src.length; i +=
 function registerImage(src) {
   const id = imageId(src); if (IMAGES.has(id)) return id;
   const e = { src, w: 0, h: 0, img: new Image(), tex: null }; IMAGES.set(id, e);
-  e.img.onload = () => { e.w = e.img.naturalWidth; e.h = e.img.naturalHeight;
+  let draw = src; // SVG artwork: its shapes kept as vectors (sheet, print), and a picture of it for the 3D view
+  if (/^data:image\/svg\+xml/i.test(src)) { let P = null; try { P = parseArtSVG(svgTextOf(src)); } catch (err) { P = null; }
+    if (!P) { IMAGES.delete(id); flash(tr('This SVG could not be read.')); return null; } e.vec = P.vec; e.svgW = P.W; e.svgH = P.H; draw = P.src; }
+  e.img.onload = () => { e.w = e.svgW || e.img.naturalWidth; e.h = e.svgH || e.img.naturalHeight;
+    { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(e.img, 0, 0, 48, 48); const D = x.getImageData(0, 0, 48, 48).data; e.alpha = false; for (let i = 3; i < D.length; i += 4) if (D[i] < 250) { e.alpha = true; break; } }
     // the texture for the 3D view: at most 4096 px, with a clear 1 px border, so anything past the image shows nothing
     const k = Math.min(1, 4096 / Math.max(e.w, e.h)), tw = Math.max(1, Math.round(e.w * k)), th = Math.max(1, Math.round(e.h * k)), cv = document.createElement('canvas');
     cv.width = tw + 2; cv.height = th + 2; cv.getContext('2d').drawImage(e.img, 1, 1, tw, th);
@@ -8814,7 +8835,109 @@ function registerImage(src) {
     for (const d of S.decals) if (d.art?.img === id) updateDecalVisual(d);
     renderSheet(); renderPieceBar(); };
   e.img.onerror = () => { IMAGES.delete(id); flash(tr('This image could not be read.')); };
-  e.img.src = src; return id;
+  e.img.src = draw; return id;
+}
+// ---------- vector artwork (SVG) ----------
+function svgTextOf(src) { const i = src.indexOf(','), head = src.slice(0, i), body = src.slice(i + 1);
+  return /;base64/i.test(head) ? new TextDecoder().decode(Uint8Array.from(atob(body), c => c.charCodeAt(0))) : decodeURIComponent(body); }
+const cssColor = (() => { const c = document.createElement('canvas').getContext('2d');
+  return v => { if (!v || v === 'none' || v === 'transparent') return null; if (/^url\(/i.test(v)) return 'url'; c.fillStyle = '#000000'; c.fillStyle = v === 'currentColor' ? '#000000' : v; const r = c.fillStyle;
+    if (r[0] === '#') return r; const m = r.match(/[\d.]+/g); return m ? '#' + m.slice(0, 3).map(x => (+x | 0).toString(16).padStart(2, '0')).join('') : '#000000'; }; })();
+// the SVG's shapes as polylines in picture pixels (W x H, the picture the 3D view uses), with their fill and stroke
+function parseArtSVG(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return null;
+  let data; try { data = new THREE.SVGLoader().parse(text); } catch (e) { return null; }
+  const raw = [], miss = new Set(); let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  if (doc.querySelector('text')) miss.add('text'); if (doc.querySelector('image')) miss.add('images');
+  for (const path of data.paths) { const st = path.userData?.style || {}; if (st.visibility === 'hidden' || st.display === 'none') continue;
+    let fill = cssColor(st.fill), stroke = cssColor(st.stroke); const op = Number.isFinite(st.opacity) ? st.opacity : 1;
+    if (fill === 'url' || stroke === 'url') miss.add('gradients'); if (fill === 'url') fill = '#' + (path.color?.getHexString?.() || '808080'); if (stroke === 'url') stroke = null;
+    const sw = stroke ? Math.max(0, +st.strokeWidth || 0) : 0; if (!fill && !(stroke && sw > 0)) continue;
+    const subs = [];
+    for (const sp of path.subPaths) { const pts = sp.getPoints(24).map(v => [v.x, v.y]).filter((q, i, A) => !i || Math.hypot(q[0] - A[i - 1][0], q[1] - A[i - 1][1]) > 1e-9); if (pts.length < 2) continue;
+      const L = pts[pts.length - 1], closed = !!sp.autoClose || Math.hypot(pts[0][0] - L[0], pts[0][1] - L[1]) < 1e-6; if (closed && pts.length > 2 && Math.hypot(pts[0][0] - L[0], pts[0][1] - L[1]) < 1e-6) pts.pop();
+      for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } subs.push({ pts, closed }); }
+    if (subs.length) raw.push({ subs, fill, fo: (Number.isFinite(st.fillOpacity) ? st.fillOpacity : 1) * op, stroke: sw > 0 ? stroke : null, so: (Number.isFinite(st.strokeOpacity) ? st.strokeOpacity : 1) * op, sw,
+      rule: st.fillRule === 'evenodd' ? 'evenodd' : 'nonzero', cap: ['round', 'square'].includes(st.strokeLineCap) ? st.strokeLineCap : 'butt', join: ['round', 'bevel'].includes(st.strokeLineJoin) ? st.strokeLineJoin : 'miter' }); }
+  // the frame: the viewBox, else width and height, else the shapes' own extent
+  let vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  if (!(vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0)) { const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
+    vb = w > 0 && h > 0 ? [0, 0, w, h] : x1 > x0 ? [x0, y0, Math.max(x1 - x0, 1e-3), Math.max(y1 - y0, 1e-3)] : null; }
+  if (!vb) return null;
+  const k = 3072 / Math.max(vb[2], vb[3]), W = Math.max(1, Math.round(vb[2] * k)), H = Math.max(1, Math.round(vb[3] * k)), kx = W / vb[2], ky = H / vb[3];
+  root.setAttribute('viewBox', vb.join(' ')); root.setAttribute('width', W); root.setAttribute('height', H); root.setAttribute('preserveAspectRatio', 'none');
+  const sized = new XMLSerializer().serializeToString(root), b = new TextEncoder().encode(sized); let bin = ''; for (let i = 0; i < b.length; i += 32768) bin += String.fromCharCode(...b.subarray(i, i + 32768));
+  const items = raw.map(it => ({ ...it, sw: it.sw * (kx + ky) / 2, subs: it.subs.map(sb => ({ closed: sb.closed, pts: sb.pts.map(([x, y]) => [(x - vb[0]) * kx, (y - vb[1]) * ky]) })) }));
+  return { W, H, src: 'data:image/svg+xml;base64,' + btoa(bin), vec: items.length ? { items, miss: [...miss] } : null };
+}
+// a piecewise-linear map from one triangulation of a piece to another (src -> dst; 6 numbers per triangle); points
+// outside all triangles go by the nearest one
+function makeWarp(src, dst) {
+  const n = src.length / 6; if (!n) return null; let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  for (let i = 0; i < src.length; i += 2) { x0 = Math.min(x0, src[i]); x1 = Math.max(x1, src[i]); y0 = Math.min(y0, src[i + 1]); y1 = Math.max(y1, src[i + 1]); }
+  const G = Math.max(1, Math.min(256, Math.round(Math.sqrt(n)))), cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1, cell = new Map(), inv = new Float64Array(n * 4), ok = new Uint8Array(n);
+  const ci = x => Math.max(0, Math.min(G - 1, Math.floor((x - x0) / cw))), cj = y => Math.max(0, Math.min(G - 1, Math.floor((y - y0) / ch)));
+  for (let t = 0; t < n; t++) { const o = 6 * t, ax = src[o], ay = src[o + 1], e1x = src[o + 2] - ax, e1y = src[o + 3] - ay, e2x = src[o + 4] - ax, e2y = src[o + 5] - ay, det = e1x * e2y - e2x * e1y;
+    if (!(Math.abs(det) > 1e-14)) continue; ok[t] = 1; inv[4*t] = e2y / det; inv[4*t+1] = -e2x / det; inv[4*t+2] = -e1y / det; inv[4*t+3] = e1x / det;
+    const xs = [ax, src[o + 2], src[o + 4]], ys = [ay, src[o + 3], src[o + 5]];
+    for (let i = ci(Math.min(...xs)); i <= ci(Math.max(...xs)); i++) for (let j = cj(Math.min(...ys)); j <= cj(Math.max(...ys)); j++) { const key = i * G + j; let L = cell.get(key); if (!L) cell.set(key, L = []); L.push(t); } }
+  const at = (t, x, y) => { const o = 6 * t, dx = x - src[o], dy = y - src[o + 1]; return [inv[4*t] * dx + inv[4*t+1] * dy, inv[4*t+2] * dx + inv[4*t+3] * dy]; };
+  const out = (t, u, v) => { const o = 6 * t; return [dst[o] + u * (dst[o + 2] - dst[o]) + v * (dst[o + 4] - dst[o]), dst[o + 1] + u * (dst[o + 3] - dst[o + 1]) + v * (dst[o + 5] - dst[o + 1])]; };
+  return { map(x, y) { const i0 = ci(x), j0 = cj(y); let bt = -1, bo = Infinity, bu = 0, bv = 0;
+    for (let r = 0; r < G; r++) { for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) { if (i < 0 || j < 0 || i >= G || j >= G || (r && Math.abs(i - i0) < r && Math.abs(j - j0) < r)) continue;
+        for (const t of cell.get(i * G + j) || []) { if (!ok[t]) continue; const [u, v] = at(t, x, y), o = Math.max(-u, -v, u + v - 1); if (o < bo) { bo = o; bt = t; bu = u; bv = v; if (o <= 1e-9) return out(t, u, v); } } }
+      if (bt >= 0 && r >= 1) break; }
+    return bt >= 0 ? out(bt, bu, bv) : [x, y]; } };
+}
+// the image's own plane (where its centre, width and turn are set: the flat piece, or for "on the model" the plain
+// layout of the surface) -> this piece's flat coords
+function artPlaneWarp(d, res, twin) {
+  const a = d.art; if (!a || a.mode === 'proj' || !res?.flat?.localFace) return null;
+  const model = a.mode === 'model', src = model ? artDesign(d, twin) : res; if (!src?.uvOf) return null;
+  const A = twin ? (model ? fitTwinAffine(artDesign(d, false), src) : twinAffine(d)) : null; if (twin && !A) return null;
+  if (!model && !twin) return { map: (x, y) => [x, y], ident: true };
+  const key = [res._v, src._v, a.mode, A ? A.map(v => v.toFixed(6)).join() : ''].join('|'); if (res._artW?.key === key) return res._artW.W;
+  const fl = res.flat, S1 = [], D1 = [];
+  for (const [f, l] of fl.localFace) { const t = fl.lf[l], Q = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(b => src.uvOf(f, b)); if (Q.some(q => !q)) continue;
+    for (let k = 0; k < 3; k++) { let q = [Q[k][0], -Q[k][1]]; if (A) q = artAffAt(A, q); S1.push(q[0], q[1]); D1.push(fl.u[t[k]], -fl.v[t[k]]); } }
+  const fw = makeWarp(S1, D1); if (!fw) return null;
+  const W = { map: fw.map }; res._artW = { key, W }; return W;
+}
+// image px -> the image's plane (the mirror twin reads the right way round unless it is an exact mirror)
+function artImgToPlane(d, twin) { const a = d.art, im = artImg(d); let P = artImgToPoly(a, im); if (twin && !a.twinMirror) P = artAffMul(P, [-1, 0, 0, 1, im.w, 0]); return P; }
+// the vector artwork on one piece, in the piece's flat coords (pre-distorted like the picture would be)
+function artVecPiece(d, res, twin) {
+  const im = artImg(d), V = im?.vec, a = d.art; if (!V || !res?.flat) return null;
+  const key = [res._v, artKey(d), twin ? 1 : 0].join('|'); if (res._vecC?.key === key) return res._vecC.out;
+  let fn = null, lin = false;
+  if (a.mode === 'proj') { const C = artCorner(d, res, twin), fl = res.flat; if (!C || !fl.localFace) return null; const S1 = [], D1 = [];
+    for (const [f, l] of fl.localFace) { const c = C(f); if (c.some(q => q[0] < 0)) continue; const t = fl.lf[l]; for (let k = 0; k < 3; k++) { S1.push(c[k][0] * im.w, (1 - c[k][1]) * im.h); D1.push(fl.u[t[k]], -fl.v[t[k]]); } }
+    const w = makeWarp(S1, D1); if (!w) return null; fn = w.map; }
+  else { const W = artPlaneWarp(d, res, twin); if (!W) return null; const P = artImgToPlane(d, twin);
+    if (W.ident) { lin = true; fn = (x, y) => artAffAt(P, [x, y]); } else fn = (x, y) => { const q = artAffAt(P, [x, y]); return W.map(q[0], q[1]); }; }
+  const c = [im.w / 2, im.h / 2], e = Math.max(im.w, im.h) / 50, p0 = fn(c[0], c[1]), p1 = fn(c[0] + e, c[1]), p2 = fn(c[0], c[1] + e);
+  const sc = (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p0[0], p2[1] - p0[1])) / 2 / e; // mm per picture px
+  const step = lin ? Infinity : Math.max(im.w, im.h) / 300;
+  const dense = (P, closed) => { if (!(step < Infinity)) return P; const out = []; const n = P.length;
+    for (let i = 0; i < n; i++) { const A_ = P[i]; out.push(A_); if (i === n - 1 && !closed) break; const B = P[(i + 1) % n], L = Math.hypot(B[0] - A_[0], B[1] - A_[1]), m = Math.floor(L / step);
+      for (let k = 1; k <= m; k++) { const t = k / (m + 1); out.push([A_[0] + (B[0] - A_[0]) * t, A_[1] + (B[1] - A_[1]) * t]); } } return out; };
+  const out = { sc, items: V.items.map(it => ({ ...it, sw: it.sw * sc, subs: it.subs.map(sb => ({ closed: sb.closed, pts: dense(sb.pts, sb.closed).map(([x, y]) => fn(x, y)) })) })) };
+  res._vecC = { key, out }; return out;
+}
+// vector items as SVG paths (coords through T, an affine or null); the colours were checked when the file was read
+function vecSVG(items, T, swk) {
+  const f = v => +v.toFixed(3);
+  return items.map(it => { const d = it.subs.map(sb => 'M' + sb.pts.map(q => { const z = T ? artAffAt(T, q) : q; return f(z[0]) + ' ' + f(z[1]); }).join('L') + (sb.closed ? 'Z' : '')).join('');
+    return `<path d="${d}" fill="${it.fill || 'none'}"${it.fill && it.fo < 1 ? ` fill-opacity="${f(it.fo)}"` : ''} fill-rule="${it.rule}"${it.stroke ? ` stroke="${it.stroke}" stroke-width="${f(it.sw * (swk || 1))}" stroke-linecap="${it.cap}" stroke-linejoin="${it.join}"${it.so < 1 ? ` stroke-opacity="${f(it.so)}"` : ''}` : ''}/>`; }).join('');
+}
+// the same on a canvas (coords through toPx)
+function vecDraw(ctx, items, toPx, swk) {
+  for (const it of items) { const P = new Path2D();
+    for (const sb of it.subs) { sb.pts.forEach((q, i) => { const z = toPx(q); i ? P.lineTo(z[0], z[1]) : P.moveTo(z[0], z[1]); }); if (sb.closed) P.closePath(); }
+    if (it.fill) { ctx.globalAlpha = it.fo; ctx.fillStyle = it.fill; ctx.fill(P, it.rule); }
+    if (it.stroke) { ctx.globalAlpha = it.so; ctx.strokeStyle = it.stroke; ctx.lineWidth = it.sw * swk; ctx.lineCap = it.cap; ctx.lineJoin = it.join; ctx.stroke(P); } }
+  ctx.globalAlpha = 1;
 }
 const artImg = d => { const e = d?.art && IMAGES.get(d.art.img); return e && e.w ? e : null; };
 const artKey = d => d.art ? JSON.stringify([d.art, artImg(d) ? 1 : 0, mirrorPlane()]) : '';
@@ -8921,7 +9044,10 @@ function artSheetSVG(p, d, res, oy, pd) {
   const im = artImg(d); if (!im || !res || res.error || !p.tf) return '';
   const twin = p.id[0] === 'm', cid = 'ac' + p.id.replace(/[^\w-]/g, '');
   let body = '';
-  if (d.art.mode === 'flat') { const A = artImgToPiece(d, twin); if (!A) return ''; const M = artAffMul(pieceSheetAff(p, oy), A);
+  if (im.vec) { const G = pieceSheetAff(p, oy), A = d.art.mode === 'flat' ? artImgToPiece(d, twin) : null;
+    if (A) body = `<g transform="matrix(${artAffMul(G, A).map(v => +v.toFixed(6)).join(' ')})">${vecSVG(im.vec.items)}</g>`;
+    else { const V = artVecPiece(d, res, twin); if (!V) return ''; body = vecSVG(V.items, G, Math.sqrt(Math.abs(G[0] * G[3] - G[1] * G[2]))); } }
+  else if (d.art.mode === 'flat') { const A = artImgToPiece(d, twin); if (!A) return ''; const M = artAffMul(pieceSheetAff(p, oy), A);
     body = `<image href="${im.src}" width="${im.w}" height="${im.h}" preserveAspectRatio="none" transform="matrix(${M.map(v => +v.toFixed(6)).join(' ')})"/>`; }
   else { const key = [p.id, res._v, artKey(d), p.x, p.y, p.w, p.h, p.sheet, S.sheet.mirror ? 1 : 0].join('|'); let b = artBakeCache.get(key);
     if (!b) { const pxmm = Math.min(4, 1600 / Math.max(p.w, p.h, 1)), x0 = p.x - 4, y0 = p.y - 4, cv = document.createElement('canvas');
@@ -8967,14 +9093,50 @@ function artFitProj(d) { // cover the decal as seen from here
 }
 function artChanged(d, quiet) { updateDecalVisual(d); renderSheet(); renderPieceBar(); if (!quiet) S.dirty = true; }
 function addArtFile(d, file) {
-  if (!file || !/^image\//.test(file.type)) { flash(tr('Pick a PNG, JPEG or WebP image.')); return; }
-  const rd = new FileReader(); rd.onload = () => { const src = String(rd.result), id = registerImage(src);
-    pushHistory('Added image');
+  const svg = file && (/svg/i.test(file.type) || /\.svg$/i.test(file.name));
+  if (!file || !(/^image\//.test(file.type) || svg)) { flash(tr('Pick a PNG, JPEG or WebP image, or an SVG.')); return; }
+  const rd = new FileReader(); rd.onload = () => { let src = String(rd.result); if (svg && !/^data:image\/svg\+xml/i.test(src)) src = 'data:image/svg+xml;base64,' + src.slice(src.indexOf(',') + 1);
+    const id = registerImage(src); if (!id) return;
+    pushHistory(svg ? 'Added vector art' : 'Added image');
     d.art = { img: id, mode: 'model', cx: 0, cy: 0, w: 100, rot: 0, twinMirror: false };
-    const go = () => { if (!artImg(d)) { setTimeout(go, 60); return; } if (!artFitFlat(d)) { const o = d.res?.outline || []; const xs = o.map(q => q[0]), ys = o.map(q => -q[1]); d.art.cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0; d.art.cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 0; d.art.w = (Math.max(...xs) - Math.min(...xs)) || 100; }
-      artChanged(d); flash(tr('Image added, lying on the model undistorted (the print is pre-distorted to match). Adjust moves it: drag it over the model, Alt + scroll sizes it, Ctrl + scroll turns it.')); };
+    let tries = 0;
+    const go = () => { const im = artImg(d); if (!im) { if (++tries < 150 && IMAGES.has(id)) setTimeout(go, 60); else { delete d.art; artChanged(d); } return; }
+      // a logo, lettering or anything with see-through parts: as big as fits inside, along the piece; a photo covers it
+      const ok = im.vec || im.alpha ? artFitInside(d) : artFitFlat(d);
+      if (!ok) { const o = d.res?.outline || []; const xs = o.map(q => q[0]), ys = o.map(q => -q[1]); d.art.cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0; d.art.cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 0; d.art.w = (Math.max(...xs) - Math.min(...xs)) || 100; }
+      artChanged(d);
+      const miss = im.vec?.miss?.length ? ' ' + tr('Not kept as vectors: {0}. Convert text to outlines in your design app for a sharp print.').replace('{0}', im.vec.miss.map(m => tr(m)).join(', ')) : '';
+      flash(tr(im.vec ? 'Vector art added. It stays sharp vectors on the sheet and in the print, pre-distorted to look right on the model. Edit moves, sizes and turns it.' : 'Image added, lying on the model undistorted (the print is pre-distorted to match). Edit moves, sizes and turns it.') + miss); };
     go(); };
   rd.readAsDataURL(file);
+}
+// the image as big as it fits inside the piece (a little in from the edge), along the piece's long side and the right way
+// up as the model is seen now: what a logo or lettering wants. (Cover fills the whole piece instead: photos, patterns)
+function artFitInside(d) {
+  const a = d.art, im = artImg(d); if (!a || !im) return false; if (a.mode === 'proj') return artFitProj(d);
+  const r = a.mode === 'model' ? artDesign(d, false) : d.res; if (!r?.outline?.length) return false;
+  if (!artFitFlat(d, a.mode)) return false; const up = a.rot; // upright as seen from here
+  const poly = r.outline.map(q => [q[0], -q[1]]), n = poly.length; let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], c = p[0] * q[1] - q[0] * p[1]; A += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; }
+  if (!(Math.abs(A) > 1e-9)) return true; cx /= 3 * A; cy /= 3 * A;
+  let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (p[0] + q[0]) / 2 - cx, y = (p[1] + q[1]) / 2 - cy; sxx += L * x * x; syy += L * y * y; sxy += L * x * y; }
+  const disc = Math.sqrt((sxx - syy) ** 2 / 4 + sxy * sxy), l1 = (sxx + syy) / 2 + disc, l2 = (sxx + syy) / 2 - disc;
+  const dAng = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180), th = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI + (im.h > im.w * 1.2 ? 90 : 0);
+  const rot = l1 > 1.6 * Math.max(l2, 1e-9) ? [th, th + 180].sort((x, y) => dAng(x, up) - dAng(y, up))[0] : up;
+  const rr = rot * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr), asp = im.h / im.w;
+  const L = poly.map(([x, y]) => [x * cs + y * sn, -x * sn + y * cs]), ex = Math.max(...L.map(q => q[0])) - Math.min(...L.map(q => q[0])), ey = Math.max(...L.map(q => q[1])) - Math.min(...L.map(q => q[1]));
+  const m = Math.max(1, 0.06 * Math.min(ex, ey)), hMax = Math.min(ex, ey) > 80 ? 0.5 * Math.min(ex, ey) : Infinity;
+  const inPoly = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const fits = (c, w) => { const hw = w / 2 + m, hh = w * asp / 2 + m;
+    for (let k = 0; k < 64; k++) { const t = (k % 16) / 16, side = k >> 4, lx = side === 0 ? -hw + 2 * hw * t : side === 1 ? hw : side === 2 ? hw - 2 * hw * t : -hw, ly = side === 0 ? -hh : side === 1 ? -hh + 2 * hh * t : side === 2 ? hh : hh - 2 * hh * t;
+      if (!inPoly(c[0] + lx * cs - ly * sn, c[1] + lx * sn + ly * cs)) return false; } return true; };
+  const bc = [(Math.max(...L.map(q => q[0])) + Math.min(...L.map(q => q[0]))) / 2, (Math.max(...L.map(q => q[1])) + Math.min(...L.map(q => q[1]))) / 2], bcw = [bc[0] * cs - bc[1] * sn, bc[0] * sn + bc[1] * cs];
+  let best = { w: 0, c: [cx, cy] };
+  for (const base of [[cx, cy], bcw]) for (const ox of [0, -0.1, 0.1, -0.2, 0.2]) for (const oy of [0, -0.1, 0.1]) { const c = [base[0] + (ox * ex) * cs - (oy * ey) * sn, base[1] + (ox * ex) * sn + (oy * ey) * cs];
+    if (!inPoly(c[0], c[1])) continue; let lo = 0, hi = Math.min(ex, (Number.isFinite(hMax) ? hMax : ey) / asp); if (fits(c, hi)) lo = hi; else for (let it = 0; it < 22; it++) { const mid = (lo + hi) / 2; if (fits(c, mid)) lo = mid; else hi = mid; }
+    if (lo > best.w * 1.02) best = { w: lo, c }; }
+  if (!(best.w > 0.5)) return true; // too small a piece for a gap round it: keep the cover fit
+  a.rot = +rot.toFixed(2); a.w = best.w; a.cx = best.c[0]; a.cy = best.c[1]; return true;
 }
 // adjusting: on the sheet (flat) drag moves the image, Alt+scroll sizes it, Ctrl+scroll turns it; in the 3D view (projected)
 // the same over the model, and the image follows the view until Done
@@ -9093,30 +9255,59 @@ function artGizMove(g, e) {
 }
 // ---------- print files: the sheet with each piece's image, bleed past the cut, for print-and-cut ----------
 // The layout is the cut sheet's own (same size, same places), so the cut file lines up with the print.
-function printSheets(dpiAsked) {
+function printSheets(dpiAsked, vecOut) { // vecOut: vector artwork comes back as shapes (for the PDF), not drawn
   const sh = S.sheet, pieces = solvedPieces(), pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
   const W = sh.w, H = pk.H, bleed = Math.max(0, +sh.bleed || 0);
   let dpi = Math.max(50, Math.min(1200, +dpiAsked || 300)); const pxOf = d => [Math.round(W / 25.4 * d), Math.round(H / 25.4 * d)];
   while (dpi > 50) { const [a, b] = pxOf(dpi); if (a <= 30000 && b <= 30000 && a * b <= 120e6) break; dpi = Math.floor(dpi * 0.9); } // what a browser can hold
   const [cw, ch] = pxOf(dpi), k = cw / W, out = [];
   for (let s = 0; s < pk.sheets; s++) {
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch); const vecs = [];
     for (const p of pk.placed) { if (p.sheet !== s) continue; const pi = info[p.id], d = pi?.decal, im = artImg(d); if (!im) continue;
       const twin = p.id[0] === 'm', res = twin ? d.twin?.res : d.res; if (!res || res.error) continue;
+      const vA = im.vec && d.art.mode === 'flat' ? artImgToPiece(d, twin) : null, vV = im.vec && !vA ? artVecPiece(d, res, twin) : null;
+      if (im.vec && vecOut) { const G = pieceSheetAff(p, 0), T = vA ? artAffMul(G, vA) : G, items = vA ? im.vec.items : vV?.items; if (!items) continue; const swk = Math.sqrt(Math.abs(T[0] * T[3] - T[1] * T[2]));
+        vecs.push({ rings: [p.pts, ...(p.holes || [])], items: items.map(it => ({ ...it, sw: it.sw * swk, subs: it.subs.map(sb => ({ closed: sb.closed, pts: sb.pts.map(q => artAffAt(T, q)) })) })) }); continue; }
       // the piece on its own canvas: the image, then kept only inside the outline grown by the bleed
       const x0 = Math.floor((p.x - bleed - 2) * k), y0 = Math.floor((p.y - bleed - 2) * k), pw = Math.ceil((p.w + 2 * bleed + 4) * k), ph = Math.ceil((p.h + 2 * bleed + 4) * k);
       const pc = document.createElement('canvas'); pc.width = Math.max(1, pw); pc.height = Math.max(1, ph); const c2 = pc.getContext('2d'), A = pieceSheetAff(p, 0), toPx = q => { const z = artAffAt(A, q); return [z[0] * k - x0, z[1] * k - y0]; };
-      if (d.art.mode === 'flat') { const M = artImgToPiece(d, twin); if (!M) continue; const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, M)); c2.setTransform(...T); c2.drawImage(im.img, 0, 0); c2.setTransform(1, 0, 0, 1, 0, 0); }
-      else { bakeArt(c2, d, res, twin, toPx, 0.6); if (bleed > 0) dilate(pc, Math.ceil(bleed * k) + 2); } // a pre-distorted image: drawn piece by piece, then run on past its edge for the bleed
+      if (im.vec) { if (vA) { const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, vA)); vecDraw(c2, im.vec.items, q => artAffAt(T, q), Math.sqrt(Math.abs(T[0] * T[3] - T[1] * T[2]))); } // vectors: drawn sharp at the print size
+        else if (vV) vecDraw(c2, vV.items, toPx, k * Math.sqrt(Math.abs(A[0] * A[3] - A[1] * A[2]))); else continue; }
+      else if (d.art.mode === 'flat') { const M = artImgToPiece(d, twin); if (!M) continue; const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, M)); c2.setTransform(...T); c2.drawImage(im.img, 0, 0); c2.setTransform(1, 0, 0, 1, 0, 0); }
+      else { bakeArt(c2, d, res, twin, toPx, 0.6); if (bleed > 0) bleedOut(pc, [p.pts, ...(p.holes || [])].map(r => r.map(([x, y]) => [x * k - x0, y * k - y0])), Math.ceil(bleed * k) + 2); } // a pre-distorted image: drawn piece by piece, then run on past its cut line for the bleed
       const mask = document.createElement('canvas'); mask.width = pc.width; mask.height = pc.height; const mc = mask.getContext('2d'), path = new Path2D();
       for (const r of [p.pts, ...(p.holes || [])]) { r.forEach(([x, y], i) => { const X = x * k - x0, Y = y * k - y0; i ? path.lineTo(X, Y) : path.moveTo(X, Y); }); path.closePath(); }
       mc.fillStyle = '#000'; mc.fill(path, 'evenodd'); if (bleed > 0) { mc.strokeStyle = '#000'; mc.lineWidth = 2 * bleed * k; mc.lineJoin = 'round'; mc.stroke(path); }
       c2.globalCompositeOperation = 'destination-in'; c2.drawImage(mask, 0, 0); ctx.drawImage(pc, x0, y0); }
     if (sh.reg) { ctx.fillStyle = '#000000'; for (const [x, y] of [[8, 8], [W - 8, 8], [8, H - 8]]) { ctx.beginPath(); ctx.arc(x * k, y * k, 2.5 * k, 0, 2 * Math.PI); ctx.fill(); } } // the same marks the cut file has
     const cut = pk.placed.filter(p => p.sheet === s).map(p => ({ rings: [p.pts, ...(p.holes || [])], slits: p.slits || [] }));
-    out.push({ canvas: cv, cut });
+    out.push({ canvas: cv, cut, vecs });
   }
-  return { sheets: out, dpi, W, H, k };
+  return { sheets: out, dpi, W, H, k, bleed };
+}
+// bleed for a picture with clear parts: only what touches the cut line runs on past it. The colours along the line are
+// spread outward (a clear spot on the line stays clear), and never into the piece itself
+function bleedOut(pc, rings, r) {
+  const w = pc.width, h = pc.height, path = new Path2D();
+  for (const ring of rings) { ring.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath(); }
+  const B = document.createElement('canvas'); B.width = w; B.height = h; const b = B.getContext('2d');
+  b.lineWidth = 3; b.lineJoin = 'round'; b.strokeStyle = '#000'; b.stroke(path); b.globalCompositeOperation = 'source-in'; b.drawImage(pc, 0, 0); // the strip along the line, in the picture's colours
+  // clear pixels in that strip: a key colour, so spreading doesn't fill them in from their neighbours
+  const D = b.getImageData(0, 0, w, h), px = D.data, M = document.createElement('canvas'); M.width = w; M.height = h; const m = M.getContext('2d'); m.lineWidth = 3; m.lineJoin = 'round'; m.stroke(path);
+  const S_ = m.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < px.length; i += 4) if (S_[i + 3] > 0 && px[i + 3] < 8) { px[i] = 255; px[i + 1] = 0; px[i + 2] = 255; px[i + 3] = 255; }
+  b.globalCompositeOperation = 'source-over'; b.putImageData(D, 0, 0);
+  dilate(B, r);
+  const E = b.getImageData(0, 0, w, h), ep = E.data; for (let i = 0; i < ep.length; i += 4) if (ep[i] > 240 && ep[i + 1] < 16 && ep[i + 2] > 240) ep[i + 3] = 0; b.putImageData(E, 0, 0);
+  b.globalCompositeOperation = 'destination-out'; b.fill(path, 'evenodd'); // only outside the line
+  const c = pc.getContext('2d'); c.save(); c.globalCompositeOperation = 'destination-over'; c.drawImage(B, 0, 0); c.restore();
+}
+// a ring moved out by dist (inward for a hole): each corner along its bisector, mitred and capped
+function growRing(r, dist, hole) {
+  const n = r.length; if (!(dist > 0) || n < 3) return r; let A = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+  const sg = (A > 0 ? -1 : 1) * (hole ? -1 : 1), nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L * sg, dx / L * sg]; };
+  return r.map((p, i) => { const n1 = nrm(r[(i - 1 + n) % n], p), n2 = nrm(p, r[(i + 1) % n]); let bx = n1[0] + n2[0], by = n1[1] + n2[1]; const L = Math.hypot(bx, by);
+    if (L < 1e-9) { bx = n1[0]; by = n1[1]; } else { bx /= L; by /= L; } const c = Math.max(0.35, bx * n1[0] + by * n1[1]); return [p[0] + bx * dist / c, p[1] + by * dist / c]; });
 }
 // grow a picture out over its clear surroundings by about r px, repeating its edge (the usual way to make bleed)
 function dilate(cv, r) {
@@ -9148,9 +9339,19 @@ async function buildPrintPDF(R) {
     const imId = obj({ bin: jpg, dict: `<< /Type /XObject /Subtype /Image /Width ${sh.canvas.width} /Height ${sh.canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>` });
     const Wp = R.W * pt, Hp = R.H * pt, Y = y => Hp - y * pt;
     let path = ''; for (const c of sh.cut) { for (const r of c.rings) { path += r.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\nh\n'; } for (const l of c.slits) path += l.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\n'; }
-    const cs = enc(`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q\n/CS0 CS 1 SCN 0.25 w 1 j\n${path}S\n`);
+    // vector artwork: its own shapes, kept inside each piece's outline grown by the bleed
+    let vp = ''; const gs = new Map(), gsOf = (ca, CA) => { const kk = f(ca) + ',' + f(CA); if (!gs.has(kk)) gs.set(kk, { n: 'GS' + gs.size, ca, CA }); return '/' + gs.get(kk).n + ' gs'; };
+    const rgb = h => [1, 3, 5].map(i => f(parseInt(h.slice(i, i + 2), 16) / 255)).join(' '), P = (x, y) => `${f(x * pt)} ${f(Y(y))}`;
+    for (const v of sh.vecs || []) { vp += 'q\n' + v.rings.map((r, ri) => growRing(r, R.bleed || 0, ri > 0).map(([x, y], i) => P(x, y) + (i ? ' l' : ' m')).join('\n') + '\nh\n').join('') + 'W* n\n';
+      for (const it of v.items) { const pth = it.subs.map(sb => sb.pts.map(([x, y], i) => P(x, y) + (i ? ' l' : ' m')).join('\n') + (sb.closed ? '\nh' : '')).join('\n') + '\n';
+        const fo = it.fill ? it.fo : 1, so = it.stroke ? it.so : 1; vp += (fo < 1 || so < 1 ? gsOf(fo, so) + '\n' : '/GSN gs\n');
+        if (it.fill) vp += rgb(it.fill) + ' rg\n'; if (it.stroke) vp += `${rgb(it.stroke)} RG ${f(it.sw * pt)} w ${{ butt: 0, round: 1, square: 2 }[it.cap]} J ${{ miter: 0, round: 1, bevel: 2 }[it.join]} j\n`;
+        vp += pth + (it.fill && it.stroke ? (it.rule === 'evenodd' ? 'B*' : 'B') : it.fill ? (it.rule === 'evenodd' ? 'f*' : 'f') : 'S') + '\n'; }
+      vp += 'Q\n'; }
+    const gsRes = vp ? ` /ExtGState << /GSN << /ca 1 /CA 1 >> ${[...gs.values()].map(g => `/${g.n} << /ca ${f(g.ca)} /CA ${f(g.CA)} >>`).join(' ')} >>` : '';
+    const cs = enc(`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q\n${vp}/CS0 CS 1 SCN 0.25 w 1 j\n${path}S\n`);
     const ctId = obj({ bin: cs, dict: `<< /Length ${cs.length} >>` });
-    pageIds.push(obj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /TrimBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 ${imId} 0 R >> /ColorSpace << /CS0 ${csId} 0 R >> >> /Contents ${ctId} 0 R >>`));
+    pageIds.push(obj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /TrimBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 ${imId} 0 R >> /ColorSpace << /CS0 ${csId} 0 R >>${gsRes} >> /Contents ${ctId} 0 R >>`));
   }
   objs[csId - 1] = `[/Separation /CutContour /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 0 0] /N 1 >>]`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
@@ -9166,7 +9367,7 @@ async function exportPrint(kind) {
     if (!pieces.some(p => artImg(p.decal))) { flash(tr('No piece has an image yet: add one in the piece panel (select a decal, Sheet tab).')); return; }
     setBusy(tr('Making the print file…')); await new Promise(r => setTimeout(r, 30));
     try {
-      const R = printSheets(S.sheet.dpi), note = $('#exportNote'), base = baseName();
+      const R = printSheets(S.sheet.dpi, kind === 'pdf'), note = $('#exportNote'), base = baseName();
       if (kind === 'pdf') { const b = await buildPrintPDF(R); await saveFile(base + '_print.pdf', new Blob([b], { type: 'application/pdf' }), note); }
       else for (let i = 0; i < R.sheets.length; i++) { const sh = R.sheets[i]; if (S.sheet.printCut) drawCutLines(sh.canvas.getContext('2d'), sh.cut, R.k);
         const b = await pngWithDpi(sh.canvas, R.dpi); await saveFile(base + '_print' + (R.sheets.length > 1 ? '_' + (i + 1) : '') + '.png', new Blob([b], { type: 'image/png' }), note); }
@@ -11928,6 +12129,18 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "This SVG could not be read.": "Diese SVG ließ sich nicht lesen.",
+  "Pick a PNG, JPEG or WebP image, or an SVG.": "Wähl ein PNG-, JPEG- oder WebP-Bild oder eine SVG.",
+  "Not kept as vectors: {0}. Convert text to outlines in your design app for a sharp print.": "Nicht als Vektoren übernommen: {0}. Wandle Text in deiner Grafik-App in Pfade um, damit er scharf gedruckt wird.",
+  "text": "Text",
+  "images": "Bilder",
+  "gradients": "Verläufe",
+  "Vector art added. It stays sharp vectors on the sheet and in the print, pre-distorted to look right on the model. Edit moves, sizes and turns it.": "Vektorgrafik hinzugefügt. Sie bleibt auf dem Bogen und im Druck scharfe Vektorgrafik, vorverzerrt, damit sie auf dem Modell richtig aussieht. Mit Bearbeiten verschiebst, skalierst und drehst du sie.",
+  "Image added, lying on the model undistorted (the print is pre-distorted to match). Edit moves, sizes and turns it.": "Bild hinzugefügt, es liegt unverzerrt auf dem Modell (der Druck ist passend vorverzerrt). Mit Bearbeiten verschiebst, skalierst und drehst du es.",
+  "Fit inside": "Einpassen",
+  "Make the image as big as fits inside the piece, along its long side, the right way up as you see the model now": "Das Bild so groß machen, wie es ins Teil passt, entlang seiner langen Seite und so aufrecht, wie du das Modell gerade siehst",
+  "Put an image or vector art (SVG) on this piece: it is printed on the film and shown on the model": "Ein Bild oder eine Vektorgrafik (SVG) auf dieses Teil legen: Es wird auf die Folie gedruckt und auf dem Modell gezeigt",
+  "Added vector art": "Vektorgrafik hinzugefügt",
   "Background": "Hintergrund",
   "Dots": "Punkte",
   "None": "Keins",
