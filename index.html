@@ -855,7 +855,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-x{ --axc:#FF6961; --axbg:rgba(255,69,58,.2); } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-y{ --axc:#4CD97B; --axbg:rgba(48,209,88,.18); } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-z{ --axc:#64A8FF; --axbg:rgba(10,132,255,.22); }
 /* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
 .row .more{ display:none; }
-:root[data-style="glass"] .panel .row .more{ display:grid; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
+:root[data-style="glass"] .panel .row .more{ display:grid; place-items:center; position:absolute; right:10px; bottom:9px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
 :root[data-style="glass"] .panel .row .more:hover{ background:var(--fill); }
 :root[data-style="glass"] .panel .row .info{ padding-right:0; grid-column:2 / -1; flex-wrap:wrap; row-gap:6px; }
 :root[data-style="glass"] .badge{ white-space:nowrap; }
@@ -5494,11 +5494,21 @@ function mirrorPlane() {
   const k = S.mirrorAxis === 'auto' ? (m.sym ?? ext.indexOf(Math.min(...ext))) : { x: 0, y: 1, z: 2 }[S.mirrorAxis];
   return { k, c: k === m.sym ? 0 : (m.mn[k] + m.mx[k]) / 2 }; // an auto-aligned scan has its fitted mirror plane at 0
 }
+// a point's mirror image on the surface: along the mirrored surface direction onto the other side, so neighbouring points
+// stay in order and a narrow gap stays open even where the two sides of the model differ a little; else the nearest point
+function mirrorOnto(p, face) {
+  const M = S.model, { mesh, grid, topo } = M, q = reflect(p), pl = mirrorPlane();
+  if (M.bvh && face != null && topo.normal) { const N = topo.normal, n = [N[3*face], N[3*face+1], N[3*face+2]]; n[pl.k] = -n[pl.k]; let best = null;
+    for (const sg of [1, -1]) { const o = [q[0] + n[0] * 6 * sg, q[1] + n[1] * 6 * sg, q[2] + n[2] * 6 * sg], d = [-n[0] * sg, -n[1] * sg, -n[2] * sg], h = Core.rayBVH(M.bvh, mesh, o, d);
+      if (h && h.t < 14) { const pt = [o[0] + d[0] * h.t, o[1] + d[1] * h.t, o[2] + d[2] * h.t], e = Math.hypot(pt[0] - q[0], pt[1] - q[1], pt[2] - q[2]); if (!best || e < best.e) best = { point: pt, face: h.face, e }; } }
+    if (best && best.e < 8) return best; }
+  return Core.closestPoint(mesh, grid, q, 80);
+}
 function reflect(p) { const pl = mirrorPlane(), q = p.slice(); q[pl.k] = 2 * pl.c - q[pl.k]; return q; }
 function twinCtrl(d) {
   const { mesh, grid } = S.model;
   return d.ctrl.map(c => {
-    const h = Core.closestPoint(mesh, grid, reflect(c.p), 80);
+    const h = mirrorOnto(c.p, c.face);
     return { p: h.point, face: h.face, type: c.type, hin: c.hin && reflect(c.hin), hout: c.hout && reflect(c.hout) };
   });
 }
@@ -5604,7 +5614,7 @@ function loopCtrl(d, seq) {
     const c = C[i];
     if (!c.plane) {
       if (!m) out.push({ ...c, map: { o: i, m: false } });
-      else { const h = Core.closestPoint(mesh, grid, reflect(c.p), 80); out.push({ p: h.point, face: h.face, type: c.type, broken: c.broken, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: i, m: true } }); }
+      else { const h = mirrorOnto(c.p, c.face); out.push({ p: h.point, face: h.face, type: c.type, broken: c.broken, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: i, m: true } }); }
       return;
     }
     const Pv = seq[(q - 1 + N) % N], Nx = seq[(q + 1) % N], pc = C[Pv.i], xc = C[Nx.i], e = { ...c, map: { o: i, m: m && origIn.has(i) } }; // a centre-line point counts as mirrored only where it shows up twice (along a seam)
@@ -5664,7 +5674,7 @@ function mirrorLoop(d, A, B) {
     out.push(m);
   });
   for (let q = half.length - 2; q >= 1; q--) {
-    const c = out[q], h = Core.closestPoint(mesh, grid, reflect(c.p), 80);
+    const c = out[q], h = mirrorOnto(c.p, c.face);
     out.push({ p: h.point, face: h.face, type: c.type, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: half[q], m: true } });
   }
   return out;
@@ -7579,7 +7589,8 @@ function tubePlan(tb) {
     for (const q of [...along].reverse()) push(at(q, A1 + hw(q)), 'corner'); // and back along the other side of the seam
   } catch (e) { return null; }
   const seam = use.map(q => at(q, a0)).filter(Boolean);
-  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use, seam, seamWhy: sd.why };
+  let area = 0; for (let k = 1; k < use.length; k++) { const q = use[k], ds = q.s - use[k - 1].s; let per = 0; for (let i = 0; i < q.ring.length; i++) per += v3.len(v3.sub(q.ring[(i + 1) % q.ring.length].p, q.ring[i].p)); area += per * ds; }
+  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use, seam, seamWhy: sd.why, area };
 }
 // which way the seam faces. Auto: a tube on the centre plane gets it on the centre line (underneath, or on an upright tube
 // the side facing into the frame); a tube to one side (stays, fork legs) gets it on the inside, facing the wheel
@@ -7649,13 +7660,21 @@ function areaClick(x, y) {
   const id = S.nextId++, nm = plan.kind === 'tube' ? (plan.name ? `${plan.name} wrap` : tr('Tube wrap')) : tr('Area');
   const d = { id, name: `${nm} ${id}`, color: nextColor(id), ctrl: plan.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [] };
   const pl = mirrorPlane(), crosses = L => pl && L.some(c => c.p[pl.k] - pl.c > 0.5) && L.some(c => c.p[pl.k] - pl.c < -0.5);
-  let halved = false;
+  let halved = false, other = null;
   if (S.mirrorDefault) {
     if (plan.kind === 'tube' && crosses(d.ctrl)) d.mirror = false; // a tube on the centre line wraps whole: nothing to mirror
+    else if (plan.kind === 'tube' && pl) {
+      // the tube on the other side: a mirrored copy only where the model really is the same there (within 0.6 mm); where
+      // it differs (a brake mount on one fork leg, a scan) the other side gets its own wrap, found there
+      const off = d.ctrl.reduce((m, c) => { const q = reflect(c.p), h = mirrorOnto(c.p, c.face); return Math.max(m, h ? Math.hypot(h.point[0] - q[0], h.point[1] - q[1], h.point[2] - q[2]) : 99); }, 0);
+      if (off <= 0.6) { d.mirror = true; d.side = Math.sign(d.ctrl.reduce((t, c) => t + c.p[pl.k] - pl.c, 0)) || 1; }
+      else { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+        if (p2?.kind === 'tube') other = { id: S.nextId++, name: `${nm} ${id} ${tr('other side')}`, color: d.color, ctrl: p2.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [], _plan: p2 }; }
+    }
     else { const n0 = d.ctrl.length; mirrorNewDecal(d); halved = d.ctrl.length !== n0;
       if (d.mirror && !halved && crosses(d.ctrl)) { d.mirror = false; flash(tr('This area runs across the centre line unevenly, so it was made as one piece, not mirrored.')); } }
   }
-  S.decals.push(d); S.active = d; S.sel = null;
+  S.decals.push(d); if (other) S.decals.push(other); S.active = d; S.sel = null;
   const holes = [];
   for (const H of plan.holes || []) {
     if (d.mirror && pl) { if (crosses(H)) continue; const sd = Math.sign(H.reduce((s, c) => s + c.p[pl.k] - pl.c, 0)); if (halved && sd !== d.side) continue; }
@@ -7665,11 +7684,17 @@ function areaClick(x, y) {
   setBusy('Unwrapping…');
   setTimeout(() => {
     solveNow(d); for (const h of holes) solveNow(h);
+    // a wrap is the tube itself: if the outline came out as everything else instead, take the other side of it
+    const tubeSide = (x, pa) => { if (!x || !pa?.area) return; const A = S.model.topo.area, ar = r => { let t = 0; for (const f of r?.insideSet || []) t += A[f]; return t; };
+      const a1 = ar(x.res); if (x.res && !x.res.error && a1 > 0.5 * pa.area && a1 < 1.8 * pa.area) return;
+      x.flip = !x.flip; solveNow(x); const a2 = ar(x.res); if (!x.res || x.res.error || Math.abs(Math.log((a2 || 1e-9) / pa.area)) > Math.abs(Math.log((a1 || 1e-9) / pa.area))) { x.flip = !x.flip; solveNow(x); } };
+    if (plan.kind === 'tube') tubeSide(d, plan);
+    if (other) { solveNow(other); tubeSide(other, other._plan); delete other._plan; }
     // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
     if (plan.kind === 'surface' && d.res?.insideSet?.size) { let n = 0; for (const f of d.res.insideSet) if (plan.inR(f)) n++;
       if (n < 0.5 * d.res.insideSet.size) { d.flip = !d.flip; solveNow(d); } }
     setBusy(false); renderHandles(); renderSheet(); updateUI();
-    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long, with its seam {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr({ auto: 'where it shows least', down: 'underneath', up: 'on top', rear: 'at the back', front: 'at the front' }[areaOpt.seam] || '')) : tr('Area added. Switch to Edit to adjust its points.'));
+    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
 }
 function openPetalMenu(anchor, d) {
@@ -10641,7 +10666,7 @@ function applyKnifeLoop() {
   res.insideSet = new Set(res.insideFaces);
   const cutter = { ctrl, closed: true, res, mirror: false, name: 'knife' };
   if (S.mirrorDefault) { // in mirror mode the loop also cuts on the other side
-    const { mesh, grid } = S.model, tc = ctrl.map(c => { const h = Core.closestPoint(mesh, grid, reflect(c.p), 80); return { p: h.point, face: h.face, type: 'corner' }; });
+    const { mesh, grid } = S.model, tc = ctrl.map(c => { const h = mirrorOnto(c.p, c.face); return { p: h.point, face: h.face, type: 'corner' }; });
     const tr = Core.solveDecal(S.model, tc, false);
     if (!tr.error) { tr.insideSet = new Set(tr.insideFaces); cutter.mirror = true; cutter.twin = { ctrl: tc, res: tr }; }
   }
@@ -11871,6 +11896,17 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "other side": "andere Seite",
+  "The other side differs a little, so it got its own wrap.": "Die andere Seite ist etwas anders, deshalb hat sie eine eigene Wicklung bekommen.",
+  "Seam on the centre line, underneath": "Naht auf der Mittellinie, unten",
+  "Seam on the centre line, facing into the frame": "Naht auf der Mittellinie, zum Rahmeninneren",
+  "Seam on the inside, facing the wheel": "Naht innen, zum Laufrad hin",
+  "Seam facing into the frame": "Naht zum Rahmeninneren",
+  "Seam underneath": "Naht unten",
+  "Seam on top": "Naht oben",
+  "Seam at the back": "Naht hinten",
+  "Seam at the front": "Naht vorn",
+  "Tube wrap added: {0} mm long. {1}.": "Rohrwicklung hinzugefügt: {0} mm lang. {1}.",
   "Terms of use": "Nutzungsbedingungen",
   "FitFlat is used only with a licence": "FitFlat nur mit Lizenz",
   "By hand": "Von Hand",
