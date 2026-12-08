@@ -175,6 +175,8 @@ Wähle **Zeichnen**. Die Formen sind **Stift**, **Rechteck**, **Kreis**, **Polyg
 - **r** rundet die Ecken von Rechtecken und Polygonen ab.
 - **Pille** (Langloch mit runden Enden): Länge und Breite aufziehen (Alt von der Mitte aus), oder **L × B** in mm in der Werkzeugleiste eingeben und auf das Modell klicken, um eine in genau dieser Größe zu platzieren.
 - Formen werden aus deiner Ansicht auf die Fläche projiziert — dreh die Ansicht, um sie an einem Rohr auszurichten. Sie dürfen über das Rohr hinausgehen; das Decal endet am Rand des Rohrs.
+- **Legen** (für alle Formen): **Aus der Ansicht** projiziert die Form wie bisher aus deiner Ansicht. Die anderen Möglichkeiten legen sie wie einen Aufkleber in echter Größe auf die Oberfläche: Jeder Punkt wird von der Mitte aus geradeaus über die Oberfläche erreicht, auf einem Rohr also exakt (eine Pille 60 × 16 mm wird genau so groß, ohne Dehnung). Ausgerichtet wird sie **Am Rohr entlang** (wie das Rohr an der Stelle verläuft), **An der Kante entlang** (die nächste Decal-Kontur oder die Mittellinie) oder **Entlang X / Y / Z** (eine Achse, flach auf die Oberfläche gelegt); **Drehen** dreht sie von dort aus. Die Vorschau zeigt die Richtung als kurze Linie von der Mitte und sagt, wonach sie sich richtet.
+- **An Kante fangen** setzt die Mitte der Form auf die nächste Decal-Kontur oder die Mittellinie in der Nähe, etwa einen Kreis genau auf die Kante einer Pille oder eine Naht.
 - **Auf Spiegel zentrieren** (nur im Spiegelmodus) setzt die Mitte der Form auf die Mittelebene, damit sie genau mittig liegt.
 
 Nach dem Zeichnen wird jedes Decal automatisch abgewickelt. Das Dehnungs-Etikett in der Liste zeigt, wie gut es anliegt.

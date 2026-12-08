@@ -1076,6 +1076,9 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <label class="clip" id="circWrap" hidden title="Circle diameter: click to place one this size, or drag to draw any size">Ø <input type="number" id="circD" value="30" min="1" step="1"> mm</label>
             <label class="clip" id="shapeRoundWrap" hidden title="Corner radius for rectangles and polygons">r <input type="number" id="shapeRound" value="0" min="0" step="0.5"> mm</label>
             <button class="btn tog" id="shapeMid" aria-pressed="false" hidden title="Snap the shape's centre onto the mirror plane, so it sits exactly in the middle">Centre on mirror</button>
+            <label class="clip" id="shapeAlignWrap" hidden title="How the shape is laid on: projected from your view, or laid onto the surface like a sticker, turned along the tube, the nearest edge (a decal's outline or the centre line) or an axis">Lay <select id="shapeAlign"><option value="view">From view</option><option value="tube">Along tube</option><option value="edge">Along edge</option><option value="x">Along X</option><option value="y">Along Y</option><option value="z">Along Z</option></select></label>
+            <label class="clip" id="shapeTurnWrap" hidden title="Turns the shape on the surface from that direction">Turn <input type="number" id="shapeTurn" value="0" step="5" style="width:4.2em"> °</label>
+            <button class="btn tog" id="shapeEdgeSnap" aria-pressed="false" hidden title="The shape's centre snaps onto the nearest edge close by: a decal's outline or the centre line">Snap to edge</button>
             <div class="seg" id="lineStyle" role="group" aria-label="New points">
               <button id="lsStraight" aria-pressed="true" title="Clicked points join with straight lines">Straight</button>
               <button id="lsCurved" aria-pressed="false" title="Clicked points join with smooth curves">Curved</button>
@@ -5913,7 +5916,7 @@ const lineHit = hitLine(x, y);
     if (i >= 0) { histPush(before, 'Added a point'); stopAll(e); selectPoints(S.active, [i], false); startDrag(e, { decal: S.active, index: i, kind: 'p', ghost: !!ls.ghostSide }, x, y); press.hist = true; press.inserted = true; renderHandles(); updateUI(); return; }
   }
   const other = hitLineAny(x, y);
-  if (other && other.d !== S.active && other.d !== S.drawing) { stopAll(e); setActive(other.d); return; } // clicking a line selects that decal
+  if (other && other.d !== S.active && other.d !== S.drawing && !(S.mode === 'draw' && S.drawShape && S.drawShape !== 'free' && shapeLay.align !== 'view')) { stopAll(e); setActive(other.d); return; } // clicking a line selects that decal (not while laying shapes on, which snap to lines)
   if (S.mode === 'draw' && S.drawShape && S.drawShape !== 'free' && !S.drawing) { stopAll(e); press = { type: 'shape', x0: x, y0: y, x, y, moved: false }; canvas.setPointerCapture(e.pointerId); return; }
   if (S.mode === 'draw') {
     const hit = pickAt(x, y);
@@ -7078,6 +7081,9 @@ window.addEventListener('keydown', e => {
   setMoveAxis(S.moveAxis === k ? '' : k); e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 document.querySelectorAll('#turnAxis [data-ax]').forEach(b => b.addEventListener('click', () => { S.turnAxis = b.dataset.ax; document.querySelectorAll('#turnAxis [data-ax]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ax === S.turnAxis)); flash(S.turnAxis === 'view' ? 'Turning around the view: the decal turns as you see it.' : S.turnAxis === 'surface' ? 'Turning around the surface normal at the decal\'s centre.' : `Turning around the ${S.turnAxis.toUpperCase()} axis through the middle of the tube.`); }));
+$('#shapeAlign').addEventListener('change', e => { shapeLay.align = e.target.value; saveShapeLay(); updateUI(); });
+$('#shapeTurn').addEventListener('input', e => { const v = +e.target.value; if (Number.isFinite(v)) { shapeLay.turn = v; saveShapeLay(); } });
+$('#shapeEdgeSnap').addEventListener('click', () => { shapeLay.snap = !shapeLay.snap; saveShapeLay(); updateUI(); });
 $('#shapeMid').addEventListener('click', () => { S.shapeMid = !S.shapeMid; updateUI(); flash(S.shapeMid ? 'Shapes snap their centre onto the mirror plane.' : 'Shapes sit where you draw them.'); });
 // the tips panel folds down to a small button; the choice is remembered
 // Hints (Settings): on shows the explanations in the panels and the tips in the view; off (the default) hides the tips
@@ -7962,6 +7968,8 @@ function updateUI() {
   $('#circWrap').hidden = S.mode !== 'draw' || S.drawShape !== 'circle';
   if (!S.placing && !(S.mode === 'draw' && (S.drawShape === 'pill' || S.drawShape === 'circle')) && !(press && press.type === 'shape')) $('#placeGhost').hidden = true;
   $('#shapeMid').hidden = S.mode !== 'draw' || !S.drawShape || S.drawShape === 'free' || !S.mirrorDefault; $('#shapeMid').setAttribute('aria-pressed', !!S.shapeMid);
+  { const sh = S.mode === 'draw' && S.drawShape && S.drawShape !== 'free'; $('#shapeAlignWrap').hidden = !sh; $('#shapeAlign').value = shapeLay.align;
+    $('#shapeTurnWrap').hidden = !sh || shapeLay.align === 'view'; $('#shapeEdgeSnap').hidden = !sh || shapeLay.align === 'view'; $('#shapeEdgeSnap').setAttribute('aria-pressed', String(!!shapeLay.snap)); }
   { const bb = S.mode === 'bump', raw = S.source?.raw?.bumps?.[S.bumpSel], sc = UNIT[S.units] || 1, cut = raw ? raw.cut : bumpDefault.cut; $('#bumpBar').hidden = !bb;
     if (bb) { $('#bumpCut').value = cut; $('#bumpArmsWrap').hidden = cut !== 'star' || !!raw?.poly; $('#bumpArms').value = (raw || bumpDefault).k || 6;
       for (const id of ['#bumpCut', '#bumpD', '#bumpLen', '#bumpTurn']) $(id).closest('label').hidden = !!raw?.poly; $('#bumpAreaNote').hidden = !raw?.poly;
@@ -11097,6 +11105,137 @@ function shapeOutline(p) {
   o.mid = { x: sc.x, y: sc.y, w }; // where the centre lands on the mirror plane, for the preview
   return o;
 }
+// ---------- shapes laid onto the surface (not projected from the view) ----------
+// The shape is laid on like a sticker: from its centre, every point is reached by walking straight along the surface (a
+// geodesic, triangle by triangle), in a direction turned from a reference direction: along the tube, along the nearest
+// edge (a decal's outline or the centre line), along X, Y or Z, or the view's horizontal; plus Turn. On a tube that is
+// exact (the tube unrolls); on a curved panel it is how a sticker would lie.
+let shapeLay = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-shapelay') || 'null'); if (o && typeof o === 'object') return { align: 'view', turn: 0, snap: false, ...o }; } catch (e) {} return { align: 'view', turn: 0, snap: false }; })();
+const saveShapeLay = () => { try { localStorage.setItem('fitflat-shapelay', JSON.stringify(shapeLay)); } catch (e) {} };
+// walk straight along the surface from point p on face f, in tangent direction d (unit), for dist mm
+function geoWalk(p, f, d, dist) {
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal, fnb = M.topo.fnb;
+  let x = p.slice(), dir = d.slice(), rem = dist, from = -1;
+  for (let step = 0; step < 4000 && rem > 1e-9; step++) {
+    const n = [N[3*f], N[3*f+1], N[3*f+2]], dn = v3.dot(dir, n); dir = v3n(v3.sub(dir, v3.mul(n, dn)));
+    let best = null;
+    for (let k = 0; k < 3; k++) { if (fnb[3*f+k] === from && from >= 0) continue;
+      const a = [P[3*T[3*f+k]], P[3*T[3*f+k]+1], P[3*T[3*f+k]+2]], b = [P[3*T[3*f+(k+1)%3]], P[3*T[3*f+(k+1)%3]+1], P[3*T[3*f+(k+1)%3]+2]], e = v3.sub(b, a);
+      // x + t dir = a + s e, solved in the face's plane
+      const w = v3cross(e, n), den = v3.dot(dir, w); if (Math.abs(den) < 1e-12) continue;
+      const t = v3.dot(v3.sub(a, x), w) / den; if (t <= 1e-9) continue;
+      const q = v3.add(x, v3.mul(dir, t)), el = v3.dot(e, e), sp = el > 0 ? v3.dot(v3.sub(q, a), e) / el : -1; if (sp < -1e-6 || sp > 1 + 1e-6) continue;
+      if (!best || t < best.t) best = { t, k, e, q }; }
+    if (!best) return { point: x, face: f, off: true };
+    if (best.t >= rem) return { point: v3.add(x, v3.mul(dir, rem)), face: f };
+    const g = fnb[3*f+best.k]; if (g < 0) return { point: best.q, face: f, off: true };
+    // into the next triangle: the direction keeps its angle to the shared edge (the two faces unfolded flat)
+    const eh = v3n(best.e), ng = [N[3*g], N[3*g+1], N[3*g+2]], a1 = v3.dot(dir, eh), wf = v3cross(n, eh), b1 = v3.dot(dir, wf), wg = v3cross(ng, eh);
+    dir = v3n(v3.add(v3.mul(eh, a1), v3.mul(wg, b1))); rem -= best.t; x = best.q; from = f; f = g;
+  }
+  return { point: x, face: f };
+}
+// the nearest edge to a point: a decal's outline or the mirror centre line, with its direction there
+function nearestEdge(p, face, maxD) {
+  let best = null; const n = fnorm(face);
+  const pl = S.mirrorDefault ? mirrorPlane() : null;
+  if (pl && Math.abs(p[pl.k] - pl.c) < maxD) { const pn = [0, 0, 0]; pn[pl.k] = 1; const t = v3cross(pn, n); if (v3.len(t) > 0.2) { const q = p.slice(); q[pl.k] = pl.c; best = { d: Math.abs(p[pl.k] - pl.c), p: q, t: v3n(t), what: tr('centre line') }; } }
+  for (const d of S.decals) { if (d.hidden || d.holeOf && !d.closed) continue;
+    for (const r of [d.res, d.twin?.res]) { const smp = r && !r.error && r.samples; if (!smp?.length) continue; const m = smp.length;
+      for (let i = 0; i < m; i++) { const dd = dist3(smp[i].point, p); if (dd >= maxD || (best && dd >= best.d)) continue;
+        const t = v3.sub(smp[(i + 1) % m].point, smp[(i - 1 + m) % m].point); if (v3.len(t) < 1e-9) continue; best = { d: dd, p: smp[i].point, t: v3n(t), what: d.name }; } } }
+  return best;
+}
+// the direction a tube runs at a point: the one the surface normals round it don't turn about (least curved direction)
+function tubeDirAt(p, face) {
+  const M = S.model, N = M.topo.normal, A = M.topo.area, fnb = M.topo.fnb, T = M.mesh.tri, P = M.mesh.pos, R = Math.max(15, 4 * M.topo.medianEdge);
+  const cen = f => [(P[3*T[3*f]] + P[3*T[3*f+1]] + P[3*T[3*f+2]]) / 3, (P[3*T[3*f]+1] + P[3*T[3*f+1]+1] + P[3*T[3*f+2]+1]) / 3, (P[3*T[3*f]+2] + P[3*T[3*f+1]+2] + P[3*T[3*f+2]+2]) / 3];
+  const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], seen = new Set([face]), q = [face]; let mean = [0, 0, 0];
+  for (let i = 0; i < q.length && q.length < 6000; i++) { const f = q[i]; for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g < 0 || seen.has(g)) continue; seen.add(g); if (dist3(cen(g), p) < R) q.push(g); } }
+  for (const f of q) { const n = [N[3*f], N[3*f+1], N[3*f+2]]; for (let a = 0; a < 3; a++) { mean[a] += A[f] * n[a]; for (let b = 0; b < 3; b++) C[a][b] += A[f] * n[a] * n[b]; } }
+  // smallest eigenvector of C (Jacobi)
+  const E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sw = 0; sw < 30; sw++) for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) { if (Math.abs(C[a][b]) < 1e-14) continue; const th = (C[b][b] - C[a][a]) / (2 * C[a][b]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+    for (let k = 0; k < 3; k++) { const x = C[k][a], y = C[k][b]; C[k][a] = c * x - s * y; C[k][b] = s * x + c * y; } for (let k = 0; k < 3; k++) { const x = C[a][k], y = C[b][k]; C[a][k] = c * x - s * y; C[b][k] = s * x + c * y; } for (let k = 0; k < 3; k++) { const x = E[k][a], y = E[k][b]; E[k][a] = c * x - s * y; E[k][b] = s * x + c * y; } }
+  const ev = [0, 1, 2].sort((a, b) => C[a][a] - C[b][b]), tr = C[0][0] + C[1][1] + C[2][2] || 1;
+  if (C[ev[1]][ev[1]] / tr < 0.008) return null; // hardly curved at all: no tube direction there
+  return [E[0][ev[0]], E[1][ev[0]], E[2][ev[0]]];
+}
+// the centre, normal and reference direction (t) for laying a shape on at screen point (x, y)
+function layFrame(x, y) {
+  let hit = pickAt(x, y); if (!hit) return null; let p = hit.p, face = hit.face, edge = null;
+  if (S.shapeMid && S.mirrorDefault) { const sn = snapToPlane(p, face); if (sn) { p = sn.p; face = sn.face; } }
+  const ppm = camera.isOrthographicCamera ? canvas.clientHeight / (camera.top - camera.bottom) : canvas.clientHeight / (2 * new THREE.Vector3(...p).distanceTo(camera.position) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+  if (shapeLay.align === 'edge' || shapeLay.snap) edge = nearestEdge(p, face, shapeLay.align === 'edge' ? 80 : 24 / ppm);
+  if (shapeLay.snap && edge && edge.d < 24 / ppm) { const h = Core.closestPoint(S.model.mesh, S.model.grid, edge.p, 10); if (h) { p = h.point; face = h.face; } }
+  const n = fnorm(face), tang = v => { const t = v3.sub(v, v3.mul(n, v3.dot(v, n))); return v3.len(t) > 0.15 * v3.len(v) ? v3n(t) : null; };
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), viewT = tang([right.x, right.y, right.z]) || tang([1, 0, 0]) || tang([0, 1, 0]);
+  let t = null, why = '';
+  const al = shapeLay.align;
+  if (al === 'tube') { const a = tubeDirAt(p, face); t = a && tang(a); if (t && v3.dot(t, viewT) < 0) t = v3.mul(t, -1); why = t ? tr('along the tube') : tr('no tube here: from view'); }
+  else if (al === 'edge') { t = edge ? tang(edge.t) : null; if (t && v3.dot(t, viewT) < 0) t = v3.mul(t, -1); why = t ? tr('along {0}').replace('{0}', edge.what) : tr('no edge near: from view'); }
+  else if (al === 'x' || al === 'y' || al === 'z') { const v = [0, 0, 0]; v[{ x: 0, y: 1, z: 2 }[al]] = 1; t = tang(v); why = t ? tr('along {0}').replace('{0}', al.toUpperCase()) : tr('{0} is across the surface here: from view').replace('{0}', al.toUpperCase()); }
+  if (!t) t = viewT;
+  const turn = (shapeLay.turn || 0) * Math.PI / 180, b0 = v3cross(n, t);
+  const T1 = v3n(v3.add(v3.mul(t, Math.cos(turn)), v3.mul(b0, Math.sin(turn)))), B1 = v3cross(n, T1);
+  // the screen's down direction: shapes measured in screen pixels keep "down" as the frame's -B
+  return { p, face, n, t: T1, b: B1, ppm, why, edge };
+}
+// the shape in mm, centred, x along the reference direction: anchors with handles (null for corners) and a dense outline
+function layShapeMM(kind, a, b, sides) {
+  const out = { anchors: [], dense: [] }, k8 = 4 / 3 * Math.tan(Math.PI / 16);
+  if (kind === 'circle') { const r = a / 2; for (let i = 0; i < 8; i++) { const th = i / 8 * 2 * Math.PI, c = Math.cos(th), s = Math.sin(th), k = k8 * r; out.anchors.push({ p: [r * c, r * s], hin: [r * c + k * s, r * s - k * c], hout: [r * c - k * s, r * s + k * c] }); }
+    for (let i = 0; i < 64; i++) { const th = i / 64 * 2 * Math.PI; out.dense.push([r * Math.cos(th), r * Math.sin(th)]); } }
+  else if (kind === 'pill') { const o = pillOutline(0, 0, a, b, 0); out.anchors = o.pts.map((q, i) => ({ p: q, hin: o.h[i][0], hout: o.h[i][1] })); out.dense = o.dense; }
+  else if (kind === 'rect') { const P = [[-a / 2, -b / 2], [a / 2, -b / 2], [a / 2, b / 2], [-a / 2, b / 2]]; out.anchors = P.map(q => ({ p: q }));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 12; j++) { const u = P[i], v = P[(i + 1) % 4]; out.dense.push([u[0] + (v[0] - u[0]) * j / 12, u[1] + (v[1] - u[1]) * j / 12]); } }
+  else { const r = a / 2, n = sides; const P = [...Array(n)].map((_, i) => [r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI)]); out.anchors = P.map(q => ({ p: q }));
+    for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const u = P[i], v = P[(i + 1) % n]; out.dense.push([u[0] + (v[0] - u[0]) * j / 8, u[1] + (v[1] - u[1]) * j / 8]); } }
+  return out;
+}
+// what the drag (or a click with the typed size) asks for: centre on screen, kind and size in mm
+function layRequest(p) {
+  const kind = S.drawShape, dx = p.x - p.x0, dy = p.y - p.y0, sides = Math.min(64, Math.max(3, Math.round(+$('#polySides').value) || 6));
+  let cx = p.x0, cy = p.y0, r = Math.hypot(dx, dy);
+  if ((kind === 'pill' || kind === 'rect') && !p.alt) { cx = p.x0 + dx / 2; cy = p.y0 + dy / 2; }
+  if (kind === 'circle' && p.shift) { cx = (p.x0 + p.x) / 2; cy = (p.y0 + p.y) / 2; r /= 2; }
+  const F = layFrame(cx, cy); if (!F) return null; const ppm = F.ppm; let A, B;
+  if (kind === 'pill' || kind === 'rect') { const w = Math.abs(dx) * (p.alt ? 2 : 1) / ppm, h = Math.abs(dy) * (p.alt ? 2 : 1) / ppm;
+    if (kind === 'pill') { A = Math.max(w, h); B = Math.max(1, Math.min(w, h)); } else if (p.shift) A = B = Math.max(w, h); else { A = w; B = h; } }
+  else A = 2 * r / ppm;
+  return { F, kind, A, B, sides };
+}
+function layOnSurface(req, dense) {
+  const { F, kind, A, B, sides } = req, sh = layShapeMM(kind, A, B, sides);
+  const to = ([x, y]) => { const L = Math.hypot(x, y); if (L < 1e-9) return { point: F.p, face: F.face }; const d = v3n(v3.add(v3.mul(F.t, x / L), v3.mul(F.b, -y / L))); return geoWalk(F.p, F.face, d, L); };
+  if (dense) return sh.dense.map(to);
+  let off = false; const ctrl = sh.anchors.map(a => { const m = to(a.p); off = off || m.off; const c = { p: m.point, face: m.face, type: a.hin ? 'bezier' : 'corner' };
+    if (a.hin) { c.hin = to(a.hin).point; c.hout = to(a.hout).point; c.broken = false; } return c; });
+  return { ctrl, off };
+}
+function surfShapeGhost(p) {
+  const g = $('#placeGhost'), req = layRequest(p); if (!req) { g.hidden = true; return; }
+  const pts = layOnSurface(req, true).map(h => screenOf(h.point)), c = screenOf(req.F.p), ax = screenOf(v3.add(req.F.p, v3.mul(req.F.t, Math.max(6, (req.A || 10) * 0.6))));
+  const label = (req.kind === 'pill' || req.kind === 'rect' ? `${fmm(req.A)} × ${fmm(req.B)} mm` : `Ø ${fmm(req.A)} mm`) + ` · ${req.F.why || tr('from view')}`;
+  g.hidden = false;
+  g.innerHTML = `<svg width="${canvas.clientWidth}" height="${canvas.clientHeight}"><polygon points="${pts.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="rgba(229,0,126,.10)" stroke="#E5007E" stroke-width="1.5" stroke-dasharray="5 4"/>`
+    + `<line x1="${c.x}" y1="${c.y}" x2="${ax.x}" y2="${ax.y}" stroke="#E5007E" stroke-width="1.5"/><circle cx="${c.x}" cy="${c.y}" r="3" fill="#fff" stroke="#E5007E" stroke-width="1.5"/>`
+    + `<text x="${p.x + 12}" y="${p.y - 10}" font-size="12" font-family="-apple-system,Segoe UI,sans-serif" fill="#E5007E" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(label)}</text></svg>`;
+}
+function makeSurfShape(p) {
+  const req = layRequest(p); if (!req) { flash(tr('Click on the model to place the shape.')); return; }
+  if (!(req.A > 0.5)) { flash(tr('Drag to size the shape.')); return; }
+  const { ctrl, off } = layOnSurface(req, false);
+  pushHistory('Added shape');
+  const id = S.nextId++, name = tr({ rect: 'Rectangle', circle: 'Circle', poly: `${req.sides}-gon`, pill: 'Pill' }[S.drawShape]);
+  const d = { id, name: `${name} ${id}`, color: nextColor(id), ctrl, closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [] };
+  mirrorNewDecal(d); S.decals.push(d); S.active = d; S.sel = null;
+  const r = parseFloat($('#shapeRound').value);
+  setBusy('Unwrapping…');
+  setTimeout(() => { solveNow(d); setBusy(false);
+    if (r > 0 && d.res && !d.res.error && ['rect', 'poly'].includes(S.drawShape)) { S.sel = null; roundCorners(r); }
+    renderHandles(); updateUI(); if (off) flash(tr('Part of the shape runs off the surface; it stops at the edge.')); }, 20);
+}
 // a pill (stadium) in screen space: six anchors with exact Bézier handles, plus a dense outline for projecting off the model
 function pillOutline(cx, cy, len, wid, ang) {
   const u = [Math.cos(ang), Math.sin(ang)], v = [-u[1], u[0]], r = wid / 2, a = Math.max(0, len / 2 - r), k = 0.5523 * r;
@@ -11131,6 +11270,7 @@ function shapeOutlineRaw(p) {
   return { pts: [...Array(n)].map((_, i) => [cx + r * Math.cos(a0 + i / n * 2 * Math.PI), cy + r * Math.sin(a0 + i / n * 2 * Math.PI)]), corner: Array(n).fill(true) };
 }
 function drawShapeGhost(p) {
+  if (shapeLay.align !== 'view') { surfShapeGhost(p); return; }
   const g = $('#placeGhost'), o = shapeOutline(p);
   const hit = pickAt(p.x0, p.y0) || pickAt(p.x, p.y);
   let label = '';
@@ -11170,6 +11310,7 @@ function placePill(x, y) {
   makeShape(p);
 }
 function makeShape(p) {
+  if (shapeLay.align !== 'view') { makeSurfShape(p); return; }
   const o = shapeOutline(p);
   let ctrl = [];
   for (let i = 0; i < o.pts.length; i++) {
@@ -12285,6 +12426,25 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Lay": "Legen",
+  "Along tube": "Am Rohr entlang",
+  "Along edge": "An der Kante entlang",
+  "Along X": "Entlang X",
+  "Along Y": "Entlang Y",
+  "Along Z": "Entlang Z",
+  "Snap to edge": "An Kante fangen",
+  "How the shape is laid on: projected from your view, or laid onto the surface like a sticker, turned along the tube, the nearest edge (a decal's outline or the centre line) or an axis": "Wie die Form aufgelegt wird: aus deiner Ansicht projiziert, oder wie ein Aufkleber auf die Oberfläche gelegt, ausgerichtet am Rohr, an der nächsten Kante (Kontur eines Decals oder Mittellinie) oder an einer Achse",
+  "Turns the shape on the surface from that direction (Shift while placing: 15° steps)": "Dreht die Form auf der Oberfläche gegenüber dieser Richtung",
+  "The shape's centre snaps onto the nearest edge close by: a decal's outline or the centre line": "Die Mitte der Form rastet auf der nächsten Kante in der Nähe ein: der Kontur eines Decals oder der Mittellinie",
+  "along the tube": "am Rohr entlang",
+  "no tube here: from view": "hier kein Rohr: aus der Ansicht",
+  "along {0}": "entlang {0}",
+  "no edge near: from view": "keine Kante in der Nähe: aus der Ansicht",
+  "{0} is across the surface here: from view": "{0} steht hier quer zur Oberfläche: aus der Ansicht",
+  "from view": "aus der Ansicht",
+  "centre line": "Mittellinie",
+  "Click on the model to place the shape.": "Klick auf das Modell, um die Form zu platzieren.",
+  "Part of the shape runs off the surface; it stops at the edge.": "Ein Teil der Form läuft über die Oberfläche hinaus; sie endet an der Kante.",
   "This SVG could not be read.": "Diese SVG ließ sich nicht lesen.",
   "Pick a PNG, JPEG or WebP image, or an SVG.": "Wähl ein PNG-, JPEG- oder WebP-Bild oder eine SVG.",
   "Not kept as vectors: {0}. Convert text to outlines in your design app for a sharp print.": "Nicht als Vektoren übernommen: {0}. Wandle Text in deiner Grafik-App in Pfade um, damit er scharf gedruckt wird.",

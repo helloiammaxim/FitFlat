@@ -175,6 +175,8 @@ Choose **Draw**. The shape buttons are **Pen**, **Rect**, **Circle**, **Polygon*
 - **r** rounds the corners of rectangles and polygons.
 - **Pill** (a stadium with round ends): drag its length and width (Alt from the centre), or set **L × W** in mm in the toolbar and click on the model to place one at exactly that size.
 - Shapes are projected from your view onto the surface — turn the view to line them up with a tube. They may extend past the tube; the decal stops at the tube's edge.
+- **Lay** (for all shapes): **From view** projects the shape from your view, as before. The other choices lay it onto the surface like a sticker, at its true size: every point is reached by walking straight along the surface from the centre, so on a tube it is exact (a 60 × 16 mm pill comes out exactly that, with no stretch). It is turned **Along tube** (the way the tube runs at that spot), **Along edge** (the nearest decal outline or the centre line) or **Along X / Y / Z** (an axis, laid flat onto the surface); **Turn** turns it from there. The preview shows the direction as a short line from the centre, and says what it follows.
+- **Snap to edge** puts the shape's centre onto the nearest decal outline or the centre line close by, for example a circle exactly on a pill's edge or a seam.
 - **Centre on mirror** (mirror mode only) snaps the shape's centre onto the centre plane, so it sits exactly in the middle.
 
 After drawing, each decal is unwrapped flat automatically. The stretch badge in the list tells you how well it lies.
