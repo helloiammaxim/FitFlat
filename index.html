@@ -1739,81 +1739,96 @@ const Core = (() => {
     return { pos: P, tri: T };
   }
 
-  function flipPass(P, T) {
-    const nf = T.length / 3, nv = P.length / 3, he = new Map();
-    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) he.set(T[3*f+k]*nv + T[3*f+(k+1)%3], f*3+k);
-    const done = new Uint8Array(nf); let flips = 0;
+  function flipPass(P, T, only, passes = 1) {
+    // Delaunay-style flips of nearly flat edge pairs (only faces marked in `only`, when given). Half-edges listed by start vertex (flat arrays, read in order); edges made by flips go in a small map
+    const nf = T.length / 3, nh = nf * 3, nv = P.length / 3, st = new Int32Array(nv + 1), he = new Int32Array(nh);
+    for (let h = 0; h < nh; h++) st[T[h] + 1]++;
+    for (let v = 0; v < nv; v++) st[v + 1] += st[v];
+    { const fill = st.slice(0, nv); for (let h = 0; h < nh; h++) he[fill[T[h]]++] = h; }
+    const nx = h => h - h % 3 + (h % 3 + 1) % 3, extra = new Map();
+    const get = (a, b) => { for (let z = st[a]; z < st[a + 1]; z++) { const h = he[z]; if (T[h] === a && T[nx(h)] === b) return h; }
+      const e = extra.get(a * nv + b); return e !== undefined && T[e] === a && T[nx(e)] === b ? e : -1; };
+    let done = new Uint8Array(nf), flips = 0, total = 0;
     const nrm = (a, b, c) => { const ux=P[3*b]-P[3*a], uy=P[3*b+1]-P[3*a+1], uz=P[3*b+2]-P[3*a+2], vx=P[3*c]-P[3*a], vy=P[3*c+1]-P[3*a+1], vz=P[3*c+2]-P[3*a+2];
       const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx, l=Math.hypot(x,y,z)||1e-30; return [x/l,y/l,z/l]; };
-    const ang = (o, p, q) => { const ux=P[3*p]-P[3*o], uy=P[3*p+1]-P[3*o+1], uz=P[3*p+2]-P[3*o+2], vx=P[3*q]-P[3*o], vy=P[3*q+1]-P[3*o+1], vz=P[3*q+2]-P[3*o+2];
-      return Math.acos(Math.max(-1, Math.min(1, (ux*vx+uy*vy+uz*vz) / ((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1e-30)))); };
+    // cotangent of the angle at o (two angles opposite one edge sum past 180° exactly when their cotangents sum below 0)
+    const cot = (o, p, q) => { const ux=P[3*p]-P[3*o], uy=P[3*p+1]-P[3*o+1], uz=P[3*p+2]-P[3*o+2], vx=P[3*q]-P[3*o], vy=P[3*q+1]-P[3*o+1], vz=P[3*q+2]-P[3*o+2];
+      const cx=uy*vz-uz*vy, cy=uz*vx-ux*vz, cz=ux*vy-uy*vx; return (ux*vx+uy*vy+uz*vz) / (Math.hypot(cx,cy,cz)||1e-30); };
+    let next = null; // after the first pass only the faces that just flipped are looked at again
+    for (let pass = 0; pass < passes; pass++) { if (pass) { if (!flips) break; only = next; done = new Uint8Array(nf); total += flips; flips = 0; }
+    next = new Uint8Array(nf);
     for (let f = 0; f < nf; f++) {
-      if (done[f]) continue;
+      if (done[f] || (only && !only[f])) continue;
       for (let k = 0; k < 3; k++) {
         const a = T[3*f+k], b = T[3*f+(k+1)%3], c = T[3*f+(k+2)%3];
-        const h2 = he.get(b*nv + a); if (h2 === undefined) continue;
+        const h2 = get(b, a); if (h2 < 0) continue;
         const g = Math.floor(h2/3); if (g === f || done[g]) continue;
         const d = T[3*g + (h2%3+2)%3];
-        if (d === c || he.has(c*nv+d) || he.has(d*nv+c)) continue;
-        if (ang(c, a, b) + ang(d, a, b) <= Math.PI + 1e-4) continue;
+        if (d === c || cot(c, a, b) + cot(d, a, b) >= -1e-4) continue;
         const n1 = nrm(a,b,c), n2 = nrm(b,a,d);
         if (n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2] < 0.9995) continue;
         const m1 = nrm(c,a,d), m2 = nrm(d,b,c);
         if (m1[0]*n1[0]+m1[1]*n1[1]+m1[2]*n1[2] < 0.5 || m2[0]*n1[0]+m2[1]*n1[1]+m2[2]*n1[2] < 0.5) continue;
+        if (get(c, d) >= 0 || get(d, c) >= 0) continue;
         T[3*f]=c; T[3*f+1]=a; T[3*f+2]=d; T[3*g]=d; T[3*g+1]=b; T[3*g+2]=c;
-        he.set(c*nv+d, 3*f); he.set(d*nv+c, 3*g);
-        done[f] = done[g] = 1; flips++; break;
+        for (let q = 0; q < 3; q++) { extra.set(T[3*f+q] * nv + T[3*f+(q+1)%3], 3*f+q); extra.set(T[3*g+q] * nv + T[3*g+(q+1)%3], 3*g+q); }
+        done[f] = done[g] = 1; next[f] = next[g] = 1; flips++; break;
       }
     }
-    return flips;
+    }
+    return total + flips;
   }
 
   function subdivide(mesh, L, maxFaces) {
-    let P = mesh.pos.slice(), T = mesh.tri.slice();
-    const len2 = (a, b) => { const dx=P[3*a]-P[3*b], dy=P[3*a+1]-P[3*b+1], dz=P[3*a+2]-P[3*b+2]; return dx*dx+dy*dy+dz*dz; };
+    // longest-edge bisection until no edge is longer than L (or the face budget is used up), longest edges first.
+    // Fast for big CAD meshes: edge twins from a typed hash, splits spread to neighbours with a worklist
+    let P = Array.from(mesh.pos), T = Array.from(mesh.tri);
     const L2 = L * L;
-    for (let iter = 0; iter < 60; iter++) {
-      const nv = P.length / 3, nf = T.length / 3, marked = new Map();
-      const key = (a, b) => a < b ? a * nv + b : b * nv + a;
-      const longest = new Int8Array(nf); // index k: edge (k,k+1)
-      for (let f = 0; f < nf; f++) {
-        let m = -1, li = 0;
+    const len2 = (a, b) => { const dx=P[3*a]-P[3*b], dy=P[3*a+1]-P[3*b+1], dz=P[3*a+2]-P[3*b+2]; return dx*dx+dy*dy+dz*dz; };
+    for (let iter = 0; iter < 40; iter++) {
+      const nv = P.length / 3, nf = T.length / 3, nh = nf * 3;
+      const longest = new Int8Array(nf), lm = new Float64Array(nf);
+      let cnt = 0;
+      for (let f = 0; f < nf; f++) { let m = -1, li = 0;
         for (let k = 0; k < 3; k++) { const l = len2(T[3*f+k], T[3*f+(k+1)%3]); if (l > m) { m = l; li = k; } }
-        longest[f] = li;
-        if (m > L2) marked.set(key(T[3*f+li], T[3*f+(li+1)%3]), -1);
-      }
-      if (!marked.size) break;
-      // conformity closure: any face with a marked edge must also split its longest edge
-      let changed = true;
-      while (changed) {
-        changed = false;
-        for (let f = 0; f < nf; f++) {
-          const li = longest[f], lk = key(T[3*f+li], T[3*f+(li+1)%3]);
-          if (marked.has(lk)) continue;
-          for (let k = 0; k < 3; k++) if (marked.has(key(T[3*f+k], T[3*f+(k+1)%3]))) { marked.set(lk, -1); changed = true; break; }
-        }
-      }
-      if (nf + marked.size * 2 > maxFaces) break;
-      for (const [k] of marked) {
-        const a = Math.floor(k / nv), b = k - a * nv;
-        marked.set(k, P.length / 3);
-        P.push((P[3*a]+P[3*b])/2, (P[3*a+1]+P[3*b+1])/2, (P[3*a+2]+P[3*b+2])/2);
-      }
-      const mid = (a, b) => { const v = marked.get(key(a, b)); return v === undefined ? -1 : v; };
+        longest[f] = li; lm[f] = m; if (m > L2) cnt++; }
+      const room = Math.floor((maxFaces - nf) / 2 * 0.6);
+      if (!cnt || room < Math.max(1, nf * 0.002)) break;
+      let cut2 = L2;
+      if (cnt > room) { const srt = new Float64Array(cnt); let j = 0; for (let f = 0; f < nf; f++) if (lm[f] > L2) srt[j++] = lm[f]; srt.sort(); cut2 = Math.max(L2, srt[cnt - room]); }
+      // twins: half-edges listed by start vertex; the twin of a→b is the b→a one
+      const st = new Int32Array(nv + 1), he = new Int32Array(nh), twin = new Int32Array(nh).fill(-1);
+      for (let h = 0; h < nh; h++) st[T[h] + 1]++;
+      for (let v = 0; v < nv; v++) st[v + 1] += st[v];
+      { const fill = st.slice(0, nv); for (let h = 0; h < nh; h++) he[fill[T[h]]++] = h; }
+      for (let h = 0; h < nh; h++) { if (twin[h] >= 0) continue; const a = T[h], b = T[h - h % 3 + (h % 3 + 1) % 3]; let found = -1, n = 0;
+        for (let z = st[b]; z < st[b + 1]; z++) { const g = he[z]; if (T[g - g % 3 + (g % 3 + 1) % 3] === a) { found = g; n++; } }
+        if (n === 1) { twin[h] = found; twin[found] = h; } }
+      // mark the long edges, then every face with a marked edge splits its longest one too (so the result has no T-joints)
+      const mid = new Int32Array(nh).fill(-1); let nNew = 0; const work = [];
+      const mark = h => { if (mid[h] >= 0) return; mid[h] = nv + nNew++; const t = twin[h]; if (t >= 0) { mid[t] = mid[h]; work.push((t / 3) | 0); } };
+      for (let f = 0; f < nf; f++) if (lm[f] > cut2) { mark(3*f + longest[f]); work.push(f); }
+      while (work.length) { const f = work.pop(), hl = 3*f + longest[f]; if (mid[hl] >= 0) continue;
+        if (mid[3*f] >= 0 || mid[3*f+1] >= 0 || mid[3*f+2] >= 0) mark(hl); }
+      if (!nNew || nf + nNew * 2 > maxFaces) break;
+      const nP = new Array(nNew * 3);
+      for (let h = 0; h < nh; h++) { const v = mid[h]; if (v < 0) continue; const i = (v - nv) * 3; if (nP[i] !== undefined) continue;
+        const f = (h / 3) | 0, k = h - 3 * f, a = T[h], b = T[3*f+(k+1)%3]; nP[i] = (P[3*a]+P[3*b])/2; nP[i+1] = (P[3*a+1]+P[3*b+1])/2; nP[i+2] = (P[3*a+2]+P[3*b+2])/2; }
+      for (let i = 0; i < nP.length; i++) P.push(nP[i]);
       const NT = [];
       for (let f = 0; f < nf; f++) {
-        const li = longest[f];
-        const a = T[3*f+li], b = T[3*f+(li+1)%3], c = T[3*f+(li+2)%3];
-        const m = mid(a, b);
+        const li = longest[f], a = T[3*f+li], b = T[3*f+(li+1)%3], c = T[3*f+(li+2)%3];
+        const m = mid[3*f+li];
         if (m < 0) { NT.push(a, b, c); continue; }
-        const n = mid(b, c), k = mid(c, a);
+        const n = mid[3*f+(li+1)%3], k = mid[3*f+(li+2)%3];
         if (n < 0 && k < 0) NT.push(a, m, c, m, b, c);
         else if (n >= 0 && k < 0) NT.push(a, m, c, m, b, n, m, n, c);
         else if (n < 0 && k >= 0) NT.push(m, b, c, a, m, k, k, m, c);
         else NT.push(a, m, k, k, m, c, m, b, n, m, n, c);
       }
       T = NT;
-      for (let q = 0; q < 8; q++) if (!flipPass(P, T)) break;
+      const only = new Uint8Array(T.length / 3); for (let f = nf; f < only.length; f++) only[f] = 1; for (let f = 0; f < nf; f++) if (mid[3*f + longest[f]] >= 0) only[f] = 1;
+      flipPass(P, T, only, 6);
     }
     return { pos: P, tri: T };
   }
@@ -2347,8 +2362,24 @@ const Core = (() => {
       chi = n - und.size + m;
     };
     check();
-    if (chi < 1 && bnd.length) { seam = seamCut(P, gv, lf, bnd, hintFn ? hintFn() : null, seamDir); if (seam) { n = gv.length; check(); } }
-    if (chi !== 1 || bnd.length === 0) return { error: chi <= 0 ? 'This shape wraps all the way around a tube. Leave a small gap so the decal can lie flat.' : 'This area could not be flattened. Try a simpler outline.' };
+    // more than one border: a tube band (its ends turn by about nothing along the surface) needs a seam to lie flat; a
+    // panel with an opening (a window in a door: the opening's border turns once round, like any closed line on a flat
+    // sheet) lies flat as it is. Gauss–Bonnet: a border's turning is the sum of (180° − the inside angles at each point)
+    const tubeEnds = () => { const ang = new Float64Array(n), nxt = new Map(); for (const [a, b] of bnd) nxt.set(a, b);
+      for (const t of lf) { const q = t.map(l => gv[l] * 3);
+        for (let k = 0; k < 3; k++) { const o = q[k], p1 = q[(k+1)%3], p2 = q[(k+2)%3], ux = P[p1]-P[o], uy = P[p1+1]-P[o+1], uz = P[p1+2]-P[o+2], vx = P[p2]-P[o], vy = P[p2+1]-P[o+1], vz = P[p2+2]-P[o+2];
+          ang[t[k]] += Math.atan2(Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx), ux*vx+uy*vy+uz*vz); } }
+      const seen = new Set(); let ends = 0, loops = 0, outer = false;
+      for (const [a0] of bnd) { if (seen.has(a0)) continue; let a = a0, tt = 0, g = 0; while (!seen.has(a) && g++ < 1e6) { seen.add(a); tt += Math.PI - ang[a]; a = nxt.get(a); if (a === undefined) return 1; }
+        if (g < 3) continue; // a pinch point where two borders touch, not a border
+        loops++; if (tt > Math.PI) outer = true; else if (Math.abs(tt) < Math.PI) ends++; }
+      // a border that turns once round the outside (+360°) makes it a panel: its openings stay openings, even one the
+      // surface bends a lot around (that shows as stretch there, not as a cut). Only a band, with no such outside border,
+      // is cut open
+      return loops < 2 ? 1 : outer ? 0 : ends; };
+    const holesOnly = chi < 1 && bnd.length && !tubeEnds();
+    if (chi < 1 && bnd.length && !holesOnly) { seam = seamCut(P, gv, lf, bnd, hintFn ? hintFn() : null, seamDir); if (seam) { n = gv.length; check(); } }
+    if ((chi !== 1 && !holesOnly) || bnd.length === 0) return { error: chi <= 0 ? 'This shape wraps all the way around a tube. Leave a small gap so the decal can lie flat.' : 'This area could not be flattened. Try a simpler outline.' };
     const dartCuts = [];
     if (darts && darts.length) { for (const poly of darts) { const c = poly && poly.length >= 2 ? dartCut(P, gv, lf, bnd, poly) : null; dartCuts.push(c); if (c) { n = gv.length; check(); } } }
     // a cut with a set V angle: on the frame both sides are the same line (the film meets, no gap); on the sheet side B is
@@ -2617,8 +2648,27 @@ const Core = (() => {
     const step = Math.min(Math.min(grid.L, topo.medianEdge) * 0.5, 1.0);
     const samples = sampleOutline(mesh, topo, grid, ctrl, true, step);
     if (samples.length < 6) return { error: 'The outline is too small.' };
-    const reg = computeRegion(mesh, topo, grid, samples, flip);
+    const reg = computeRegion(mesh, topo, grid, samples, flip), T0 = mesh.tri, P0 = mesh.pos, N0 = topo.normal;
     if (reg.error) return { error: reg.error, samples };
+    // a panel with openings (ctrl.holes, ctrl.fold: from the Area tool): the surface round an opening often folds away from
+    // the panel (a door skin into the channel round its window, a bonnet into its vents). Only the panel is film: the
+    // faces split at folds (sharp, or rounded but turning past the angle within a few mm) and the largest part is kept
+    if (ctrl.holes?.length && ctrl.fold) { const inF = new Set(reg.faces), A = topo.area, cs = ctrl.fold, R = Math.max(5, 2 * topo.medianEdge), lab = new Map(), sizes = [];
+      const cen = f => { const a = 3*T0[3*f], b = 3*T0[3*f+1], c = 3*T0[3*f+2]; return [(P0[a]+P0[b]+P0[c])/3, (P0[a+1]+P0[b+1]+P0[c+1])/3, (P0[a+2]+P0[b+2]+P0[c+2])/3]; };
+      const dot = (f, g) => N0[3*f]*N0[3*g] + N0[3*f+1]*N0[3*g+1] + N0[3*f+2]*N0[3*g+2];
+      for (const s0 of [...reg.insideFaces, ...reg.faces]) { if (lab.has(s0)) continue; const id = sizes.length, par = new Map([[s0, -1]]), dist = new Map([[s0, 0]]), q = [s0]; let qi = 0, ar = 0; lab.set(s0, id);
+        const back = f => { let a = f, g = 0; while (g++ < 64) { const p = par.get(a); if (p < 0 || dist.get(f) - dist.get(p) > R) return p < 0 ? a : p; a = p; } return a; };
+        while (qi < q.length) { const f = q[qi++], cf = cen(f); ar += A[f];
+          for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || lab.has(g) || !inF.has(g) || dot(f, g) < cs || dot(back(f), g) < cs) continue;
+            const cg = cen(g); lab.set(g, id); par.set(g, f); dist.set(g, dist.get(f) + Math.hypot(cg[0]-cf[0], cg[1]-cf[1], cg[2]-cf[2])); q.push(g); } }
+        sizes.push(ar); }
+      if (sizes.length > 1) { const big = sizes.indexOf(Math.max(...sizes)), keep = new Set(samples.map(q => q.face));
+        for (const H of ctrl.holes) if (H?.length >= 3) for (const q of sampleOutline(mesh, topo, grid, H, true, step)) keep.add(q.face);
+        // the largest part, the faces the outlines run through, and nothing cut off from them
+        const cand = new Set(reg.faces.filter(f => lab.get(f) === big || keep.has(f))), con = new Set(), st = [];
+        for (const f of cand) if (lab.get(f) === big) { con.add(f); st.push(f); break; }
+        while (st.length) { const f = st.pop(); for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g >= 0 && cand.has(g) && !con.has(g)) { con.add(g); st.push(g); } } }
+        if (samples.every(q => con.has(q.face))) { reg.faces = reg.faces.filter(f => con.has(f)); reg.insideFaces = reg.insideFaces.filter(f => con.has(f)); } } }
     // where the outline runs back along itself (a slit, like the open seam of a band), that line is where a wrapped shape opens
     // ... and where it runs back past itself with only a narrow gap (narrower than the strip of triangles round the outline,
     // so the piece closes round there): the seam goes down the middle of that gap
@@ -3641,7 +3691,8 @@ function prepModel(raw, sc) {
     if (g.length) ghost = new Float32Array(g); // the surface as it was where the fill changed it: shown in Bumps mode to compare
     mesh = { pos: Array.isArray(mesh.pos) ? Array.from(f.pos) : f.pos, tri: mesh.tri }; }
   const L = Math.min(Math.max(diag / 260, 0.6), 8);
-  if (mesh.tri.length / 3 < 350000) mesh = Core.subdivide(mesh, L, 400000);
+  // always: dense meshes from CAD often still have long thin triangles (whole tube lengths), which cuts can't follow
+  { const nf = mesh.tri.length / 3; mesh = Core.subdivide(mesh, L, Math.max(400000, Math.min(900000, Math.round(nf * 2.2)))); }
   const topo = Core.topology(mesh); mesh._topo = topo;
   const grid = Core.buildGrid(mesh, Math.max(L, topo.medianEdge) * 2); grid.L = L;
   const bvh = Core.buildBVH(mesh);
@@ -5507,10 +5558,22 @@ const esc = s => String(s).replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;',
 $('#secHist').addEventListener('toggle', renderHistory);
 
 // ---------- mirror ----------
+// the axis the model is mirror-symmetric across: points reflected through the middle of each axis land back on the
+// surface for the right one (a bike's narrowest axis, but a car's width, not its height). Else the narrowest axis
+function autoMirrorAxis(m) {
+  if (m._symAuto != null) return m._symAuto;
+  const ext = [0,1,2].map(k => m.mx[k] - m.mn[k]), P = m.mesh.pos, nv = P.length / 3, n = Math.min(150, nv), step = Math.max(1, Math.floor(nv / n)), err = [], R = m.diag * 0.008;
+  for (let k = 0; k < 3; k++) { const c = (m.mn[k] + m.mx[k]) / 2, e = [];
+    for (let i = 0; i < nv; i += step) { const q = [P[3*i], P[3*i+1], P[3*i+2]]; q[k] = 2 * c - q[k]; const h = Core.closestPoint(m.mesh, m.grid, q, R);
+      e.push(h ? Math.hypot(h.point[0] - q[0], h.point[1] - q[1], h.point[2] - q[2]) : R); }
+    e.sort((a, b) => a - b); err.push(e[Math.floor(e.length / 2)]); }
+  const best = err.indexOf(Math.min(...err));
+  return (m._symAuto = err[best] < R * 0.5 ? best : ext.indexOf(Math.min(...ext)));
+}
 function mirrorPlane() {
   const m = S.model; if (!m) return null;
   const ext = [0,1,2].map(k => m.mx[k] - m.mn[k]);
-  const k = S.mirrorAxis === 'auto' ? (m.sym ?? ext.indexOf(Math.min(...ext))) : { x: 0, y: 1, z: 2 }[S.mirrorAxis];
+  const k = S.mirrorAxis === 'auto' ? (m.sym ?? autoMirrorAxis(m)) : { x: 0, y: 1, z: 2 }[S.mirrorAxis];
   return { k, c: k === m.sym ? 0 : (m.mn[k] + m.mx[k]) / 2 }; // an auto-aligned scan has its fitted mirror plane at 0
 }
 // a point's mirror image on the surface: along the mirrored surface direction onto the other side, so neighbouring points
@@ -6447,7 +6510,7 @@ const UNWRAPS = (() => {
         q.onerror = () => res(0); } catch (e) { res(0); } }); },
   };
 })();
-const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(5)).join(',') : v ?? '').join(';')).join('|');
+const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(5)).join(',') : v ?? '').join(';')).join('|') + (ctrl.holes?.length ? 'H' + (ctrl.fold || 0).toFixed(4) + ctrl.holes.map(H => H.map(c => c.p.map(x => x.toFixed(3)).join(',')).join(';')).join('/') : '');
 function solveOne(ctrl, flip, dir, darts) {
   const sh = filmShrink(), key = (sh ? 'T' + sh.toFixed(4) : '') + solveKey(ctrl, flip, dir, darts), hit = SOLVES.get(key);
   if (hit && hit.model === S.model) { SOLVES.delete(key); SOLVES.set(key, hit); return hit.r; }
@@ -6557,21 +6620,23 @@ function solveNow(d) {
   const mc = mergedCtrl(d), dir = d.seamDir || null;
   if (d.darts?.length && !S.model?.noAuto) autoDartV(d);
   let nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null;
-  d.res = solveOne(mc || d.ctrl, d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
+  // the openings drawn inside it (a window in a door, vents in a bonnet) are left out of the unwrap: the film has holes there
+  const kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.map(h => tw ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
-    const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(mc || d.ctrl, d.flip, dir, dts0);
+    const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts0);
     if (r0 && !r0.error && (!d.res || d.res.error || r0.stretchMax < d.res.stretchMax - 1e-4)) { d.res = r0; nd = []; dts = dts0; d.notchNoHelp = true; } }
   const ndx = dts ? dts.map((p, i) => p.ni != null ? { i, ni: p.ni, mir: p.mir, L: d.notches[p.ni]?.L, a: d.notches[p.ni]?.a || 0, m: d.notches[p.ni]?.m.join(',') } : null).filter(Boolean) : []; // as it was unwrapped // which cut of the unwrap is which notch's slit
   if (d.res) d.res.ndx = ndx;
   d.ringHoles = mc?.holes?.length ? mc.holes.map(h => ({ ctrl: h, res: solveOne(h, false), virtual: true })) : null;
   if (mc) d.twin = null;
-  else if (d.mirror) { const tc = twinCtrl(d), pl = mirrorPlane(), td = dir && pl ? dir.map((v, k) => k === pl.k ? -v : v) : dir; d.twin = { ctrl: tc, res: solveOne(tc, d.flip, td, dts && pl ? dts.map(p => Object.assign(p.map(reflect), { v: p.v })) : null) }; } else d.twin = null;
+  else if (d.mirror) { const tc = twinCtrl(d), pl = mirrorPlane(), td = dir && pl ? dir.map((v, k) => k === pl.k ? -v : v) : dir; d.twin = { ctrl: tc, res: solveOne(withHoles(tc, true), d.flip, td, dts && pl ? dts.map(p => Object.assign(p.map(reflect), { v: p.v })) : null) }; } else d.twin = null;
   if (!mc && d.twin?.res) d.twin.res.ndx = ndx;
   updateDecalVisual(d, false);
   if (d.partOf && !S.recomputing && !S.restoring) queueCombo(d.partOf.cid); // one of its parts changed
   // it closed around a tube: ask once where the seam should go (a live combination's pieces are asked when they are applied)
   const band = !!d.mergedMap?.band;
-  if (isWrapped(d) && !(band ? runsSet(d) : d.seamDir) && !d.seamAsked && !S.restoring && !S.recomputing && d.liveOf == null && !d.partOf) { d.seamAsked = true; setTimeout(() => band ? askRuns(d) : askSeam(d), 60); }
+  if (isWrapped(d) && !d.holeOf && !(band ? runsSet(d) : d.seamDir) && !d.seamAsked && !S.restoring && !S.recomputing && d.liveOf == null && !d.partOf) { d.seamAsked = true; setTimeout(() => band ? askRuns(d) : askSeam(d), 60); }
 }
 // wrapped all the way round; a seam that follows a slit drawn into the outline stays where it was drawn
 const isWrapped = d => !!((d.res?.seamEdges?.length && !d.res.slitSeam) || d.mergedMap?.band);
@@ -7631,10 +7696,34 @@ function seamDir(tb, mid, axisUp) {
 }
 const SEAM_WHY = { centreDown: 'Seam on the centre line, underneath', centreIn: 'Seam on the centre line, facing into the frame', inside: 'Seam on the inside, facing the wheel', in: 'Seam facing into the frame', down: 'Seam underneath', up: 'Seam on top', rear: 'Seam at the back', front: 'Seam at the front' };
 // what a click at this point would make: a surface up to its edges, or a tube wrap
+// how much one way an area faces: the length of its area-weighted mean normal (1 = flat, about 0 = all the way round)
+function sheetLike(C, L) { const c = C.facing || (C.facing = new Map()); if (c.has(L)) return c.get(L);
+  const N = S.model.topo.normal, A = S.model.topo.area, F = labelFaces(C, L); let x = 0, y = 0, z = 0, a = 0;
+  for (const f of F) { x += N[3*f] * A[f]; y += N[3*f+1] * A[f]; z += N[3*f+2] * A[f]; a += A[f]; }
+  const r = a > 0 && Math.hypot(x, y, z) / a > 0.5; c.set(L, r); return r; }
+// the area round a point up to its edges: no sharp crease, and no fold either. A rounded fold (a door skin turning into
+// the channel round its window, a bonnet's edge rolled under) bends little from one triangle to the next, but a lot
+// within a few mm: each step is compared with the surface a short way back along the way it was reached
+function foldRegion(C, L, f0) {
+  const fr = C.fold || (C.fold = { L: -1, set: null, F: null });
+  if (fr.L === L && fr.set.has(f0)) return fr.F;
+  const M = S.model, N = M.topo.normal, fnb = M.topo.fnb, T = M.mesh.tri, P = M.mesh.pos, cs = Math.cos(areaOpt.ang * Math.PI / 180), R = Math.max(5, 2 * M.topo.medianEdge);
+  const cen = f => { const a = 3*T[3*f], b = 3*T[3*f+1], c = 3*T[3*f+2]; return [(P[a]+P[b]+P[c])/3, (P[a+1]+P[b+1]+P[c+1])/3, (P[a+2]+P[b+2]+P[c+2])/3]; };
+  const par = new Map([[f0, -1]]), dist = new Map([[f0, 0]]), q = [f0]; let qi = 0;
+  const back = f => { let a = f, g = 0; while (g++ < 64) { const p = par.get(a); if (p < 0 || dist.get(f) - dist.get(p) > R) return p < 0 ? a : p; a = p; } return a; };
+  while (qi < q.length) { const f = q[qi++], cf = cen(f);
+    for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g < 0 || par.has(g) || C.lab[g] !== L) continue;
+      if (N[3*f]*N[3*g] + N[3*f+1]*N[3*g+1] + N[3*f+2]*N[3*g+2] < cs) continue;
+      const a = back(f); if (N[3*a]*N[3*g] + N[3*a+1]*N[3*g+1] + N[3*a+2]*N[3*g+2] < cs) continue;
+      const cg = cen(g); par.set(g, f); dist.set(g, dist.get(f) + Math.hypot(cg[0]-cf[0], cg[1]-cf[1], cg[2]-cf[2])); q.push(g); } }
+  fr.L = L; fr.F = q; fr.set = new Set(q); return q;
+}
 function areaPlan(hit) {
   const M = S.model, C = creaseLabels(), L = C.lab[hit.face], pa = C.pieceA.get(M.topo.piece[hit.face]) || 1;
-  if (C.area[L] < 0.6 * pa) {
-    const F = labelFaces(C, L), inR = f => C.lab[f] === L, loops = regionLoops(inR, F).sort((a, b) => loopLen(b) - loopLen(a));
+  // a surface: part of its piece, or a whole piece that faces mostly one way (a body panel made as its own mesh: door,
+  // bonnet). A whole piece that faces every way round is a tube, and gets a wrap
+  if (C.area[L] < 0.6 * pa || sheetLike(C, L)) {
+    const F = foldRegion(C, L, hit.face), inF = new Set(F), inR = f => inF.has(f), loops = regionLoops(inR, F).sort((a, b) => loopLen(b) - loopLen(a));
     if (loops.length) { const tol = Math.max(0.08, Math.min(0.3, M.topo.medianEdge * 0.25));
       const shaped = loops.map(l => thinLoop(shapeLoop(l, inR, areaOpt.gap), tol)).filter((l, i) => l.length >= 3 && (i === 0 || loopLen(l) > 6));
       // straight runs between the points: smooth handles would bulge past the edge, and the points are already within tol of it
@@ -7713,8 +7802,11 @@ function areaClick(x, y) {
     if (plan.kind === 'tube') tubeSide(d, plan);
     if (other) { solveNow(other); tubeSide(other, other._plan); delete other._plan; }
     // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
-    if (plan.kind === 'surface' && d.res?.insideSet?.size) { let n = 0; for (const f of d.res.insideSet) if (plan.inR(f)) n++;
-      if (n < 0.5 * d.res.insideSet.size) { d.flip = !d.flip; solveNow(d); } }
+    // (by the area inside the outline: a whole panel made as its own mesh has only a thin rim outside the outline, also on
+    // the same surface, so which faces belong to it says nothing; the clicked area's size does)
+    if (plan.kind === 'surface' && d.res) { const A = S.model.topo.area, want = plan.faces.reduce((t, f) => t + A[f], 0), core = r => { let t = 0; for (const f of r?.coreFaces || r?.insideSet || []) t += A[f]; return t; };
+      const bad = r => !r || r.error ? 99 : Math.abs(Math.log((core(r) || 1e-9) / want)), b1 = bad(d.res);
+      if (b1 > Math.log(1.5)) { d.flip = !d.flip; solveNow(d); if (bad(d.res) > b1) { d.flip = !d.flip; solveNow(d); } } }
     setBusy(false); renderHandles(); renderSheet(); updateUI();
     flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
