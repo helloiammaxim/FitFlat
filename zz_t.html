@@ -1617,11 +1617,15 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <small>Both sides become exactly the same, so mirrored decals and their cut pieces match exactly. Parts on one side only (derailleur hanger, brake mount) are copied from the kept half or disappear.</small></div>
       <div class="usmooth"><label class="inline">Smooth the surface <select class="btn" id="unitSmooth" aria-label="Smooth the surface"><option value="0">Off</option><option value="1">Light smoothing</option><option value="2">Medium smoothing</option></select></label>
         <small>For scans: evens out scan noise, so lines and unwraps come out cleaner. Each point moves only onto a small curved patch fitted round it, so tubes keep their size and sharp edges stay. You can change it later under View.</small></div>
+      <div class="usmooth" id="unitHoles"><span class="lbl">Holes</span> <span id="unitHoleInfo">Looking for holes…</span>
+        <label class="inline" title="Holes up to this size are filled; bigger openings stay open">Fill up to <input type="number" id="unitHoleMax" min="0" step="5" style="width:5em"> mm across</label>
+        <button type="button" class="btn" id="unitHoleGo" title="Close the holes shown in orange: the surface round each is carried on across it">Fill holes</button>
+        <small>Holes in the surface (orange: will be filled; grey: stay open, like a window or the end of a tube). A filled hole follows the curve of the surface round it, so patterns can run across it.</small></div>
       <div class="usmooth" id="unitPrep"><span class="lbl">Even mesh</span>
         <label class="inline" title="The length the triangles' edges get, about">Edge <input type="number" id="unitRemeshL" min="0.2" step="0.5" style="width:5em"> mm</label>
         <label class="inline" title="Edges sharper than this stay exactly where they are">Keep edges over <input type="number" id="unitRemeshF" value="35" min="5" max="90" step="5" style="width:4em"> °</label>
         <button type="button" class="btn" id="unitRemeshGo" title="Rebuild the surface from even triangles of about this edge length, kept on the original surface">Remesh</button>
-        <button type="button" class="btn" id="unitRemeshUndo" hidden title="Back to the triangles of the file">Undo remesh</button>
+        <button type="button" class="btn" id="unitRemeshUndo" hidden title="Undo the last fill or remesh">Undo</button>
         <span class="lbl2">Save as</span><button type="button" class="btn" id="unitSaveObj" title="Save the model as it will open (turned, in millimetres, remeshed and smoothed as set here) as an OBJ file">OBJ</button><button type="button" class="btn" id="unitSaveStl" title="The same, as a binary STL file">STL</button>
         <small id="unitPrepMsg">Even triangles of one size (a remesh): cleaner unwraps from scans and CAD exports with long thin triangles. The shape stays within a few hundredths of a millimetre. A big model takes a little while.</small></div>
       <div class="modes" id="unitList"></div>
@@ -3601,6 +3605,52 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     }
     return { pos: Array.isArray(mesh.pos) ? Array.from(P) : P, tri: T };
   }
+  // ---------- holes ----------
+  // The open borders of a mesh as closed loops, each with its size: how far across it is (the widest distance between
+  // two of its points) and its length. A scan has small holes where the scanner saw nothing; a model has its real openings.
+  function findHoles(pos, idx) {
+    const m = weld(Array.from(pos), Array.from(idx), 1e-6), P = m.pos, T = m.tri, nv = P.length / 3, nf = T.length / 3;
+    const cnt = new Map(), K = (a, b) => a < b ? a * nv + b : b * nv + a;
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const key = K(T[3*f+k], T[3*f+(k+1)%3]); cnt.set(key, (cnt.get(key) || 0) + 1); }
+    const nxt = new Map(), bad = new Set();
+    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; if (cnt.get(K(a, b)) !== 1) continue; if (nxt.has(b)) bad.add(b); nxt.set(b, a); } // border edge b→a (the hole runs the other way round)
+    const seen = new Set(), loops = [];
+    for (const s0 of nxt.keys()) { if (seen.has(s0)) continue; const L = []; let v = s0, ok = true;
+      while (!seen.has(v)) { seen.add(v); L.push(v); if (bad.has(v)) ok = false; v = nxt.get(v); if (v === undefined) { ok = false; break; } }
+      if (!ok || v !== s0 || L.length < 3) continue;
+      let per = 0, c = [0, 0, 0]; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; per += Math.hypot(P[3*a]-P[3*b], P[3*a+1]-P[3*b+1], P[3*a+2]-P[3*b+2]); for (let d = 0; d < 3; d++) c[d] += P[3*a+d] / L.length; }
+      let far = L[0], fd = -1; for (const a of L) { const d = Math.hypot(P[3*a]-c[0], P[3*a+1]-c[1], P[3*a+2]-c[2]); if (d > fd) { fd = d; far = a; } }
+      let across = 0; for (const a of L) across = Math.max(across, Math.hypot(P[3*a]-P[3*far], P[3*a+1]-P[3*far+1], P[3*a+2]-P[3*far+2]));
+      loops.push({ verts: L, perim: per, across, c }); }
+    loops.sort((a, b) => a.across - b.across);
+    return { pos: P, tri: T, loops };
+  }
+  // fill the given loops (from findHoles, on its welded mesh): rings of new points from the border inwards, joined into
+  // triangles, then laid smoothly as the surface round the hole curves (as a filled bump: bi-Laplace, then the quadric patch)
+  function fillHoles(h, which) {
+    let P = Array.from(h.pos), T = Array.from(h.tri); const fresh = [];
+    for (const lp of which) { const B = lp.verts, n = B.length; if (n < 3) continue;
+      let el = 0; for (let i = 0; i < n; i++) { const a = B[i], b = B[(i + 1) % n]; el += Math.hypot(P[3*a]-P[3*b], P[3*a+1]-P[3*b+1], P[3*a+2]-P[3*b+2]); } el /= n;
+      const c = lp.c, R = lp.across / 2, K = Math.max(1, Math.min(60, Math.round(R / Math.max(el, 1e-9) * 0.9)));
+      let prev = B.slice();
+      for (let k = 1; k <= K; k++) { const t = 1 - k / (K + 1), ring = B.map(v => { const id = P.length / 3; P.push(c[0] + (P[3*v] - c[0]) * t, c[1] + (P[3*v+1] - c[1]) * t, c[2] + (P[3*v+2] - c[2]) * t); fresh.push(id); return id; });
+        // the border runs with the hole on its left as seen from outside: triangles that face the same way as the surface
+        for (let i = 0; i < n; i++) { const a = prev[i], b = prev[(i + 1) % n], a2 = ring[i], b2 = ring[(i + 1) % n]; T.push(a, a2, b, b, a2, b2); }
+        prev = ring; }
+      const ci = P.length / 3; P.push(c[0], c[1], c[2]); fresh.push(ci);
+      for (let i = 0; i < n; i++) T.push(prev[i], ci, prev[(i + 1) % n]); }
+    if (!fresh.length) return { pos: P, tri: T, filled: 0 };
+    // orientation: a new triangle next to the border must run its shared edge the other way round from the old one
+    { const nv = P.length / 3, dir = new Set(); for (let f = 0; f < h.tri.length / 3; f++) for (let k = 0; k < 3; k++) dir.add(T[3*f+k] * nv + T[3*f+(k+1)%3]);
+      let flipIt = 0, keep = 0; for (let f = h.tri.length / 3; f < T.length / 3; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; if (dir.has(a * nv + b)) flipIt++; else if (dir.has(b * nv + a)) keep++; }
+      if (flipIt > keep) for (let f = h.tri.length / 3; f < T.length / 3; f++) { const t = T[3*f+1]; T[3*f+1] = T[3*f+2]; T[3*f+2] = t; } }
+    const Pf = Float64Array.from(P), N = vertNbrs({ pos: Pf, tri: T }), nv = Pf.length / 3, free = new Uint8Array(nv); for (const v of fresh) free[v] = 1;
+    const ring = [], inR = new Uint8Array(nv); for (const i of fresh) for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j]; if (!free[v] && !inR[v]) { inR[v] = 1; ring.push(v); } }
+    const o = [0, 0, 0]; for (let it = 0; it < 300; it++) for (const i of fresh) { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += Pf[3*v]; y += Pf[3*v+1]; z += Pf[3*v+2]; } const k = b - a || 1; Pf[3*i] = x / k; Pf[3*i+1] = y / k; Pf[3*i+2] = z / k; }
+    biLaplace(Pf, N, fresh, ring, free);
+    { const seen = new Uint8Array(nv); for (const i of fresh) { if (seen[i]) continue; const g = grow(N, i, v => free[v] && !seen[v]); for (const v of g) seen[v] = 1; quadricFill(Pf, N, g, free); } }
+    return { pos: Array.from(Pf), tri: T, filled: which.length };
+  }
   // the bump's footprint: an ellipse, l along e turned by a (degrees) about n, r across
   function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
     const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
@@ -3626,7 +3676,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
 
-  return { remesh, smoothKeep, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  return { remesh, smoothKeep, findHoles, fillHoles, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -4537,7 +4587,7 @@ function askUnits(raw, fmt, name) {
     $('#unitList').innerHTML = ['mm', 'cm', 'm', 'in'].map(u => `<label><input type="radio" name="unitPick" value="${u}"${u === cur ? ' checked' : ''}><span>${{ mm: 'Millimetres', cm: 'Centimetres', m: 'Metres', in: 'Inches' }[u]}${u === guess ? ' <i>(detected)</i>' : ''}<small>${shown(u)} · ${looks(u)}</small></span></label>`).join(''); i18nTree?.($('#unitList')); };
   try { $('#unitSmooth').value = localStorage.getItem('fitflat-smooth') || '0'; } catch (e) {}
   $('#unitName').textContent = name; $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`;
-  const raw0 = { pos: raw.pos, idx: raw.idx }; let remeshed = null;
+  const prepStack = []; let remeshed = null;
   const curUnit = () => dlg.querySelector('input[name=unitPick]:checked')?.value || guess;
   { // a suggested edge length: about 250 000 triangles over the model
     let A = 0; const P = raw.pos, I = raw.idx; for (let f = 0; f < I.length / 3; f++) { const a = 3*I[3*f], b = 3*I[3*f+1], c = 3*I[3*f+2], ux = P[b]-P[a], uy = P[b+1]-P[a+1], uz = P[b+2]-P[a+2], wx = P[c]-P[a], wy = P[c+1]-P[a+1], wz = P[c+2]-P[a+2];
@@ -4545,15 +4595,42 @@ function askUnits(raw, fmt, name) {
     const u = UNIT[curUnit()] || 1, fa = A * u * u / 250000, e = Math.sqrt(4 * fa / Math.sqrt(3)); $('#unitRemeshL').value = Math.max(0.3, Math.min(10, Math.round(e * 2) / 2 || 1)); }
   $('#unitRemeshUndo').hidden = true; $('#unitPrepMsg').textContent = tr('Even triangles of one size (a remesh): cleaner unwraps from scans and CAD exports with long thin triangles. The shape stays within a few hundredths of a millimetre. A big model takes a little while.');
   const setGeo = () => { geo.setAttribute('position', new THREE.Float32BufferAttribute(raw.pos, 3)); geo.setIndex(raw.idx.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(raw.idx, 1) : new THREE.Uint16BufferAttribute(raw.idx, 1));
-    geo.translate(-c0.x, -c0.y, -c0.z); geo.computeVertexNormals(); $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`; render(); };
+    geo.translate(-c0.x, -c0.y, -c0.z); geo.computeVertexNormals(); $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`; findHolesNow(); render(); };
+  const push = () => { prepStack.push({ pos: raw.pos, idx: raw.idx, remeshed }); $('#unitRemeshUndo').hidden = false; };
   $('#unitRemeshGo').onclick = () => {
     const Lmm = +$('#unitRemeshL').value, u = UNIT[curUnit()] || 1; if (!(Lmm > 0)) return;
     const btn = $('#unitRemeshGo'), msg = $('#unitPrepMsg'); btn.disabled = true; msg.textContent = tr('Remeshing… 0%');
-    runCore('remesh', [raw0.pos, raw0.idx, Lmm / u, +$('#unitRemeshF').value || 35, 5], p => { msg.textContent = tr('Remeshing… {0}%').replace('{0}', Math.round(p * 100)); }).then(r => {
-      raw.pos = r.pos; raw.idx = r.idx; remeshed = Lmm; setGeo(); $('#unitRemeshUndo').hidden = false;
+    runCore('remesh', [raw.pos, raw.idx, Lmm / u, +$('#unitRemeshF').value || 35, 5], p => { msg.textContent = tr('Remeshing… {0}%').replace('{0}', Math.round(p * 100)); }).then(r => {
+      push(); raw.pos = r.pos; raw.idx = r.idx; remeshed = Lmm; setGeo();
       msg.textContent = tr('Remeshed: {0} triangles, edges about {1} mm.').replace('{0}', Math.round(r.idx.length / 3).toLocaleString()).replace('{1}', Lmm); })
       .catch(e => { msg.textContent = tr('The remesh did not work on this model: ') + (e?.message || e); }).finally(() => { btn.disabled = false; }); };
-  $('#unitRemeshUndo').onclick = () => { raw.pos = raw0.pos; raw.idx = raw0.idx; remeshed = null; setGeo(); $('#unitRemeshUndo').hidden = true; $('#unitPrepMsg').textContent = tr('Back to the triangles of the file.'); };
+  $('#unitRemeshUndo').onclick = () => { const st = prepStack.pop(); if (!st) return; raw.pos = st.pos; raw.idx = st.idx; remeshed = st.remeshed; setGeo(); $('#unitRemeshUndo').hidden = !prepStack.length; $('#unitPrepMsg').textContent = tr('Undone.'); };
+  // holes: found in the background, drawn in the preview (orange: will be filled, grey: stays open)
+  let holes = null, holeObj = null, holeJob = 0;
+  const holeMaxMM = () => +$('#unitHoleMax').value || 0;
+  const drawHoles = () => { if (holeObj) { grp.remove(holeObj); holeObj.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); holeObj = null; } if (!holes?.loops.length) { render(); return; }
+    const u = UNIT[curUnit()] || 1, lim = holeMaxMM() / u, P = holes.pos, line = [[], []], dots = [];
+    for (const lp of holes.loops) { const fill = lp.across <= lim, L = line[fill ? 0 : 1];
+      for (let i = 0; i < lp.verts.length; i++) { const a = lp.verts[i], b = lp.verts[(i + 1) % lp.verts.length]; L.push(P[3*a] - c0.x, P[3*a+1] - c0.y, P[3*a+2] - c0.z, P[3*b] - c0.x, P[3*b+1] - c0.y, P[3*b+2] - c0.z); }
+      if (fill) dots.push(lp.c[0] - c0.x, lp.c[1] - c0.y, lp.c[2] - c0.z); }
+    holeObj = new THREE.Group();
+    const seg = (pts, color, onTop, op) => { if (!pts.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const o = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, depthTest: !onTop, transparent: true, opacity: op })); o.renderOrder = onTop ? 6 : 4; holeObj.add(o); };
+    seg(line[1], 0x8e949c, false, 0.55); seg(line[0], 0xff9f0a, true, 1); // the openings that stay: grey, behind the surface; the holes to fill: orange, always seen
+    if (dots.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xff9f0a, size: 9, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.85 })); o.renderOrder = 7; holeObj.add(o); }
+    grp.add(holeObj);
+    const nf = holes.loops.filter(l => l.across <= lim).length;
+    $('#unitHoleInfo').textContent = holes.loops.length ? tr('{0} found, {1} to fill.').replace('{0}', holes.loops.length).replace('{1}', nf) : tr('None: the surface is closed.');
+    $('#unitHoleGo').disabled = !nf; render(); };
+  const findHolesNow = () => { const job = ++holeJob; $('#unitHoleInfo').textContent = tr('Looking for holes…'); $('#unitHoleGo').disabled = true;
+    runCore('findHoles', [raw.pos, raw.idx]).then(h => { if (job !== holeJob) return; holes = h;
+      if (!$('#unitHoleMax').value) { const u = UNIT[curUnit()] || 1, big = Math.max(...size) * u || 1000; $('#unitHoleMax').value = Math.round(Math.min(60, Math.max(5, big * 0.03))); }
+      drawHoles(); }).catch(() => { if (job === holeJob) $('#unitHoleInfo').textContent = tr('Could not look for holes.'); }); };
+  $('#unitHoleMax').value = ''; $('#unitHoleMax').oninput = drawHoles;
+  $('#unitHoleGo').onclick = () => { if (!holes) return; const u = UNIT[curUnit()] || 1, lim = holeMaxMM() / u, which = holes.loops.filter(l => l.across <= lim); if (!which.length) return;
+    const btn = $('#unitHoleGo'); btn.disabled = true; $('#unitHoleInfo').textContent = tr('Filling…');
+    runCore('fillHoles', [holes, which]).then(r => { push(); raw.pos = r.pos; raw.idx = r.tri; setGeo(); $('#unitPrepMsg').textContent = tr('Filled {0} holes.').replace('{0}', which.length); })
+      .catch(e => { $('#unitHoleInfo').textContent = tr('The holes could not be filled: ') + (e?.message || e); }).finally(() => { btn.disabled = false; }); };
   // the model as it will open: turned, in mm, smoothed as set
   const prepared = () => { const u = UNIT[curUnit()] || 1, v = new THREE.Vector3(), P = new Float32Array(raw.pos.length);
     for (let i = 0; i < P.length; i += 3) { v.set(raw.pos[i], raw.pos[i+1], raw.pos[i+2]).applyQuaternion(q); P[i] = v.x * u; P[i+1] = v.y * u; P[i+2] = v.z * u; }
@@ -4646,11 +4723,12 @@ function askUnits(raw, fmt, name) {
     for (const r of rots) { const m = new THREE.Matrix4().makeRotationFromQuaternion(r).elements, sz = [0, 1, 2].map(row => [0, 1, 2].reduce((a, col) => a + Math.abs(m[col * 4 + row]) * s0[col], 0));
       const ok = sz[0] >= sz[1] - 1e-6 && sz[1] >= sz[2] - 1e-6; if (!ok) continue; const sc2 = 1 - Math.abs(r.dot(q)); if (sc2 < bs) { bs = sc2; best = r; } }
     if (best) { q.copy(best); commit(); refit(); } };
-  const close = () => { ro.disconnect(); ctr.dispose(); rd.dispose(); geo.dispose(); unitPv = null; };
+  const close = () => { holeJob++; ro.disconnect(); ctr.dispose(); rd.dispose(); geo.dispose(); unitPv = null; };
   unitPv = { render };
   i18nTree?.(dlg);
   dlg.returnValue = ''; dlg.showModal();
-  requestAnimationFrame(() => { size2(); look(); refit(); });
+  requestAnimationFrame(() => { size2(); look(); refit(); findHolesNow(); });
+  $('#unitList').onchange = () => drawHoles();
   $('#unitOk').onclick = () => { const u = dlg.querySelector('input[name=unitPick]:checked')?.value || guess; dlg.close(); close(); $('#units').value = u;
     if (Math.abs(q.w) < 0.9999) { const v = new THREE.Vector3(), p = raw.pos; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i+1], p[i+2]).applyQuaternion(q); p[i] = v.x; p[i+1] = v.y; p[i+2] = v.z; } }
     delete raw.sym; raw.smooth = +$('#unitSmooth').value || undefined; try { localStorage.setItem('fitflat-smooth', $('#unitSmooth').value); } catch (e) {}
@@ -12601,6 +12679,22 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Holes": "Löcher",
+  "Looking for holes…": "Suche Löcher …",
+  "Fill up to": "Füllen bis",
+  "mm across": "mm Durchmesser",
+  "Fill holes": "Löcher füllen",
+  "Holes up to this size are filled; bigger openings stay open": "Löcher bis zu dieser Größe werden gefüllt; größere Öffnungen bleiben offen",
+  "Close the holes shown in orange: the surface round each is carried on across it": "Die orange markierten Löcher schließen: Die Oberfläche ringsum läuft darüber weiter",
+  "Holes in the surface (orange: will be filled; grey: stay open, like a window or the end of a tube). A filled hole follows the curve of the surface round it, so patterns can run across it.": "Löcher in der Oberfläche (orange: werden gefüllt; grau: bleiben offen, wie ein Fenster oder das Ende eines Rohrs). Ein gefülltes Loch folgt der Krümmung der Oberfläche ringsum, so können Muster darüber laufen.",
+  "Undo the last fill or remesh": "Letztes Füllen oder Neuvernetzen rückgängig machen",
+  "Undone.": "Rückgängig gemacht.",
+  "{0} found, {1} to fill.": "{0} gefunden, {1} zum Füllen.",
+  "None: the surface is closed.": "Keine: Die Oberfläche ist geschlossen.",
+  "Could not look for holes.": "Löcher konnten nicht gesucht werden.",
+  "Filling…": "Wird gefüllt …",
+  "Filled {0} holes.": "{0} Löcher gefüllt.",
+  "The holes could not be filled: ": "Die Löcher konnten nicht gefüllt werden: ",
   "Even mesh": "Gleichmäßiges Netz",
   "Keep edges over": "Kanten behalten ab",
   "Remesh": "Neu vernetzen",
