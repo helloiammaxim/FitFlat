@@ -1050,7 +1050,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="railgrp" role="group" aria-label="Tool">
             <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
-            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg><span>Area</span></button>
+            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14.5V6.5A3.5 3.5 0 0 1 6.5 3H14.5" stroke-dasharray="2.4 2.3"/><path d="M14.5 3A3.5 3.5 0 0 1 18 6.5V10M10 18H6.5A3.5 3.5 0 0 1 3 14.5"/><path d="M11.5 11.5l9 3.4-3.8 1.4-1.4 3.8z" fill="currentColor"/></svg><span>Area</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
             <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
@@ -1107,7 +1107,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
               <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
               <span id="bumpAreaNote" hidden>Filled area, drawn by hand</span>
-              <button class="btn tog" id="bumpGhost" aria-pressed="true" title="Show the original surface (orange) over the filled one, to see what the unwrap now ignores">Original</button>
+              <button class="btn tog" id="bumpGhost" aria-pressed="false" title="Show the original surface (orange) over the filled one, to see what the unwrap now ignores">Original</button>
               <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
@@ -3420,6 +3420,59 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
       for (let k = 0; k < nf; k++) P[3*list[k]+d] = x[k];
     }
   }
+  // A filled area carried on as the surface round it curves. The ring of surface round the area (out to about half the
+  // area's size) is fitted with a quadric (the surfaces of second degree: a plane, cylinder, sphere, ellipsoid, cone and the
+  // saddles; locally that's how tubes and panels curve), and the area, first filled smoothly (bi-Laplace), is laid onto it.
+  // What the quadric misses at the ring's edge is blended in, so the fill meets the surface exactly. False (keep the
+  // bi-Laplace fill) where the ring doesn't fit one quadric well: a fork, a junction, a crease close by.
+  function quadricFill(P, N, list, free) {
+    const nv = P.length / 3, inL = new Uint8Array(nv); for (const i of list) inL[i] = 1;
+    const d3 = (a, b) => Math.hypot(P[3*a]-P[3*b], P[3*a+1]-P[3*b+1], P[3*a+2]-P[3*b+2]);
+    const c = [0, 0, 0]; for (const i of list) for (let k = 0; k < 3; k++) c[k] += P[3*i+k] / list.length;
+    let ext = 0, eAvg = 0, eN = 0; for (const i of list) { ext = Math.max(ext, Math.hypot(P[3*i]-c[0], P[3*i+1]-c[1], P[3*i+2]-c[2])); for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { eAvg += d3(i, N.nb[j]); eN++; } }
+    eAvg /= eN || 1; const W = Math.max(0.6 * ext, 3 * eAvg);
+    const dist = new Map(); let front = [];
+    for (const i of list) for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j]; if (inL[v]) continue; const dd = d3(i, v); if (!(dist.get(v) <= dd)) dist.set(v, dd); }
+    front = [...dist.keys()];
+    for (let it = 0; it < 400 && front.length; it++) { const nx = new Set();
+      for (const u of front) { const du = dist.get(u); for (let j = N.deg[u]; j < N.deg[u + 1]; j++) { const v = N.nb[j]; if (inL[v]) continue; const dv = du + d3(u, v); if (dv > W) continue; if (!(dist.get(v) <= dv)) { dist.set(v, dv); nx.add(v); } } }
+      front = [...nx]; }
+    const ring = [...dist.keys()]; if (ring.length < 24) return false;
+    // the fit, in coordinates centred on the area and scaled to about 1
+    const sc = 1 / Math.max(ext + W, 1e-9), loc = i => [(P[3*i]-c[0]) * sc, (P[3*i+1]-c[1]) * sc, (P[3*i+2]-c[2]) * sc];
+    const mono = ([x, y, z]) => [x*x, y*y, z*z, x*y, x*z, y*z, x, y, z, 1], grad = ([x, y, z], q) => [2*q[0]*x + q[3]*y + q[4]*z + q[6], 2*q[1]*y + q[3]*x + q[5]*z + q[7], 2*q[2]*z + q[4]*x + q[5]*y + q[8]];
+    const fit = pts => { const M = Array.from({ length: 10 }, () => new Float64Array(10)); for (const v of pts) { const f = mono(loc(v)), w = 1 / (1 + (dist.get(v) / (0.5 * W)) ** 2); for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) M[i][j] += w * f[i] * f[j]; } // the ring next to the area counts most
+      // the smallest eigenvector of M (Jacobi rotations on a 10×10)
+      const A = M.map(r => Float64Array.from(r)), E = Array.from({ length: 10 }, (_, i) => { const r = new Float64Array(10); r[i] = 1; return r; });
+      for (let sw = 0; sw < 60; sw++) { let off = 0; for (let p = 0; p < 10; p++) for (let q = p + 1; q < 10; q++) off += A[p][q] ** 2; if (off < 1e-26) break;
+        for (let p = 0; p < 10; p++) for (let q = p + 1; q < 10; q++) { if (Math.abs(A[p][q]) < 1e-30) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), cs = 1 / Math.sqrt(t * t + 1), sn = t * cs;
+          for (let k = 0; k < 10; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = cs * a - sn * b; A[k][q] = sn * a + cs * b; }
+          for (let k = 0; k < 10; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = cs * a - sn * b; A[q][k] = sn * a + cs * b; }
+          for (let k = 0; k < 10; k++) { const a = E[k][p], b = E[k][q]; E[k][p] = cs * a - sn * b; E[k][q] = sn * a + cs * b; } } }
+      let bi = 0; for (let i = 1; i < 10; i++) if (A[i][i] < A[bi][bi]) bi = i; return E.map(r => r[bi]); };
+    let Q = null;
+    const val = x => { const f = mono(x); return f.reduce((t, v, i) => t + v * Q[i], 0); };
+    const proj = x0 => { let x = x0.slice(); for (let it = 0; it < 12; it++) { const g = grad(x, Q), gg = g[0]*g[0] + g[1]*g[1] + g[2]*g[2]; if (!(gg > 1e-24)) return null; const f = val(x) / gg; x = [x[0] - f*g[0], x[1] - f*g[1], x[2] - f*g[2]]; if (Math.abs(f) * Math.sqrt(gg) < 1e-12) break; } return x; };
+    const gap = v => { const x = loc(v), q = proj(x); return q ? Math.hypot(q[0]-x[0], q[1]-x[1], q[2]-x[2]) / sc : Infinity; };
+    // how well the ring lies on it (true distance, in mm). Small things in the ring (the rest of a bump, a seam line) are
+    // left out of the fit, a few at a time; most of the ring has to lie on it, or it isn't the surface there
+    const tol = Math.max(0.04, 0.1 * eAvg); let use = ring;
+    for (let round = 0; round < 4; round++) { Q = fit(use); const g = use.map(gap);
+      const bad = g.filter(x => !(x <= tol)).length; if (!bad) break;
+      const keep = use.filter((v, k) => g[k] <= Math.max(tol, 3 * tol * (1 - round / 4))); if (keep.length === use.length) { use = use.filter((v, k) => g[k] <= tol); } else use = keep; }
+    if (!Q || use.length < 0.7 * ring.length || use.length < 24 || use.some(v => !(gap(v) <= tol * 1.5))) return false;
+    // the area onto it, from its smooth fill; a point that would jump far means the wrong sheet of the quadric
+    const to = new Map(); for (const i of list) { const x = loc(i), q = proj(x); if (!q) return false; const mv = Math.hypot(q[0]-x[0], q[1]-x[1], q[2]-x[2]) / sc; if (mv > 0.35 * ext + 2 * eAvg) return false; to.set(i, q.map((v, k) => v / sc + c[k])); }
+    // what the quadric misses at the ring, blended across the area (Laplace), so the edge stays where it is
+    const R = new Map(); for (const v of ring) { const x = loc(v), q = proj(x); R.set(v, [0, 1, 2].map(k => (x[k] - q[k]) / sc)); }
+    const D = new Map(list.map(i => [i, [0, 0, 0]]));
+    for (let it = 0; it < 1500; it++) { let ch = 0;
+      for (const i of list) { const s = [0, 0, 0]; let n = 0; for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j], r = D.get(v) || R.get(v); if (!r) continue; s[0] += r[0]; s[1] += r[1]; s[2] += r[2]; n++; }
+        if (!n) continue; const o = D.get(i); for (let k = 0; k < 3; k++) { const nvv = s[k] / n, dd = nvv - o[k]; o[k] += 1.5 * dd; ch = Math.max(ch, Math.abs(dd)); } }
+      if (ch < 1e-6) break; }
+    for (const i of list) { const q = to.get(i), d = D.get(i); for (let k = 0; k < 3; k++) P[3*i+k] = q[k] + d[k]; }
+    return true;
+  }
   // the bump's footprint: an ellipse, l along e turned by a (degrees) about n, r across
   function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
     const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
@@ -3436,8 +3489,11 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     const before = list.map(i => [P[3*i], P[3*i+1], P[3*i+2]]);
     const avg = (i, X, o) => { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += X[3*v]; y += X[3*v+1]; z += X[3*v+2]; } const k = b - a || 1; o[0] = x / k; o[1] = y / k; o[2] = z / k; };
     const o = [0, 0, 0];
+    // a smooth fill first (bi-Laplace), then each filled area carried on as the surface round it curves, where it can be
+    const groups = []; { const seen = new Uint8Array(nv); for (const i of list) { if (seen[i]) continue; const g = grow(N, i, v => free[v] && !seen[v]); for (const v of g) seen[v] = 1; groups.push(g); } }
     for (let it = 0; it < 400; it++) for (const i of list) { avg(i, P, o); P[3*i] = o[0]; P[3*i+1] = o[1]; P[3*i+2] = o[2]; } // Laplace first: a flat-ish start
     biLaplace(P, N, list, ring, free);
+    for (const g of groups) quadricFill(P, N, g, free);
     let mv = 0; list.forEach((i, k) => { mv = Math.max(mv, Math.hypot(P[3*i] - before[k][0], P[3*i+1] - before[k][1], P[3*i+2] - before[k][2])); });
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
@@ -3743,7 +3799,7 @@ function renderBumps() {
   M.bumps.forEach((b, i) => { const g = bumpGeo(b), sel = show && S.bumpSel === i, hov = show && !sel && S.bumpHover === i, pts = hs => hs.filter(Boolean).map(h => offsetPt(h.point, h.face, k));
     if (show || b.cut === 'hole') { const ring = pts(g.ring); if (ring.length > 2) grp.add(fatLine(ring, true, lineMat(sel ? '#FFD60A' : hov ? '#FFFFFF' : b.cut === 'hole' ? '#FFFFFF' : '#5AC8FA', sel ? 2.5 : hov ? 2.5 : 1.5, 1, true))); }
     for (const a of g.arms) { const l = pts(a); if (l.length > 1) grp.add(fatLine(l, false, lineMat(sel ? '#FFD60A' : '#FFFFFF', 1.5, 1, true))); } });
-  if (show && M.ghost && S.bumpGhost !== false) { // the original surface over the filled one: what the unwrap now ignores
+  if (show && M.ghost && S.bumpGhost === true) { // the original surface over the filled one: what the unwrap now ignores
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(M.ghost, 3)); gg.computeVertexNormals();
     grp.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0xFF9F0A, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })));
     grp.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0xFF9F0A, transparent: true, opacity: 0.35, depthWrite: false }))); }
@@ -11626,7 +11682,7 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
-$('#bumpGhost').addEventListener('click', e => { S.bumpGhost = S.bumpGhost === false; e.currentTarget.setAttribute('aria-pressed', String(S.bumpGhost !== false)); renderBumps(); });
+$('#bumpGhost').addEventListener('click', e => { S.bumpGhost = S.bumpGhost !== true; e.currentTarget.setAttribute('aria-pressed', String(S.bumpGhost === true)); renderBumps(); });
 $('#dpFill').addEventListener('click', () => { const d = dpTarget(); if (d) fillUnder(d); });
 $('#dpLib').addEventListener('click', () => { const d = dpTarget(); if (d) saveTemplate(d); });
 $('#dpShrink').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, -v); });
