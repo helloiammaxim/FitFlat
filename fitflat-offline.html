@@ -310,6 +310,8 @@ body.nohints [data-tip]:is(h2){ cursor:help; }
 #sheet .ssug:hover line:first-child{ stroke:#E5007E; }
 #sheet path, #sheet rect, #sheet line, #sheet circle, #sheet polyline, #sheet polygon{ vector-effect:non-scaling-stroke; }
 .mat{ position:relative; }
+.mat.light .matmeta, .mat.light .matmeta *{ color:#3A3A3C !important; }
+#bgCustom{ width:30px; height:26px; padding:0 2px; margin-left:6px; border:0; border-radius:8px; background:transparent; cursor:pointer; vertical-align:middle; }
 .notchbar{ display:grid; gap:10px; font-size:12.5px; }
 .notchbar > h2{ margin:0; }
 details.notchbar:not([open]){ display:block; }
@@ -817,7 +819,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 /* tools sit below the top bar, whatever place the classic layout saved for them */
 :root[data-style="glass"] .rail{ position:fixed !important; top:66px !important; left:20px !important; right:auto !important; bottom:auto !important; transform:none !important; }
 /* the sheet preview zooms with the wheel and Fit; no − / + buttons */
-:root[data-style="glass"] #shOut, :root[data-style="glass"] #shIn{ display:none; }
+
 /* decal rows: name with eye and lock at its right; the other actions on the line below */
 :root[data-style="glass"] .panel .row{ position:relative; }
 :root[data-style="glass"] .panel .row input.name{ width:calc(100% - 64px); }
@@ -839,7 +841,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .combmenu .cmh{ padding:4px 12px 2px; font-size:11px; color:var(--muted); }
 .combmenu small{ display:block; padding:4px 12px 2px; font-size:11px; color:var(--muted); }
 /* Points: with nothing selected only the whole-outline actions show */
-:root[data-style="glass"] .pointbar.nosel #ptType, :root[data-style="glass"] .pointbar.nosel #mergeBtn, :root[data-style="glass"] .pointbar.nosel #delPts, :root[data-style="glass"] .pointbar.nosel #straightBtn, :root[data-style="glass"] .pointbar.nosel #splitBtn, :root[data-style="glass"] .pointbar.nosel .axrow, :root[data-style="glass"] .pointbar.nosel #zoomSel, :root[data-style="glass"] .pointbar .sep{ display:none; }
+:root[data-style="glass"] .pointbar.nosel #ptType, :root[data-style="glass"] .pointbar.nosel #mergeBtn, :root[data-style="glass"] .pointbar.nosel #delPts, :root[data-style="glass"] .pointbar.nosel #straightBtn, :root[data-style="glass"] .pointbar.nosel #splitBtn, :root[data-style="glass"] .pointbar .sep{ display:none; }
 :root[data-style="glass"] .axes .ax-x, :root[data-style="glass"] .axes .ax-y, :root[data-style="glass"] .axes .ax-z{ box-shadow:0 .5px 2px rgba(0,0,0,.08); }
 :root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ border-radius:999px; }
 /* Look from: the six views laid out like the sides of a box, around Front */
@@ -857,7 +859,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-x{ --axc:#FF6961; --axbg:rgba(255,69,58,.2); } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-y{ --axc:#4CD97B; --axbg:rgba(48,209,88,.18); } :root[data-style="glass"][data-theme="dark"] .panel .vlook .ax-z{ --axc:#64A8FF; --axbg:rgba(10,132,255,.22); }
 /* Glass decal rows: name with lock and eye; one line of facts; then Mirror, Combine and the ⋯ menu */
 .row .more{ display:none; }
-:root[data-style="glass"] .panel .row .more{ display:none; place-items:center; position:absolute; right:10px; top:29px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
+:root[data-style="glass"] .panel .row .more{ display:grid; place-items:center; position:absolute; right:10px; bottom:9px; width:26px; height:22px; padding:0; border:0; background:transparent; border-radius:8px; color:var(--muted); cursor:pointer; }
 :root[data-style="glass"] .panel .row .more:hover{ background:var(--fill); }
 :root[data-style="glass"] .panel .row .info{ padding-right:0; grid-column:2 / -1; flex-wrap:wrap; row-gap:6px; }
 :root[data-style="glass"] .badge{ white-space:nowrap; }
@@ -1050,7 +1052,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="railgrp" role="group" aria-label="Tool">
             <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
-            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 1.3-3 3-3h10c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H7c-1.7 0-3-1.3-3-3z" stroke-dasharray="2.4 2.4"/><path d="M8 9.5h8M8 12h8M8 14.5h5"/></svg><span>Area</span></button>
+            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg><span>Area</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
             <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
@@ -1097,7 +1099,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <span id="areaNote">Click a surface or a tube</span>
               <label class="clip" title="Edges sharper than this are the border of the area. Lower: smaller areas; higher: the area runs over softer edges">Edge <input type="number" id="areaAng" style="width:4.2em" min="5" max="85" step="5" value="30"> °</label>
               <label class="clip" title="How far the film stays in from the edges">Gap <input type="number" id="areaGap" style="width:4.2em" min="0" max="20" step="0.5" value="1"> mm</label>
-              <label class="clip" title="On a round tube: where the seam goes. Auto: underneath, or at the back on an upright tube">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label>
+              <label class="clip" title="On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="centre">Centre line</option><option value="inside">Inside</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label><span id="areaSeamWhy" hidden></span>
               <label class="clip" title="On a round tube: the gap between the two edges at the seam">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0.1" max="5" step="0.1" value="0.5"> mm</label>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
@@ -1320,10 +1322,10 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <div class="nrow"><button class="btn" id="pcH" title="Lay the piece flat: its long side across, and it stays like that when the sheet is packed">↔</button><button class="btn" id="pcV" title="Stand the piece up, long side vertical, also when the sheet is packed">↕</button><button class="btn" id="pcL" title="Turn the piece 90° to the left on the sheet">⟲ 90°</button><button class="btn" id="pcR" title="Turn the piece 90° to the right on the sheet">⟳ 90°</button></div>
         <div class="nrow"><label class="pcang fld" title="Turn the piece by this angle on the sheet (arrow keys in the box: 1°, Shift: 15°)"><span>Angle</span><input type="number" id="pcAng" step="1"><span>°</span></label><button class="btn" id="pcAuto" title="Let FitFlat turn the piece to pack the sheet best">Auto</button></div>
         <div class="artbox" id="artBox">
-          <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div class="nrow" id="artNone"><button class="btn" id="artAdd" title="Put an image or vector art (SVG) on this piece: it is printed on the film and shown on the model">Add image…</button><input type="file" id="artFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></div>
           <div id="artHas" hidden>
             <div class="arthead"><img id="artThumb" alt="" width="44" height="44"><div class="seg" id="artMode" role="group" aria-label="Image placement"><button data-m="model" aria-pressed="true" title="The image lies on the model true to size and shape, like a sticker; the print is pre-distorted so the film's stretch and cuts don't show in it">On the model</button><button data-m="flat" aria-pressed="false" title="The image is printed as it is on the flat piece; the model shows how the film's stretch bends it">As printed</button><button data-m="proj" aria-pressed="false" title="Shine the image onto the model from the current view, like a projector: it looks right from there, and the print is pre-distorted to match">From view</button></div></div>
-            <div class="nrow artacts"><button class="btn" id="artAdj" aria-pressed="false" title="Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)">Edit</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><span class="spacer"></span><button class="btn ib2" id="artFx" aria-pressed="false" title="Flip the image left to right" aria-label="Flip the image left to right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15" stroke-dasharray="2 2"/><path d="M7.5 5 2.5 15h5z"/><path d="M12.5 5l5 10h-5z" fill="currentColor"/></svg></button><button class="btn ib2" id="artFy" aria-pressed="false" title="Flip the image upside down" aria-label="Flip the image upside down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15" stroke-dasharray="2 2"/><path d="M5 7.5 15 2.5v5z"/><path d="M5 12.5l10 5v-5z" fill="currentColor"/></svg></button></div>
+            <div class="nrow artacts"><button class="btn" id="artAdj" aria-pressed="false" title="Edit the image with handles: drag it to move, corners size it, the round knob turns it, drag a side handle past the other side to flip it (Shift: turn in 15° steps)">Edit</button><button class="btn" id="artIn" title="Make the image as big as fits inside the piece, along its long side, the right way up as you see the model now">Fit inside</button><button class="btn" id="artFit" title="Size and place the image to cover the whole piece">Cover</button><span class="spacer"></span><button class="btn ib2" id="artFx" aria-pressed="false" title="Flip the image left to right" aria-label="Flip the image left to right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15" stroke-dasharray="2 2"/><path d="M7.5 5 2.5 15h5z"/><path d="M12.5 5l5 10h-5z" fill="currentColor"/></svg></button><button class="btn ib2" id="artFy" aria-pressed="false" title="Flip the image upside down" aria-label="Flip the image upside down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15" stroke-dasharray="2 2"/><path d="M5 7.5 15 2.5v5z"/><path d="M5 12.5l10 5v-5z" fill="currentColor"/></svg></button></div>
             <div class="artnums"><label class="pcang fld" title="Width of the image"><span>Width</span><input type="number" id="artW" step="1" min="0.1"><span id="artWU">mm</span></label><label class="pcang fld" title="Turn the image"><span>Turn</span><input type="number" id="artRot" step="1"><span>°</span></label></div>
             <div class="nrow"><label class="chk" id="artTwinL" title="Off: the other side's image reads the right way round (text, logos). On: it is an exact mirror image"><input type="checkbox" id="artTwin"> Exact mirror on the other side</label></div>
             <div class="nrow"><button class="btn" id="artRep" title="Use another image, keeping the placement">Replace…</button><span class="spacer"></span><button class="btn" id="artDel" title="Take the image off this piece">Remove</button></div>
@@ -1400,6 +1402,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <label class="stolw" title="How far exported curves may stray from the outline. Higher: fewer, smoother nodes">± <input type="number" id="stol" value="0.1" min="0.01" max="2" step="0.05"> mm</label>
         </div>
         <div class="nrow layrow"><span class="count">Layout</span><div class="seg" id="shLayout" role="group" aria-label="Layout"><button data-l="auto" aria-pressed="true" title="FitFlat packs the pieces to use the sheet best">Auto</button><button data-l="manual" aria-pressed="false" title="Drag the pieces where you want them (Shift: 5 mm steps)">By hand</button></div><button class="btn" id="shArrange" title="Pack the pieces onto the sheet again">Arrange</button></div>
+        <div class="nrow bgrow"><span class="count">Background</span><div class="seg" id="bgPat" role="group" aria-label="Background"><button data-v="grid" aria-pressed="true" title="Grid lines every 10 mm, stronger every 50 mm">Grid</button><button data-v="dots" aria-pressed="false" title="A dot every 10 mm">Dots</button><button data-v="none" aria-pressed="false" title="Plain, no pattern">None</button></div></div>
+        <div class="nrow bgrow"><span class="count">Colour</span><div class="seg" id="bgCol" role="group" aria-label="Colour"><button data-v="green" aria-pressed="true" title="Cutting-mat green">Green</button><button data-v="white" aria-pressed="false" title="White, like the film you print on: best for judging images">White</button><button data-v="grey" aria-pressed="false" title="Dark grey">Grey</button><button data-v="custom" aria-pressed="false" title="Your own colour">Custom</button></div><input type="color" id="bgCustom" value="#FFFFFF" title="Pick the custom colour" aria-label="Custom colour"></div>
         <p class="note warn" id="sheetWarn"></p>
       </div>
       <div class="export">
@@ -11924,81 +11928,96 @@ const Core = (() => {
     return { pos: P, tri: T };
   }
 
-  function flipPass(P, T) {
-    const nf = T.length / 3, nv = P.length / 3, he = new Map();
-    for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) he.set(T[3*f+k]*nv + T[3*f+(k+1)%3], f*3+k);
-    const done = new Uint8Array(nf); let flips = 0;
+  function flipPass(P, T, only, passes = 1) {
+    // Delaunay-style flips of nearly flat edge pairs (only faces marked in `only`, when given). Half-edges listed by start vertex (flat arrays, read in order); edges made by flips go in a small map
+    const nf = T.length / 3, nh = nf * 3, nv = P.length / 3, st = new Int32Array(nv + 1), he = new Int32Array(nh);
+    for (let h = 0; h < nh; h++) st[T[h] + 1]++;
+    for (let v = 0; v < nv; v++) st[v + 1] += st[v];
+    { const fill = st.slice(0, nv); for (let h = 0; h < nh; h++) he[fill[T[h]]++] = h; }
+    const nx = h => h - h % 3 + (h % 3 + 1) % 3, extra = new Map();
+    const get = (a, b) => { for (let z = st[a]; z < st[a + 1]; z++) { const h = he[z]; if (T[h] === a && T[nx(h)] === b) return h; }
+      const e = extra.get(a * nv + b); return e !== undefined && T[e] === a && T[nx(e)] === b ? e : -1; };
+    let done = new Uint8Array(nf), flips = 0, total = 0;
     const nrm = (a, b, c) => { const ux=P[3*b]-P[3*a], uy=P[3*b+1]-P[3*a+1], uz=P[3*b+2]-P[3*a+2], vx=P[3*c]-P[3*a], vy=P[3*c+1]-P[3*a+1], vz=P[3*c+2]-P[3*a+2];
       const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx, l=Math.hypot(x,y,z)||1e-30; return [x/l,y/l,z/l]; };
-    const ang = (o, p, q) => { const ux=P[3*p]-P[3*o], uy=P[3*p+1]-P[3*o+1], uz=P[3*p+2]-P[3*o+2], vx=P[3*q]-P[3*o], vy=P[3*q+1]-P[3*o+1], vz=P[3*q+2]-P[3*o+2];
-      return Math.acos(Math.max(-1, Math.min(1, (ux*vx+uy*vy+uz*vz) / ((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1e-30)))); };
+    // cotangent of the angle at o (two angles opposite one edge sum past 180° exactly when their cotangents sum below 0)
+    const cot = (o, p, q) => { const ux=P[3*p]-P[3*o], uy=P[3*p+1]-P[3*o+1], uz=P[3*p+2]-P[3*o+2], vx=P[3*q]-P[3*o], vy=P[3*q+1]-P[3*o+1], vz=P[3*q+2]-P[3*o+2];
+      const cx=uy*vz-uz*vy, cy=uz*vx-ux*vz, cz=ux*vy-uy*vx; return (ux*vx+uy*vy+uz*vz) / (Math.hypot(cx,cy,cz)||1e-30); };
+    let next = null; // after the first pass only the faces that just flipped are looked at again
+    for (let pass = 0; pass < passes; pass++) { if (pass) { if (!flips) break; only = next; done = new Uint8Array(nf); total += flips; flips = 0; }
+    next = new Uint8Array(nf);
     for (let f = 0; f < nf; f++) {
-      if (done[f]) continue;
+      if (done[f] || (only && !only[f])) continue;
       for (let k = 0; k < 3; k++) {
         const a = T[3*f+k], b = T[3*f+(k+1)%3], c = T[3*f+(k+2)%3];
-        const h2 = he.get(b*nv + a); if (h2 === undefined) continue;
+        const h2 = get(b, a); if (h2 < 0) continue;
         const g = Math.floor(h2/3); if (g === f || done[g]) continue;
         const d = T[3*g + (h2%3+2)%3];
-        if (d === c || he.has(c*nv+d) || he.has(d*nv+c)) continue;
-        if (ang(c, a, b) + ang(d, a, b) <= Math.PI + 1e-4) continue;
+        if (d === c || cot(c, a, b) + cot(d, a, b) >= -1e-4) continue;
         const n1 = nrm(a,b,c), n2 = nrm(b,a,d);
         if (n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2] < 0.9995) continue;
         const m1 = nrm(c,a,d), m2 = nrm(d,b,c);
         if (m1[0]*n1[0]+m1[1]*n1[1]+m1[2]*n1[2] < 0.5 || m2[0]*n1[0]+m2[1]*n1[1]+m2[2]*n1[2] < 0.5) continue;
+        if (get(c, d) >= 0 || get(d, c) >= 0) continue;
         T[3*f]=c; T[3*f+1]=a; T[3*f+2]=d; T[3*g]=d; T[3*g+1]=b; T[3*g+2]=c;
-        he.set(c*nv+d, 3*f); he.set(d*nv+c, 3*g);
-        done[f] = done[g] = 1; flips++; break;
+        for (let q = 0; q < 3; q++) { extra.set(T[3*f+q] * nv + T[3*f+(q+1)%3], 3*f+q); extra.set(T[3*g+q] * nv + T[3*g+(q+1)%3], 3*g+q); }
+        done[f] = done[g] = 1; next[f] = next[g] = 1; flips++; break;
       }
     }
-    return flips;
+    }
+    return total + flips;
   }
 
   function subdivide(mesh, L, maxFaces) {
-    let P = mesh.pos.slice(), T = mesh.tri.slice();
-    const len2 = (a, b) => { const dx=P[3*a]-P[3*b], dy=P[3*a+1]-P[3*b+1], dz=P[3*a+2]-P[3*b+2]; return dx*dx+dy*dy+dz*dz; };
+    // longest-edge bisection until no edge is longer than L (or the face budget is used up), longest edges first.
+    // Fast for big CAD meshes: edge twins from a typed hash, splits spread to neighbours with a worklist
+    let P = Array.from(mesh.pos), T = Array.from(mesh.tri);
     const L2 = L * L;
-    for (let iter = 0; iter < 60; iter++) {
-      const nv = P.length / 3, nf = T.length / 3, marked = new Map();
-      const key = (a, b) => a < b ? a * nv + b : b * nv + a;
-      const longest = new Int8Array(nf); // index k: edge (k,k+1)
-      for (let f = 0; f < nf; f++) {
-        let m = -1, li = 0;
+    const len2 = (a, b) => { const dx=P[3*a]-P[3*b], dy=P[3*a+1]-P[3*b+1], dz=P[3*a+2]-P[3*b+2]; return dx*dx+dy*dy+dz*dz; };
+    for (let iter = 0; iter < 40; iter++) {
+      const nv = P.length / 3, nf = T.length / 3, nh = nf * 3;
+      const longest = new Int8Array(nf), lm = new Float64Array(nf);
+      let cnt = 0;
+      for (let f = 0; f < nf; f++) { let m = -1, li = 0;
         for (let k = 0; k < 3; k++) { const l = len2(T[3*f+k], T[3*f+(k+1)%3]); if (l > m) { m = l; li = k; } }
-        longest[f] = li;
-        if (m > L2) marked.set(key(T[3*f+li], T[3*f+(li+1)%3]), -1);
-      }
-      if (!marked.size) break;
-      // conformity closure: any face with a marked edge must also split its longest edge
-      let changed = true;
-      while (changed) {
-        changed = false;
-        for (let f = 0; f < nf; f++) {
-          const li = longest[f], lk = key(T[3*f+li], T[3*f+(li+1)%3]);
-          if (marked.has(lk)) continue;
-          for (let k = 0; k < 3; k++) if (marked.has(key(T[3*f+k], T[3*f+(k+1)%3]))) { marked.set(lk, -1); changed = true; break; }
-        }
-      }
-      if (nf + marked.size * 2 > maxFaces) break;
-      for (const [k] of marked) {
-        const a = Math.floor(k / nv), b = k - a * nv;
-        marked.set(k, P.length / 3);
-        P.push((P[3*a]+P[3*b])/2, (P[3*a+1]+P[3*b+1])/2, (P[3*a+2]+P[3*b+2])/2);
-      }
-      const mid = (a, b) => { const v = marked.get(key(a, b)); return v === undefined ? -1 : v; };
+        longest[f] = li; lm[f] = m; if (m > L2) cnt++; }
+      const room = Math.floor((maxFaces - nf) / 2 * 0.6);
+      if (!cnt || room < Math.max(1, nf * 0.002)) break;
+      let cut2 = L2;
+      if (cnt > room) { const srt = new Float64Array(cnt); let j = 0; for (let f = 0; f < nf; f++) if (lm[f] > L2) srt[j++] = lm[f]; srt.sort(); cut2 = Math.max(L2, srt[cnt - room]); }
+      // twins: half-edges listed by start vertex; the twin of a→b is the b→a one
+      const st = new Int32Array(nv + 1), he = new Int32Array(nh), twin = new Int32Array(nh).fill(-1);
+      for (let h = 0; h < nh; h++) st[T[h] + 1]++;
+      for (let v = 0; v < nv; v++) st[v + 1] += st[v];
+      { const fill = st.slice(0, nv); for (let h = 0; h < nh; h++) he[fill[T[h]]++] = h; }
+      for (let h = 0; h < nh; h++) { if (twin[h] >= 0) continue; const a = T[h], b = T[h - h % 3 + (h % 3 + 1) % 3]; let found = -1, n = 0;
+        for (let z = st[b]; z < st[b + 1]; z++) { const g = he[z]; if (T[g - g % 3 + (g % 3 + 1) % 3] === a) { found = g; n++; } }
+        if (n === 1) { twin[h] = found; twin[found] = h; } }
+      // mark the long edges, then every face with a marked edge splits its longest one too (so the result has no T-joints)
+      const mid = new Int32Array(nh).fill(-1); let nNew = 0; const work = [];
+      const mark = h => { if (mid[h] >= 0) return; mid[h] = nv + nNew++; const t = twin[h]; if (t >= 0) { mid[t] = mid[h]; work.push((t / 3) | 0); } };
+      for (let f = 0; f < nf; f++) if (lm[f] > cut2) { mark(3*f + longest[f]); work.push(f); }
+      while (work.length) { const f = work.pop(), hl = 3*f + longest[f]; if (mid[hl] >= 0) continue;
+        if (mid[3*f] >= 0 || mid[3*f+1] >= 0 || mid[3*f+2] >= 0) mark(hl); }
+      if (!nNew || nf + nNew * 2 > maxFaces) break;
+      const nP = new Array(nNew * 3);
+      for (let h = 0; h < nh; h++) { const v = mid[h]; if (v < 0) continue; const i = (v - nv) * 3; if (nP[i] !== undefined) continue;
+        const f = (h / 3) | 0, k = h - 3 * f, a = T[h], b = T[3*f+(k+1)%3]; nP[i] = (P[3*a]+P[3*b])/2; nP[i+1] = (P[3*a+1]+P[3*b+1])/2; nP[i+2] = (P[3*a+2]+P[3*b+2])/2; }
+      for (let i = 0; i < nP.length; i++) P.push(nP[i]);
       const NT = [];
       for (let f = 0; f < nf; f++) {
-        const li = longest[f];
-        const a = T[3*f+li], b = T[3*f+(li+1)%3], c = T[3*f+(li+2)%3];
-        const m = mid(a, b);
+        const li = longest[f], a = T[3*f+li], b = T[3*f+(li+1)%3], c = T[3*f+(li+2)%3];
+        const m = mid[3*f+li];
         if (m < 0) { NT.push(a, b, c); continue; }
-        const n = mid(b, c), k = mid(c, a);
+        const n = mid[3*f+(li+1)%3], k = mid[3*f+(li+2)%3];
         if (n < 0 && k < 0) NT.push(a, m, c, m, b, c);
         else if (n >= 0 && k < 0) NT.push(a, m, c, m, b, n, m, n, c);
         else if (n < 0 && k >= 0) NT.push(m, b, c, a, m, k, k, m, c);
         else NT.push(a, m, k, k, m, c, m, b, n, m, n, c);
       }
       T = NT;
-      for (let q = 0; q < 8; q++) if (!flipPass(P, T)) break;
+      const only = new Uint8Array(T.length / 3); for (let f = nf; f < only.length; f++) only[f] = 1; for (let f = 0; f < nf; f++) if (mid[3*f + longest[f]] >= 0) only[f] = 1;
+      flipPass(P, T, only, 6);
     }
     return { pos: P, tri: T };
   }
@@ -12203,6 +12222,8 @@ const Core = (() => {
     const P = mesh.pos;
     const cen = f => { const a=T[3*f]*3,b=T[3*f+1]*3,c=T[3*f+2]*3; return [(P[a]+P[b]+P[c])/3,(P[a+1]+P[b+1]+P[c+1])/3,(P[a+2]+P[b+2]+P[c+2])/3]; };
     const chain = new Set();
+    const triDist = (f, p) => { const a = T[3*f]*3, b = T[3*f+1]*3, c = T[3*f+2]*3, w = closestOnTri(p[0], p[1], p[2], P[a], P[a+1], P[a+2], P[b], P[b+1], P[b+2], P[c], P[c+1], P[c+2]);
+      return Math.hypot(w[0]*P[a] + w[1]*P[b] + w[2]*P[c] - p[0], w[0]*P[a+1] + w[1]*P[b+1] + w[2]*P[c+1] - p[1], w[0]*P[a+2] + w[1]*P[b+2] + w[2]*P[c+2] - p[2]); };
     for (let i = 0; i < samples.length; i++) {
       const f1 = samples[i].face, f2 = samples[(i+1)%samples.length].face;
       chain.add(f1);
@@ -12216,7 +12237,7 @@ const Core = (() => {
       for (let h = 0; h < q.length && q.length < 4000; h++) {
         const f = q[h];
         for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || prev.has(g)) continue;
-          const c = cen(g); if (Math.hypot(c[0]-mid[0],c[1]-mid[1],c[2]-mid[2]) > lim) continue;
+          if (triDist(g, mid) > lim) continue; // by the triangle itself, not its centre: long thin triangles (CAD exports) reach far
           prev.set(g, f); if (g === f2) { found = true; break; } q.push(g); }
         if (found) break;
       }
@@ -12262,10 +12283,11 @@ const Core = (() => {
       let l = [nn[1]*t[2]-nn[2]*t[1], nn[2]*t[0]-nn[0]*t[2], nn[0]*t[1]-nn[1]*t[0]];
       const ll = Math.hypot(...l); if (ll < 1e-12) continue; l = l.map(x=>x/ll);
       for (const sg of [1, -1]) {
-        const q = [p[0]+sg*l[0]*off, p[1]+sg*l[1]*off, p[2]+sg*l[2]*off];
-        const h = closestPoint(mesh, grid, q, 80, allow);
-        if (!h || barrier[h.face]) continue;
-        const c = comp[h.face]; if (c < 0) continue;
+        // a probe that lands in the strip round the outline goes on further out (long thin triangles make that strip wide)
+        let c = -1;
+        for (const k of [1, 1.7, 2.6, 4]) { const q = [p[0]+sg*l[0]*off*k, p[1]+sg*l[1]*off*k, p[2]+sg*l[2]*off*k];
+          const h = closestPoint(mesh, grid, q, 80, allow); if (!h) break; if (barrier[h.face]) continue; c = comp[h.face]; break; }
+        if (c < 0) continue;
         if (sg > 0) vL[c]++; else vR[c]++;
       }
     }
@@ -12309,7 +12331,7 @@ const Core = (() => {
     const faces = []; for (let f = 0; f < nf; f++) if (keep[f]) faces.push(f);
     for (const s of samples) if (!keep[s.face]) return { error: 'The outline jumps onto a separate part of the model. Keep each decal on one connected surface.' };
     const insideFaces = []; for (let f = 0; f < nf; f++) if (keep[f] && inside[f]) insideFaces.push(f);
-    return { faces, insideFaces };
+    return { faces, insideFaces, inSide };
   }
 
   // ---------- flattening ----------
@@ -12529,8 +12551,24 @@ const Core = (() => {
       chi = n - und.size + m;
     };
     check();
-    if (chi < 1 && bnd.length) { seam = seamCut(P, gv, lf, bnd, hintFn ? hintFn() : null, seamDir); if (seam) { n = gv.length; check(); } }
-    if (chi !== 1 || bnd.length === 0) return { error: chi <= 0 ? 'This shape wraps all the way around a tube. Leave a small gap so the decal can lie flat.' : 'This area could not be flattened. Try a simpler outline.' };
+    // more than one border: a tube band (its ends turn by about nothing along the surface) needs a seam to lie flat; a
+    // panel with an opening (a window in a door: the opening's border turns once round, like any closed line on a flat
+    // sheet) lies flat as it is. Gauss–Bonnet: a border's turning is the sum of (180° − the inside angles at each point)
+    const tubeEnds = () => { const ang = new Float64Array(n), nxt = new Map(); for (const [a, b] of bnd) nxt.set(a, b);
+      for (const t of lf) { const q = t.map(l => gv[l] * 3);
+        for (let k = 0; k < 3; k++) { const o = q[k], p1 = q[(k+1)%3], p2 = q[(k+2)%3], ux = P[p1]-P[o], uy = P[p1+1]-P[o+1], uz = P[p1+2]-P[o+2], vx = P[p2]-P[o], vy = P[p2+1]-P[o+1], vz = P[p2+2]-P[o+2];
+          ang[t[k]] += Math.atan2(Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx), ux*vx+uy*vy+uz*vz); } }
+      const seen = new Set(); let ends = 0, loops = 0, outer = false;
+      for (const [a0] of bnd) { if (seen.has(a0)) continue; let a = a0, tt = 0, g = 0; while (!seen.has(a) && g++ < 1e6) { seen.add(a); tt += Math.PI - ang[a]; a = nxt.get(a); if (a === undefined) return 1; }
+        if (g < 3) continue; // a pinch point where two borders touch, not a border
+        loops++; if (tt > Math.PI) outer = true; else if (Math.abs(tt) < Math.PI) ends++; }
+      // a border that turns once round the outside (+360°) makes it a panel: its openings stay openings, even one the
+      // surface bends a lot around (that shows as stretch there, not as a cut). Only a band, with no such outside border,
+      // is cut open
+      return loops < 2 ? 1 : outer ? 0 : ends; };
+    const holesOnly = chi < 1 && bnd.length && !tubeEnds();
+    if (chi < 1 && bnd.length && !holesOnly) { seam = seamCut(P, gv, lf, bnd, hintFn ? hintFn() : null, seamDir); if (seam) { n = gv.length; check(); } }
+    if ((chi !== 1 && !holesOnly) || bnd.length === 0) return { error: chi <= 0 ? 'This shape wraps all the way around a tube. Leave a small gap so the decal can lie flat.' : 'This area could not be flattened. Try a simpler outline.' };
     const dartCuts = [];
     if (darts && darts.length) { for (const poly of darts) { const c = poly && poly.length >= 2 ? dartCut(P, gv, lf, bnd, poly) : null; dartCuts.push(c); if (c) { n = gv.length; check(); } } }
     // a cut with a set V angle: on the frame both sides are the same line (the film meets, no gap); on the sheet side B is
@@ -12799,51 +12837,87 @@ const Core = (() => {
     const step = Math.min(Math.min(grid.L, topo.medianEdge) * 0.5, 1.0);
     const samples = sampleOutline(mesh, topo, grid, ctrl, true, step);
     if (samples.length < 6) return { error: 'The outline is too small.' };
-    const reg = computeRegion(mesh, topo, grid, samples, flip);
+    const reg = computeRegion(mesh, topo, grid, samples, flip), T0 = mesh.tri, P0 = mesh.pos, N0 = topo.normal;
     if (reg.error) return { error: reg.error, samples };
+    // a panel with openings (ctrl.holes, ctrl.fold: from the Area tool): the surface round an opening often folds away from
+    // the panel (a door skin into the channel round its window, a bonnet into its vents). Only the panel is film: the
+    // faces split at folds (sharp, or rounded but turning past the angle within a few mm) and the largest part is kept
+    if (ctrl.holes?.length && ctrl.fold) { const inF = new Set(reg.faces), A = topo.area, cs = ctrl.fold, R = Math.max(5, 2 * topo.medianEdge), lab = new Map(), sizes = [];
+      const cen = f => { const a = 3*T0[3*f], b = 3*T0[3*f+1], c = 3*T0[3*f+2]; return [(P0[a]+P0[b]+P0[c])/3, (P0[a+1]+P0[b+1]+P0[c+1])/3, (P0[a+2]+P0[b+2]+P0[c+2])/3]; };
+      const dot = (f, g) => N0[3*f]*N0[3*g] + N0[3*f+1]*N0[3*g+1] + N0[3*f+2]*N0[3*g+2];
+      for (const s0 of [...reg.insideFaces, ...reg.faces]) { if (lab.has(s0)) continue; const id = sizes.length, par = new Map([[s0, -1]]), dist = new Map([[s0, 0]]), q = [s0]; let qi = 0, ar = 0; lab.set(s0, id);
+        const back = f => { let a = f, g = 0; while (g++ < 64) { const p = par.get(a); if (p < 0 || dist.get(f) - dist.get(p) > R) return p < 0 ? a : p; a = p; } return a; };
+        while (qi < q.length) { const f = q[qi++], cf = cen(f); ar += A[f];
+          for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || lab.has(g) || !inF.has(g) || dot(f, g) < cs || dot(back(f), g) < cs) continue;
+            const cg = cen(g); lab.set(g, id); par.set(g, f); dist.set(g, dist.get(f) + Math.hypot(cg[0]-cf[0], cg[1]-cf[1], cg[2]-cf[2])); q.push(g); } }
+        sizes.push(ar); }
+      if (sizes.length > 1) { const big = sizes.indexOf(Math.max(...sizes)), keep = new Set(samples.map(q => q.face));
+        for (const H of ctrl.holes) if (H?.length >= 3) for (const q of sampleOutline(mesh, topo, grid, H, true, step)) keep.add(q.face);
+        // the largest part, the faces the outlines run through, and nothing cut off from them
+        const cand = new Set(reg.faces.filter(f => lab.get(f) === big || keep.has(f))), con = new Set(), st = [];
+        for (const f of cand) if (lab.get(f) === big) { con.add(f); st.push(f); break; }
+        while (st.length) { const f = st.pop(); for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g >= 0 && cand.has(g) && !con.has(g)) { con.add(g); st.push(g); } } }
+        if (samples.every(q => con.has(q.face))) { reg.faces = reg.faces.filter(f => con.has(f)); reg.insideFaces = reg.insideFaces.filter(f => con.has(f)); } } }
     // where the outline runs back along itself (a slit, like the open seam of a band), that line is where a wrapped shape opens
+    // ... and where it runs back past itself with only a narrow gap (narrower than the strip of triangles round the outline,
+    // so the piece closes round there): the seam goes down the middle of that gap
     const slit = () => {
-      const cs = step * 1.5, g = new Map(), key = p => Math.floor(p[0]/cs) + ',' + Math.floor(p[1]/cs) + ',' + Math.floor(p[2]/cs), N = samples.length, out = [];
+      const thr = Math.max(step * 0.6, Math.min(4 * topo.medianEdge, 6)), minGap = 2 * Math.ceil(thr / step) + 8;
+      const cs = Math.max(step * 1.5, thr), g = new Map(), key = p => Math.floor(p[0]/cs) + ',' + Math.floor(p[1]/cs) + ',' + Math.floor(p[2]/cs), N = samples.length, out = [];
       samples.forEach((s, i) => { const k = key(s.point); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); });
-      for (let i = 0; i < N; i++) { const p = samples[i].point, c = [Math.floor(p[0]/cs), Math.floor(p[1]/cs), Math.floor(p[2]/cs)]; let hit = false;
-        for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++) for (let dz = -1; dz <= 1 && !hit; dz++) for (const j of (g.get((c[0]+dx) + ',' + (c[1]+dy) + ',' + (c[2]+dz)) || [])) {
-          const gap = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (gap < 8) continue;
-          const q = samples[j].point; if (Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) < step * 0.6) { hit = true; break; } }
-        if (hit) out.push(p); }
+      for (let i = 0; i < N; i++) { const p = samples[i].point, c = [Math.floor(p[0]/cs), Math.floor(p[1]/cs), Math.floor(p[2]/cs)]; let bq = null, bd = thr;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const j of (g.get((c[0]+dx) + ',' + (c[1]+dy) + ',' + (c[2]+dz)) || [])) {
+          const gap = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (gap < minGap) continue;
+          const q = samples[j].point, dd = Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); if (dd < bd) { bd = dd; bq = q; } }
+        if (bq) { out.push([(p[0] + bq[0]) / 2, (p[1] + bq[1]) / 2, (p[2] + bq[2]) / 2]); pair[i] = 1; } }
       return out.length >= 2 ? out : null;
     };
+    const pair = new Uint8Array(samples.length);
     let hint = null;
     const fl = flatten(mesh, reg.faces, () => (hint = slit()), seamDir, darts, shrink || 0, new Set(samples.map(q => q.face)));
     if (fl.error) return { error: fl.error, samples };
     const uvFace = (f, b) => { const t = fl.lf[fl.localFace.get(f)]; return [b[0]*fl.u[t[0]] + b[1]*fl.u[t[1]] + b[2]*fl.u[t[2]], b[0]*fl.v[t[0]] + b[1]*fl.v[t[1]] + b[2]*fl.v[t[2]]]; };
     let outline = samples.map(s => uvFace(s.face, s.bary));
-    if (fl.seam && fl.seam.length) {
-      // next to the seam the two sides of the cut lie far apart on the flat sheet: follow the outline and keep each sample on the side it came along
-      const Pp = mesh.pos, Tt = mesh.tri, sv = fl.seam.map(v => [Pp[3*v], Pp[3*v+1], Pp[3*v+2]]), rr = Math.max(topo.medianEdge, step) * 3;
+    const Pp0 = mesh.pos, Tt0 = mesh.tri;
+    const affB = (p, f) => { const a = Tt0[3*f]*3, b = Tt0[3*f+1]*3, c = Tt0[3*f+2]*3, e1 = [Pp0[b]-Pp0[a], Pp0[b+1]-Pp0[a+1], Pp0[b+2]-Pp0[a+2]], e2 = [Pp0[c]-Pp0[a], Pp0[c+1]-Pp0[a+1], Pp0[c+2]-Pp0[a+2]], r = [p[0]-Pp0[a], p[1]-Pp0[a+1], p[2]-Pp0[a+2]];
+      const a11 = e1[0]*e1[0]+e1[1]*e1[1]+e1[2]*e1[2], a12 = e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], a22 = e2[0]*e2[0]+e2[1]*e2[1]+e2[2]*e2[2], b1 = r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2], b2 = r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2], det = a11*a22 - a12*a12 || 1e-12;
+      const u = (a22*b1 - a12*b2) / det, v = (a11*b2 - a12*b1) / det; return [1 - u - v, u, v]; };
+    // samples beside a narrow gap: a triangle there can reach across the gap and belong to the other side's film. The film
+    // lies on the inside of the outline, so the sample is placed by the triangle a step inward from it
+    const inward = i => { if (!reg.inSide) return null; const N_ = samples.length, s = samples[i], a_ = samples[(i - 4 + N_) % N_].point, b_ = samples[(i + 4) % N_].point, tt = [b_[0]-a_[0], b_[1]-a_[1], b_[2]-a_[2]], nf = s.face, nn = [topo.normal[3*nf], topo.normal[3*nf+1], topo.normal[3*nf+2]];
+      const l = [nn[1]*tt[2]-nn[2]*tt[1], nn[2]*tt[0]-nn[0]*tt[2], nn[0]*tt[1]-nn[1]*tt[0]], ll = Math.hypot(...l); if (!(ll > 1e-12)) return null;
+      const dq = Math.max(step, topo.medianEdge * 1.5), sg = reg.inSide / ll;
+      for (const k of [1, 2, 3, 5]) { const q3 = [s.point[0] + l[0]*sg*dq*k, s.point[1] + l[1]*sg*dq*k, s.point[2] + l[2]*sg*dq*k], h = closestPoint(mesh, grid, q3, dq * 2, f => fl.localFace.has(f));
+        if (h && h.face !== s.face) return uvFace(h.face, affB(s.point, h.face)); } return null; };
+    // Beside a cut (the seam of a wrapped piece) or a narrow gap the two sides lie apart on the flat sheet, and a triangle
+    // there can belong to the other side. Each such sample gets every place its nearby triangles put it (and the place a
+    // step inside the outline gives); then the whole outline picks one place per sample so that neighbouring samples lie as
+    // far apart on the flat as they do on the model (a best path over the outline: a wrong side shows as a jump)
+    const gapped = hint || slit(), seamV = fl.seam?.length ? fl.seam : null;
+    if (gapped || seamV) {
+      const N = samples.length, rr = Math.max(topo.medianEdge, step) * 3, sv = seamV ? seamV.map(v => [Pp0[3*v], Pp0[3*v+1], Pp0[3*v+2]]) : [];
       const nearSeam = p => { for (const q of sv) if (Math.abs(p[0]-q[0]) < rr && Math.abs(p[1]-q[1]) < rr && Math.abs(p[2]-q[2]) < rr) return true; return false; };
-      const aff = (p, f) => { const a = Tt[3*f]*3, b = Tt[3*f+1]*3, c = Tt[3*f+2]*3, e1 = [Pp[b]-Pp[a], Pp[b+1]-Pp[a+1], Pp[b+2]-Pp[a+2]], e2 = [Pp[c]-Pp[a], Pp[c+1]-Pp[a+1], Pp[c+2]-Pp[a+2]], r = [p[0]-Pp[a], p[1]-Pp[a+1], p[2]-Pp[a+2]];
-        const a11 = e1[0]*e1[0]+e1[1]*e1[1]+e1[2]*e1[2], a12 = e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], a22 = e2[0]*e2[0]+e2[1]*e2[1]+e2[2]*e2[2], b1 = r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2], b2 = r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2], det = a11*a22 - a12*a12 || 1e-12;
-        const u = (a22*b1 - a12*b2) / det, v = (a11*b2 - a12*b1) / det; return [1 - u - v, u, v]; };
-      const near = samples.map(s => nearSeam(s.point)), N = samples.length;
-      let i0 = near.indexOf(false); if (i0 < 0) i0 = 0;
-      let prev = outline[i0];
-      for (let q = 1; q < N; q++) {
-        const i = (i0 + q) % N, s = samples[i];
-        if (near[i]) {
+      const tol = Math.max(step, topo.medianEdge) * 1.5, C = new Array(N), IN = new Int8Array(N).fill(-1); // IN: which place the inward step gave
+      for (let i = 0; i < N; i++) { const s = samples[i], L = [outline[i]];
+        if (pair[i] || (seamV && nearSeam(s.point))) {
+          const add = u => { if (!u) return -1; const k = L.findIndex(w => Math.hypot(w[0]-u[0], w[1]-u[1]) < tol); if (k >= 0) return k; L.push(u); return L.length - 1; };
+          IN[i] = add(inward(i));
           const cand = new Set([s.face]);
-          for (let ring = 0; ring < 2; ring++) for (const f of [...cand]) for (let k = 0; k < 3; k++) { const v = Tt[3*f+k]; for (let z = topo.vfStart[v]; z < topo.vfStart[v+1]; z++) if (fl.localFace.has(topo.vf[z])) cand.add(topo.vf[z]); }
-          let best = null, bc = 1e30;
-          for (const f of cand) {
-            const a = Tt[3*f]*3, b = Tt[3*f+1]*3, c = Tt[3*f+2]*3, cb = closestOnTri(s.point[0], s.point[1], s.point[2], Pp[a], Pp[a+1], Pp[a+2], Pp[b], Pp[b+1], Pp[b+2], Pp[c], Pp[c+1], Pp[c+2]);
-            const d3 = Math.hypot(cb[0]*Pp[a] + cb[1]*Pp[b] + cb[2]*Pp[c] - s.point[0], cb[0]*Pp[a+1] + cb[1]*Pp[b+1] + cb[2]*Pp[c+1] - s.point[1], cb[0]*Pp[a+2] + cb[1]*Pp[b+2] + cb[2]*Pp[c+2] - s.point[2]);
-            if (d3 > topo.medianEdge * 2.5 + step) continue;
-            const uv = uvFace(f, f === s.face ? s.bary : aff(s.point, f)), cost = Math.hypot(uv[0]-prev[0], uv[1]-prev[1]) + 4 * d3;
-            if (cost < bc) { bc = cost; best = uv; }
-          }
-          if (best) outline[i] = best;
-        }
-        prev = outline[i];
-      }
+          for (let ring = 0; ring < 2; ring++) for (const f of [...cand]) for (let k = 0; k < 3; k++) { const v = Tt0[3*f+k]; for (let z = topo.vfStart[v]; z < topo.vfStart[v+1]; z++) if (fl.localFace.has(topo.vf[z])) cand.add(topo.vf[z]); }
+          for (const f of cand) { if (L.length >= 4) break; const a = Tt0[3*f]*3, b = Tt0[3*f+1]*3, c = Tt0[3*f+2]*3, cb = closestOnTri(s.point[0], s.point[1], s.point[2], Pp0[a], Pp0[a+1], Pp0[a+2], Pp0[b], Pp0[b+1], Pp0[b+2], Pp0[c], Pp0[c+1], Pp0[c+2]);
+            const d3 = Math.hypot(cb[0]*Pp0[a] + cb[1]*Pp0[b] + cb[2]*Pp0[c] - s.point[0], cb[0]*Pp0[a+1] + cb[1]*Pp0[b+1] + cb[2]*Pp0[c+1] - s.point[1], cb[0]*Pp0[a+2] + cb[1]*Pp0[b+2] + cb[2]*Pp0[c+2] - s.point[2]);
+            if (d3 > topo.medianEdge * 2.5 + step) continue; add(uvFace(f, f === s.face ? s.bary : affB(s.point, f))); } }
+        C[i] = L; }
+      // start where there is no doubt, then the cheapest path round (and back to the start)
+      let i0 = 0; for (let i = 0; i < N; i++) if (C[i].length === 1) { i0 = i; break; }
+      const d3 = i => { const p = samples[i].point, q = samples[(i + 1) % N].point; return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); };
+      let cost = C[i0].map(() => 0); const back = [];
+      for (let q = 1; q <= N; q++) { const i = (i0 + q) % N, j = (i0 + q - 1) % N, dd = d3(j), nc = [], bk = [];
+        const lean = Math.max(step, 0.3); // the place a step inside gave is usually right: the others cost a little each
+        C[i].forEach((u, ui) => { let bc = Infinity, bi = 0; C[j].forEach((w, k) => { const c = cost[k] + Math.abs(Math.hypot(u[0]-w[0], u[1]-w[1]) - dd); if (c < bc) { bc = c; bi = k; } }); nc.push(bc + (IN[i] >= 0 && ui !== IN[i] ? lean : 0)); bk.push(bi); });
+        cost = nc; back.push(bk); }
+      let k = 0; // back at i0: its first (only, when unambiguous) place
+      for (let q = N; q >= 1; q--) { const i = (i0 + q) % N; if (q < N) outline[i] = C[i][k]; k = back[q - 1][k]; }
     }
     // darts: open each into its V on the flat outline, where the outline passes the dart's start
     const dartInfo = [];
@@ -13806,7 +13880,8 @@ function prepModel(raw, sc) {
     if (g.length) ghost = new Float32Array(g); // the surface as it was where the fill changed it: shown in Bumps mode to compare
     mesh = { pos: Array.isArray(mesh.pos) ? Array.from(f.pos) : f.pos, tri: mesh.tri }; }
   const L = Math.min(Math.max(diag / 260, 0.6), 8);
-  if (mesh.tri.length / 3 < 350000) mesh = Core.subdivide(mesh, L, 400000);
+  // always: dense meshes from CAD often still have long thin triangles (whole tube lengths), which cuts can't follow
+  { const nf = mesh.tri.length / 3; mesh = Core.subdivide(mesh, L, Math.max(400000, Math.min(900000, Math.round(nf * 2.2)))); }
   const topo = Core.topology(mesh); mesh._topo = topo;
   const grid = Core.buildGrid(mesh, Math.max(L, topo.medianEdge) * 2); grid.L = L;
   const bvh = Core.buildBVH(mesh);
@@ -15462,7 +15537,7 @@ function loadProject(text, fname) {
     S.projectPresets = Array.isArray(pj.presets) ? pj.presets : [];
     if (S.views.length) flyTo(S.views[0].pos, S.views[0].target);
     // images on decals: data URLs of images only, each by its own id
-    const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) imgIds.set(k, registerImage(v));
+    const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v)) { const id = registerImage(v); if (id) imgIds.set(k, id); }
     for (const dd of pj.decals || []) dd._art = cleanArt(dd.art, imgIds);
     restoreDecals(pj.decals || [], null, fname);
   };
@@ -15672,17 +15747,39 @@ const esc = s => String(s).replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;',
 $('#secHist').addEventListener('toggle', renderHistory);
 
 // ---------- mirror ----------
+// the axis the model is mirror-symmetric across: points reflected through the middle of each axis land back on the
+// surface for the right one (a bike's narrowest axis, but a car's width, not its height). Else the narrowest axis
+function autoMirrorAxis(m) {
+  if (m._symAuto != null) return m._symAuto;
+  const ext = [0,1,2].map(k => m.mx[k] - m.mn[k]), P = m.mesh.pos, nv = P.length / 3, n = Math.min(150, nv), step = Math.max(1, Math.floor(nv / n)), err = [], R = m.diag * 0.008;
+  for (let k = 0; k < 3; k++) { const c = (m.mn[k] + m.mx[k]) / 2, e = [];
+    for (let i = 0; i < nv; i += step) { const q = [P[3*i], P[3*i+1], P[3*i+2]]; q[k] = 2 * c - q[k]; const h = Core.closestPoint(m.mesh, m.grid, q, R);
+      e.push(h ? Math.hypot(h.point[0] - q[0], h.point[1] - q[1], h.point[2] - q[2]) : R); }
+    e.sort((a, b) => a - b); err.push(e[Math.floor(e.length / 2)]); }
+  const best = err.indexOf(Math.min(...err));
+  return (m._symAuto = err[best] < R * 0.5 ? best : ext.indexOf(Math.min(...ext)));
+}
 function mirrorPlane() {
   const m = S.model; if (!m) return null;
   const ext = [0,1,2].map(k => m.mx[k] - m.mn[k]);
-  const k = S.mirrorAxis === 'auto' ? (m.sym ?? ext.indexOf(Math.min(...ext))) : { x: 0, y: 1, z: 2 }[S.mirrorAxis];
+  const k = S.mirrorAxis === 'auto' ? (m.sym ?? autoMirrorAxis(m)) : { x: 0, y: 1, z: 2 }[S.mirrorAxis];
   return { k, c: k === m.sym ? 0 : (m.mn[k] + m.mx[k]) / 2 }; // an auto-aligned scan has its fitted mirror plane at 0
+}
+// a point's mirror image on the surface: along the mirrored surface direction onto the other side, so neighbouring points
+// stay in order and a narrow gap stays open even where the two sides of the model differ a little; else the nearest point
+function mirrorOnto(p, face) {
+  const M = S.model, { mesh, grid, topo } = M, q = reflect(p), pl = mirrorPlane();
+  if (M.bvh && face != null && topo.normal) { const N = topo.normal, n = [N[3*face], N[3*face+1], N[3*face+2]]; n[pl.k] = -n[pl.k]; let best = null;
+    for (const sg of [1, -1]) { const o = [q[0] + n[0] * 6 * sg, q[1] + n[1] * 6 * sg, q[2] + n[2] * 6 * sg], d = [-n[0] * sg, -n[1] * sg, -n[2] * sg], h = Core.rayBVH(M.bvh, mesh, o, d);
+      if (h && h.t < 14) { const pt = [o[0] + d[0] * h.t, o[1] + d[1] * h.t, o[2] + d[2] * h.t], e = Math.hypot(pt[0] - q[0], pt[1] - q[1], pt[2] - q[2]); if (!best || e < best.e) best = { point: pt, face: h.face, e }; } }
+    if (best && best.e < 8) return best; }
+  return Core.closestPoint(mesh, grid, q, 80);
 }
 function reflect(p) { const pl = mirrorPlane(), q = p.slice(); q[pl.k] = 2 * pl.c - q[pl.k]; return q; }
 function twinCtrl(d) {
   const { mesh, grid } = S.model;
   return d.ctrl.map(c => {
-    const h = Core.closestPoint(mesh, grid, reflect(c.p), 80);
+    const h = mirrorOnto(c.p, c.face);
     return { p: h.point, face: h.face, type: c.type, hin: c.hin && reflect(c.hin), hout: c.hout && reflect(c.hout) };
   });
 }
@@ -15788,7 +15885,7 @@ function loopCtrl(d, seq) {
     const c = C[i];
     if (!c.plane) {
       if (!m) out.push({ ...c, map: { o: i, m: false } });
-      else { const h = Core.closestPoint(mesh, grid, reflect(c.p), 80); out.push({ p: h.point, face: h.face, type: c.type, broken: c.broken, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: i, m: true } }); }
+      else { const h = mirrorOnto(c.p, c.face); out.push({ p: h.point, face: h.face, type: c.type, broken: c.broken, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: i, m: true } }); }
       return;
     }
     const Pv = seq[(q - 1 + N) % N], Nx = seq[(q + 1) % N], pc = C[Pv.i], xc = C[Nx.i], e = { ...c, map: { o: i, m: m && origIn.has(i) } }; // a centre-line point counts as mirrored only where it shows up twice (along a seam)
@@ -15796,11 +15893,19 @@ function loopCtrl(d, seq) {
     if (pc.plane || xc.plane) {
       const H = Core.handlesFor(C, i, d.closed); e.type = 'bezier'; e.broken = true;
       e.hin = pc.plane ? third(c.p, pc.p) : (!Pv.m ? H[0] : reflect(H[1])); e.hout = xc.plane ? third(c.p, xc.p) : (!Nx.m ? H[1] : reflect(H[0]));
+      // an open seam on the centre line: each side keeps a hair's breadth off the line (OPEN_SEAM in all), so the two edges
+      // of the cut never lie on top of each other and the film opens cleanly there
+      const pl = mirrorPlane(), sg = halfSide(d) * (m ? -1 : 1);
+      if (pl && sg) { const o = [0, 0, 0]; o[pl.k] = sg * OPEN_SEAM / 2; const h = Core.closestPoint(mesh, grid, v3.add(c.p, o), 5);
+        if (h) { const t = v3.sub(h.point, c.p); e.p = h.point; e.face = h.face; e.hin = v3.add(e.hin, t); e.hout = v3.add(e.hout, t); } }
     } else if (ptype(c) === 'bezier' && c.hin && c.hout) { e.hin = !Pv.m ? c.hin : reflect(c.hout); e.hout = !Nx.m ? c.hout : reflect(c.hin); }
     out.push(e);
   });
   return out;
 }
+const OPEN_SEAM = 0.5; // mm between the two edges of a seam left open on the centre line
+// which side of the centre plane the drawn half lies on (+1 / −1), from its points off the line
+function halfSide(d) { const pl = mirrorPlane(); if (!pl) return 0; let t = 0; for (const c of d.ctrl) if (!c.plane) t += c.p[pl.k] - pl.c; return t > 0 ? 1 : t < 0 ? -1 : 0; }
 const loopSize = l => { const P = l.map(m => m.p), c = [0, 1, 2].map(k => P.reduce((a, p) => a + p[k], 0) / P.length); return P.reduce((a, p) => a + Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]), 0) / P.length; };
 function mergedCtrl(d) {
   if (!d.mirror || !S.model || d.seamOpen) return null;
@@ -15840,7 +15945,7 @@ function mirrorLoop(d, A, B) {
     out.push(m);
   });
   for (let q = half.length - 2; q >= 1; q--) {
-    const c = out[q], h = Core.closestPoint(mesh, grid, reflect(c.p), 80);
+    const c = out[q], h = mirrorOnto(c.p, c.face);
     out.push({ p: h.point, face: h.face, type: c.type, hin: c.hout && reflect(c.hout), hout: c.hin && reflect(c.hin), map: { o: half[q], m: true } });
   }
   return out;
@@ -16594,7 +16699,7 @@ const UNWRAPS = (() => {
         q.onerror = () => res(0); } catch (e) { res(0); } }); },
   };
 })();
-const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(5)).join(',') : v ?? '').join(';')).join('|');
+const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(5)).join(',') : v ?? '').join(';')).join('|') + (ctrl.holes?.length ? 'H' + (ctrl.fold || 0).toFixed(4) + ctrl.holes.map(H => H.map(c => c.p.map(x => x.toFixed(3)).join(',')).join(';')).join('/') : '');
 function solveOne(ctrl, flip, dir, darts) {
   const sh = filmShrink(), key = (sh ? 'T' + sh.toFixed(4) : '') + solveKey(ctrl, flip, dir, darts), hit = SOLVES.get(key);
   if (hit && hit.model === S.model) { SOLVES.delete(key); SOLVES.set(key, hit); return hit.r; }
@@ -16704,21 +16809,23 @@ function solveNow(d) {
   const mc = mergedCtrl(d), dir = d.seamDir || null;
   if (d.darts?.length && !S.model?.noAuto) autoDartV(d);
   let nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null;
-  d.res = solveOne(mc || d.ctrl, d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
+  // the openings drawn inside it (a window in a door, vents in a bonnet) are left out of the unwrap: the film has holes there
+  const kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.map(h => tw ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
-    const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(mc || d.ctrl, d.flip, dir, dts0);
+    const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts0);
     if (r0 && !r0.error && (!d.res || d.res.error || r0.stretchMax < d.res.stretchMax - 1e-4)) { d.res = r0; nd = []; dts = dts0; d.notchNoHelp = true; } }
   const ndx = dts ? dts.map((p, i) => p.ni != null ? { i, ni: p.ni, mir: p.mir, L: d.notches[p.ni]?.L, a: d.notches[p.ni]?.a || 0, m: d.notches[p.ni]?.m.join(',') } : null).filter(Boolean) : []; // as it was unwrapped // which cut of the unwrap is which notch's slit
   if (d.res) d.res.ndx = ndx;
   d.ringHoles = mc?.holes?.length ? mc.holes.map(h => ({ ctrl: h, res: solveOne(h, false), virtual: true })) : null;
   if (mc) d.twin = null;
-  else if (d.mirror) { const tc = twinCtrl(d), pl = mirrorPlane(), td = dir && pl ? dir.map((v, k) => k === pl.k ? -v : v) : dir; d.twin = { ctrl: tc, res: solveOne(tc, d.flip, td, dts && pl ? dts.map(p => Object.assign(p.map(reflect), { v: p.v })) : null) }; } else d.twin = null;
+  else if (d.mirror) { const tc = twinCtrl(d), pl = mirrorPlane(), td = dir && pl ? dir.map((v, k) => k === pl.k ? -v : v) : dir; d.twin = { ctrl: tc, res: solveOne(withHoles(tc, true), d.flip, td, dts && pl ? dts.map(p => Object.assign(p.map(reflect), { v: p.v })) : null) }; } else d.twin = null;
   if (!mc && d.twin?.res) d.twin.res.ndx = ndx;
   updateDecalVisual(d, false);
   if (d.partOf && !S.recomputing && !S.restoring) queueCombo(d.partOf.cid); // one of its parts changed
   // it closed around a tube: ask once where the seam should go (a live combination's pieces are asked when they are applied)
   const band = !!d.mergedMap?.band;
-  if (isWrapped(d) && !(band ? runsSet(d) : d.seamDir) && !d.seamAsked && !S.restoring && !S.recomputing && d.liveOf == null && !d.partOf) { d.seamAsked = true; setTimeout(() => band ? askRuns(d) : askSeam(d), 60); }
+  if (isWrapped(d) && !d.holeOf && !(band ? runsSet(d) : d.seamDir) && !d.seamAsked && !S.restoring && !S.recomputing && d.liveOf == null && !d.partOf) { d.seamAsked = true; setTimeout(() => band ? askRuns(d) : askSeam(d), 60); }
 }
 // wrapped all the way round; a seam that follows a slit drawn into the outline stays where it was drawn
 const isWrapped = d => !!((d.res?.seamEdges?.length && !d.res.slitSeam) || d.mergedMap?.band);
@@ -17619,14 +17726,18 @@ function tubeAt(hit) {
   const tubes = S.source?.tubes, rec = tubes && toTube(hit.p, tubes);
   if (rec && rec.err < 4) { const tb = tubes.find(t => t.name === rec.name), b = tubeBasis(tb); u = [b.u.x, b.u.y, b.u.z]; const a = [b.A.x, b.A.y, b.A.z]; c0 = v3.add(a, v3.mul(u, rec.sA)); R = v3.len(v3.sub(hit.p, c0)); }
   else { // the normals round a tube all lie across its axis: the axis is the direction they leave out
-    const T = mesh.tri, P = mesh.pos, seen = new Set([hit.face]), st = [hit.face], C = [0, 0, 0, 0, 0, 0, 0, 0, 0], pts = [], rad = 30;
+    const T = mesh.tri, P = mesh.pos; let ev = null, tr = 0, pts = [];
+    // the patch round the spot: wider until it bends round (the long flat side of an aero tube needs a wide one)
+    for (const rad of [30, 60, 100]) { const seen = new Set([hit.face]), st = [hit.face], C = [0, 0, 0, 0, 0, 0, 0, 0, 0]; pts = [];
     while (st.length) { const f = st.pop(), a = topo.area[f], n = [N[3*f], N[3*f+1], N[3*f+2]];
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3*i+j] += a * n[i] * n[j];
       const c = [0, 1, 2].map(d => (P[3*T[3*f]+d] + P[3*T[3*f+1]+d] + P[3*T[3*f+2]+d]) / 3); pts.push([c, n, a]);
       for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || seen.has(g)) continue; seen.add(g);
         const cg = [0, 1, 2].map(d => (P[3*T[3*g]+d] + P[3*T[3*g+1]+d] + P[3*T[3*g+2]+d]) / 3); if (v3.len(v3.sub(cg, hit.p)) < rad) st.push(g); } }
-    const ev = eig3(C), tr = ev.val[0] + ev.val[1] + ev.val[2]; if (!(tr > 0)) return null;
-    if (ev.val[0] > 0.08 * tr || ev.val[1] < 0.15 * tr) return null; // flat, or not curved round one direction
+    ev = eig3(C); tr = ev.val[0] + ev.val[1] + ev.val[2]; if (!(tr > 0)) return null;
+    if (ev.val[0] > 0.08 * tr) return null; // curved both ways: not a tube
+    if (ev.val[1] >= 0.15 * tr) break; } // curved round one direction: a tube
+    if (ev.val[1] < 0.15 * tr) return null; // flat
     u = ev.vec[0];
     // centre: where the normals point from (least squares: the point closest to all the normal lines)
     const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], bb = [0, 0, 0];
@@ -17638,27 +17749,54 @@ function tubeAt(hit) {
   if (!(R > 2)) return null;
   const perp = (w, e) => v3n(v3.sub(e, v3.mul(w, v3.dot(e, w))));
   // one ring at centre c, axis w, frame e1: the surface straight out from the axis at NA angles
-  const ring = (c, w, e1, Rg) => { const e2 = v3cross(w, e1), out = [];
+  const ring = (c, w, e1, Rg, loose) => { const e2 = v3cross(w, e1), out = [];
     for (let i = 0; i < NA; i++) { const a = 2 * Math.PI * i / NA, dir = v3.add(v3.mul(e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
-      const h = Core.closestPoint(mesh, grid, v3.add(c, v3.mul(dir, Rg)), Rg * 0.6, onPiece); if (!h) return null;
+      if (M.bvh) { // straight out from the centre to the wall: any cross-section that the centre sees all round (round, oval, aero)
+        const hr = Core.rayBVH(M.bvh, mesh, c, dir); if (!hr || !onPiece(hr.face) || hr.t < Rg * (loose ? 0.15 : 0.3) || hr.t > Rg * (loose ? 4 : 2.6)) return null;
+        const n = [N[3*hr.face], N[3*hr.face+1], N[3*hr.face+2]]; if (Math.abs(v3.dot(n, w)) > (loose ? 0.6 : 0.5) || Math.abs(v3.dot(n, dir)) < 0.08) return null;
+        out.push({ p: v3.add(c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }); continue; }
+      const h = Core.closestPoint(mesh, grid, v3.add(c, v3.mul(dir, Rg)), Rg * (loose ? 1.6 : 0.6), onPiece); if (!h) return null;
       const r = v3.sub(h.point, c), al = v3.dot(r, w), n = [N[3*h.face], N[3*h.face+1], N[3*h.face+2]];
-      if (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4) return null;
+      if (loose ? Math.abs(v3.dot(n, w)) > 0.5 : (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4)) return null;
       out.push({ p: h.point, face: h.face, r: v3.len(v3.sub(r, v3.mul(w, al))) }); }
     return out; };
   let e1 = perp(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]);
-  const r0 = ring(c0, u, e1, R); if (!r0) return null;
-  const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length, cen = r => v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length);
-  const m0 = mean(r0), prof0 = r0.map(q => q.r / m0); c0 = cen(r0); // the centre of the cross-section, for oval tubes too
+  const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length;
+  // the centre of a ring: the centroid of the area it closes (the same wherever the rays came from), across the axis w
+  const cen = (r, w) => { const o = r[0].p; let A = 0, C = [0, 0, 0];
+    for (let i = 1; i + 1 < r.length; i++) { const a = v3.sub(r[i].p, o), b = v3.sub(r[i + 1].p, o), t = v3.dot(v3cross(a, b), w) / 2; A += t; C = v3.add(C, v3.mul(v3.add(a, b), t / 3)); }
+    if (!(Math.abs(A) > 1e-9)) return v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length);
+    const c = v3.add(o, v3.mul(C, 1 / A)), m = v3.mul(r.reduce((s, q) => v3.add(s, q.p), [0, 0, 0]), 1 / r.length); return v3.add(c, v3.mul(w, v3.dot(v3.sub(m, c), w))); };
+  // the first ring, centred on the cross-section itself (the normals of an oval tube don't meet in one point, and from the
+  // tight end of an oval they point to a spot well off the middle): loose rings first, then the real one
+  for (let it = 0; it < 6; it++) { const rl = ring(c0, u, e1, R, true); if (!rl) break; const cc = cen(rl, u), mv = v3.len(v3.sub(cc, c0)); c0 = cc;
+    R = rl.reduce((s, q) => s + v3.len(v3.sub(q.p, cc)), 0) / NA; if (mv < 0.02) break; }
+  let r0 = ring(c0, u, e1, R); if (!r0) return null;
+  for (let it = 0; it < 4; it++) { const cc = cen(r0, u); if (v3.len(v3.sub(cc, c0)) < 0.01) break; const r1 = ring(cc, u, e1, mean(r0)); if (!r1) break; c0 = cc; r0 = r1; }
+  const m0 = mean(r0), prof0 = r0.map(q => q.r / m0); c0 = cen(r0, u);
+  // how rough the surface is (a scan, a coarse mesh): the ring against itself smoothed; the tests below allow for it
+  const sm0 = r0.map((_, i) => (r0[(i + NA - 2) % NA].r + r0[(i + NA - 1) % NA].r + r0[i].r + r0[(i + 1) % NA].r + r0[(i + 2) % NA].r) / 5);
+  const sig = Math.sqrt(r0.reduce((s, q, i) => s + (q.r - sm0[i]) ** 2, 0) / NA);
   const h = Math.max(1, Math.min(3, m0 / 8)), slices = [{ s: 0, c: c0, w: u, e1, ring: r0, m: m0 }];
-  for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0];
+  const nW = Math.max(6, Math.round(24 / h)), tolC = Math.max(0.2, 0.008 * m0, 1.5 * sig);
+  for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0], H = [r0.map(q => q.r)];
+    // a radius smoothed over 3 slices and 3 angles (slice j counted back from the newest)
+    const smR = (j, i) => { let t = 0; for (let a = j - 1; a <= j + 1; a++) { const R_ = H[H.length - 1 - a]; t += R_[(i + NA - 1) % NA] + R_[i] + R_[(i + 1) % NA]; } return t / 9; };
     for (let k = 0; k < 4000; k++) { const cn = v3.add(c, v3.mul(w, h)), r = ring(cn, v3.mul(w, dirS), f1, m); if (!r) break; // rings always turn the same way round the axis
-      const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m)) break; // the size jumps: a joint or a flare
+      const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m, 3 * sig)) break; // the size jumps: a joint or a flare
       // a steady taper is fine; one that starts to bend (a rounded end, a blend) isn't: the size against the straight line
       // through the stretch before (so a slow start of the bend adds up instead of hiding step by step)
-      if (ms.length >= 30) { const a = ms[ms.length - 30], b = ms[ms.length - 10]; if (Math.abs(mm - (b + (b - a) / 2)) > Math.max(0.05, 0.004 * m)) break; }
-      ms.push(mm);
-      const tolA = Math.max(0.2, 0.008 * mm); if (r.some((q, i) => Math.abs(q.r - prof0[i] * mm) > tolA)) break; // the shape changes on one side: a fillet starts
-      const cc = cen(r); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
+      const n30 = Math.round(30 / h), n10 = Math.round(10 / h);
+      if (ms.length >= n30) { const a = ms[ms.length - n30], b = ms[ms.length - n10]; if (Math.abs(mm - (b + (b - a) * n10 / (n30 - n10))) > Math.max(0.08, 0.005 * m, sig)) break; }
+      ms.push(mm); H.push(r.map(q => q.r));
+      // the shape may change slowly along the tube (tubes taper and go oval), but not suddenly on one side: a fillet starts.
+      // Near the start: against the first ring, allowing a little change per mm. Further on: each angle against the straight
+      // line through the stretch before it
+      const tol0 = Math.max(0.25, 0.01 * mm, 4 * sig) + 0.015 * (s + h); if (r.some((q, i) => Math.abs(q.r - prof0[i] * mm) > tol0)) break;
+      if (H.length >= nW + 3) { const jb = Math.round(nW / 2) + 1, ja = nW + 1; let bad = false;
+        for (let i = 0; i < NA && !bad; i++) { const a = smR(ja, i), b = smR(jb, i), pr = b + (b - a) * (jb - 1) / (ja - jb); if (Math.abs(smR(1, i) - pr) > tolC) bad = true; }
+        if (bad) break; }
+      const cc = cen(r, w); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
       w = v3n(v3.add(v3.mul(w, 0.6), v3.mul(wn, 0.4))); f1 = perp(w, f1); prevC = cc; c = cc; m = mm; s += h;
       slices.push({ s: s * dirS, c: cc, w: v3.mul(w, dirS), e1: f1, ring: r, m: mm }); } }
   slices.sort((a, b) => a.s - b.s);
@@ -17683,31 +17821,98 @@ function eig3(A) {
 // the outline of a tube wrap: round one end, along the seam, round the other end, back along the seam (a thin gap between)
 function tubePlan(tb) {
   // the ends stop short of where the joint starts to round out (it is found a little way into that rounding), then the gap
-  const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st, lo = S0[0].s + back, hi = S0[S0.length - 1].s - back;
+  const S0 = tb.slices, st = S0.length > 1 ? S0[1].s - S0[0].s : 1, back = Math.max(0, areaOpt.gap) + 1.5 + st;
+  // where the joints start to round out: the walk stops a little way into that, so the ends are checked again against the
+  // tube's own shape (each angle's distance from the axis along the middle stretch, fitted with a gentle curve: tapers and
+  // slowly changing sections fit it, a blend into a joint doesn't)
+  let s0 = S0[0].s, s1 = S0[S0.length - 1].s;
+  if (S0.length >= 14) { const n = S0.length, i0 = Math.floor(n * 0.15), i1 = Math.ceil(n * 0.85), NA_ = tb.NA, mm = S0[n >> 1].m;
+    const fits = []; for (let i = 0; i < NA_; i++) { const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], b = [0, 0, 0];
+      for (let j = i0; j < i1; j++) { const x = (S0[j].s - S0[n >> 1].s) / 100, r = S0[j].ring[i].r, v = [1, x, x * x]; for (let p = 0; p < 3; p++) { b[p] += v[p] * r; for (let q = 0; q < 3; q++) A[3*p+q] += v[p] * v[q]; } }
+      fits.push(solve3(A, b)); }
+    if (fits.every(Boolean)) { const tol = Math.max(0.25, 0.012 * mm);
+      const dev = j => { const x = (S0[j].s - S0[n >> 1].s) / 100; let d = 0; for (let i = 0; i < NA_; i++) { const c = fits[i]; d = Math.max(d, Math.abs(S0[j].ring[i].r - (c[0] + c[1] * x + c[2] * x * x))); } return d; };
+      let a = i0; while (a > 0 && dev(a - 1) <= tol) a--; let z = i1 - 1; while (z < n - 1 && dev(z + 1) <= tol) z++;
+      s0 = S0[a].s; s1 = S0[z].s; } }
+  const lo = s0 + back, hi = s1 - back;
   const use = S0.filter(q => q.s >= lo && q.s <= hi); if (use.length < 3) return null;
-  const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85; // seat and head tubes: the seam at the back
-  const want = { down: [0, -1, 0], up: [0, 1, 0], rear: [-1, 0, 0], front: [1, 0, 0] }[areaOpt.seam === 'auto' ? (axisUp ? 'rear' : 'down') : areaOpt.seam] || [0, -1, 0];
-  // the seam angle: where the surface faces most the way asked, over the whole length
-  let best = 0, bs = -1e9; for (let i = 0; i < NA; i++) { let sc = 0; for (const q of use) sc += v3.dot(v3n(v3.sub(q.ring[i].p, q.c)), want); if (sc > bs) { bs = sc; best = i; } }
-  const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(q.e2 || e2, Math.sin(a)));
-    const h = Core.closestPoint(S.model.mesh, S.model.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, f => S.model.topo.piece[f] === S.model.topo.piece[q.ring[0].face]); return h ? { p: h.point, face: h.face } : null; };
-  const a0 = 2 * Math.PI * best / NA, half = Math.max(0.1, areaOpt.sgap) / 2 / tb.R, A1 = a0 + half, A2 = a0 + 2 * Math.PI - half;
-  const steps = 24, first = use[0], last = use[use.length - 1], pts = [];
+  const NA = tb.NA, mid = use[Math.floor(use.length / 2)], axisUp = Math.abs(mid.w[1]) > 0.85;
+  const sd = seamDir(tb, mid, axisUp), want = sd.dir;
+  // the seam angle: the way asked, across the tube (in each slice's own frame, averaged over the whole length)
+  let sx = 0, sy = 0; for (const q of use) { const e2 = v3cross(q.w, q.e1), wp = v3.sub(want, v3.mul(q.w, v3.dot(want, q.w))); sx += v3.dot(wp, q.e1); sy += v3.dot(wp, e2); }
+  const M_ = S.model, pieceOf = f => M_.topo.piece[f] === M_.topo.piece[mid.ring[0].face];
+  // a point on the wall at angle a of slice q: straight out from the centre (so oval and aero tubes keep their seam lines
+  // apart and parallel), else the nearest surface point
+  const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
+    if (M_.bvh) { const hr = Core.rayBVH(M_.bvh, M_.mesh, q.c, dir); if (hr && pieceOf(hr.face) && hr.t < q.m * 3) return { p: v3.add(q.c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }; }
+    const h = Core.closestPoint(M_.mesh, M_.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, pieceOf); return h ? { p: h.point, face: h.face, r: v3.len(v3.sub(h.point, q.c)) } : null; };
+  const a0 = Math.atan2(sy, sx), g2 = Math.max(0.1, areaOpt.sgap) / 2;
+  // the two seam edges sit sgap apart on the surface: the angle that takes depends on the wall's distance there
+  const hw = q => { const h = at(q, a0); return g2 / Math.max(1, h ? h.r : tb.R); };
+  const A1 = a0, A2 = a0 + 2 * Math.PI; // offsets added per slice below
+  const steps = 36, first = use[0], last = use[use.length - 1], pts = [];
   const push = (h, type) => { if (!h) throw 0; pts.push({ p: h.p, face: h.face, type }); };
   try {
-    for (let i = 0; i <= steps; i++) push(at(first, A1 + (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the first end
-    const along = use.filter((_, k) => k > 0 && k < use.length - 1 && k % Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s))) === 0);
-    for (const q of along) push(at(q, A2), 'auto'); // along the seam
-    for (let i = 0; i <= steps; i++) push(at(last, A2 - (A2 - A1) * i / steps), i === 0 || i === steps ? 'corner' : 'auto'); // round the other end, back
-    for (const q of [...along].reverse()) push(at(q, A1), 'auto'); // and back along the other side of the seam
+    const hf = hw(first), hl = hw(last);
+    for (let i = 0; i <= steps; i++) push(at(first, A1 + hf + (A2 - A1 - 2 * hf) * i / steps), 'corner'); // round the first end (straight runs between close points: a smooth curve could bend across the narrow gap)
+    const every = Math.max(1, Math.round(15 / Math.max(1e-6, use[1].s - use[0].s)));
+    const along = use.filter((_, k) => k > 0 && k < use.length - 1 && (k % every === 0 || k <= 2 || k >= use.length - 3)); // close together next to the ends, where the seam meets the end rings
+    // along the seam: straight runs (smooth ones could wander across the narrow gap)
+    for (const q of along) push(at(q, A2 - hw(q)), 'corner');
+    for (let i = 0; i <= steps; i++) push(at(last, A2 - hl - (A2 - A1 - 2 * hl) * i / steps), 'corner'); // round the other end, back
+    for (const q of [...along].reverse()) push(at(q, A1 + hw(q)), 'corner'); // and back along the other side of the seam
   } catch (e) { return null; }
-  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use };
+  const seam = use.map(q => at(q, a0)).filter(Boolean);
+  let area = 0; for (let k = 1; k < use.length; k++) { const q = use[k], ds = q.s - use[k - 1].s; let per = 0; for (let i = 0; i < q.ring.length; i++) per += v3.len(v3.sub(q.ring[(i + 1) % q.ring.length].p, q.ring[i].p)); area += per * ds; }
+  return { kind: 'tube', ctrl: pts, name: tb.name, len: last.s - first.s, R: tb.R, tb, use, seam, seamWhy: sd.why, area };
 }
+// which way the seam faces. Auto: a tube on the centre plane gets it on the centre line (underneath, or on an upright tube
+// the side facing into the frame); a tube to one side (stays, fork legs) gets it on the inside, facing the wheel
+function seamDir(tb, mid, axisUp) {
+  const fixed = { down: [0, -1, 0], up: [0, 1, 0], rear: [-1, 0, 0], front: [1, 0, 0] }, pl = mirrorPlane(), M = S.model;
+  const into = () => { const c = [0, 1, 2].map(k => (M.mn[k] + M.mx[k]) / 2), d = v3.sub(c, mid.c); return v3.len(d) > 1e-6 ? v3n(d) : [-1, 0, 0]; };
+  const onPlane = pl && Math.abs(mid.c[pl.k] - pl.c) < Math.max(3, 0.35 * mid.m);
+  const inward = () => { const d = [0, 0, 0]; d[pl.k] = mid.c[pl.k] > pl.c ? -1 : 1; return d; };
+  const centre = () => { const n = [0, 0, 0]; n[pl.k] = 1; const d = v3n(v3cross(n, mid.w)), pref = axisUp ? into() : [0, -1, 0]; return v3.dot(d, pref) >= 0 ? d : v3.mul(d, -1); };
+  const o = areaOpt.seam;
+  if (o === 'auto' || o === 'centre' || o === 'inside') {
+    if (pl && onPlane && o !== 'inside') return { dir: centre(), why: axisUp ? 'centreIn' : 'centreDown' };
+    if (pl && !onPlane && o !== 'centre') return { dir: inward(), why: 'inside' };
+    if (pl && o === 'inside') return { dir: centre(), why: axisUp ? 'centreIn' : 'centreDown' }; // a centre tube has no inside: the centre line
+    return axisUp ? { dir: into(), why: 'in' } : { dir: fixed.down, why: 'down' };
+  }
+  return { dir: fixed[o] || fixed.down, why: o };
+}
+const SEAM_WHY = { centreDown: 'Seam on the centre line, underneath', centreIn: 'Seam on the centre line, facing into the frame', inside: 'Seam on the inside, facing the wheel', in: 'Seam facing into the frame', down: 'Seam underneath', up: 'Seam on top', rear: 'Seam at the back', front: 'Seam at the front' };
 // what a click at this point would make: a surface up to its edges, or a tube wrap
+// how much one way an area faces: the length of its area-weighted mean normal (1 = flat, about 0 = all the way round)
+function sheetLike(C, L) { const c = C.facing || (C.facing = new Map()); if (c.has(L)) return c.get(L);
+  const N = S.model.topo.normal, A = S.model.topo.area, F = labelFaces(C, L); let x = 0, y = 0, z = 0, a = 0;
+  for (const f of F) { x += N[3*f] * A[f]; y += N[3*f+1] * A[f]; z += N[3*f+2] * A[f]; a += A[f]; }
+  const r = a > 0 && Math.hypot(x, y, z) / a > 0.5; c.set(L, r); return r; }
+// the area round a point up to its edges: no sharp crease, and no fold either. A rounded fold (a door skin turning into
+// the channel round its window, a bonnet's edge rolled under) bends little from one triangle to the next, but a lot
+// within a few mm: each step is compared with the surface a short way back along the way it was reached
+function foldRegion(C, L, f0) {
+  const fr = C.fold || (C.fold = { L: -1, set: null, F: null });
+  if (fr.L === L && fr.set.has(f0)) return fr.F;
+  const M = S.model, N = M.topo.normal, fnb = M.topo.fnb, T = M.mesh.tri, P = M.mesh.pos, cs = Math.cos(areaOpt.ang * Math.PI / 180), R = Math.max(5, 2 * M.topo.medianEdge);
+  const cen = f => { const a = 3*T[3*f], b = 3*T[3*f+1], c = 3*T[3*f+2]; return [(P[a]+P[b]+P[c])/3, (P[a+1]+P[b+1]+P[c+1])/3, (P[a+2]+P[b+2]+P[c+2])/3]; };
+  const par = new Map([[f0, -1]]), dist = new Map([[f0, 0]]), q = [f0]; let qi = 0;
+  const back = f => { let a = f, g = 0; while (g++ < 64) { const p = par.get(a); if (p < 0 || dist.get(f) - dist.get(p) > R) return p < 0 ? a : p; a = p; } return a; };
+  while (qi < q.length) { const f = q[qi++], cf = cen(f);
+    for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g < 0 || par.has(g) || C.lab[g] !== L) continue;
+      if (N[3*f]*N[3*g] + N[3*f+1]*N[3*g+1] + N[3*f+2]*N[3*g+2] < cs) continue;
+      const a = back(f); if (N[3*a]*N[3*g] + N[3*a+1]*N[3*g+1] + N[3*a+2]*N[3*g+2] < cs) continue;
+      const cg = cen(g); par.set(g, f); dist.set(g, dist.get(f) + Math.hypot(cg[0]-cf[0], cg[1]-cf[1], cg[2]-cf[2])); q.push(g); } }
+  fr.L = L; fr.F = q; fr.set = new Set(q); return q;
+}
 function areaPlan(hit) {
   const M = S.model, C = creaseLabels(), L = C.lab[hit.face], pa = C.pieceA.get(M.topo.piece[hit.face]) || 1;
-  if (C.area[L] < 0.6 * pa) {
-    const F = labelFaces(C, L), inR = f => C.lab[f] === L, loops = regionLoops(inR, F).sort((a, b) => loopLen(b) - loopLen(a));
+  // a surface: part of its piece, or a whole piece that faces mostly one way (a body panel made as its own mesh: door,
+  // bonnet). A whole piece that faces every way round is a tube, and gets a wrap
+  if (C.area[L] < 0.6 * pa || sheetLike(C, L)) {
+    const F = foldRegion(C, L, hit.face), inF = new Set(F), inR = f => inF.has(f), loops = regionLoops(inR, F).sort((a, b) => loopLen(b) - loopLen(a));
     if (loops.length) { const tol = Math.max(0.08, Math.min(0.3, M.topo.medianEdge * 0.25));
       const shaped = loops.map(l => thinLoop(shapeLoop(l, inR, areaOpt.gap), tol)).filter((l, i) => l.length >= 3 && (i === 0 || loopLen(l) > 6));
       // straight runs between the points: smooth handles would bulge past the edge, and the points are already within tol of it
@@ -17729,6 +17934,8 @@ function renderArea(plan) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
     grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0A84FF, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))); }
   for (const L of [plan.ctrl, ...(plan.holes || [])]) { const pts = L.map(q => offsetPt(q.p, q.face, k)); if (pts.length > 2) grp.add(fatLine(pts, true, lineMat('#0A84FF', 2.5, 1, true))); }
+  if (plan.kind === 'tube' && plan.seam?.length > 1) { const pts = plan.seam.map(q => offsetPt(q.p, q.face, k * 2)); // the seam: shown through the tube too, so it can be seen round the back
+    grp.add(fatLine(pts, false, lineMat('#FF9F0A', 3.5, 1, true))); grp.add(fatLine(pts, false, lineMat('#FF9F0A', 2, 0.7, false))); }
   grp.children.forEach(o => o.renderOrder = 12); scene.add(grp); areaObj = grp; wake?.(100);
 }
 let areaLast = null; // { face, plan }
@@ -17753,13 +17960,25 @@ function areaClick(x, y) {
   const id = S.nextId++, nm = plan.kind === 'tube' ? (plan.name ? `${plan.name} wrap` : tr('Tube wrap')) : tr('Area');
   const d = { id, name: `${nm} ${id}`, color: nextColor(id), ctrl: plan.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [] };
   const pl = mirrorPlane(), crosses = L => pl && L.some(c => c.p[pl.k] - pl.c > 0.5) && L.some(c => c.p[pl.k] - pl.c < -0.5);
-  let halved = false;
+  let halved = false, other = null;
   if (S.mirrorDefault) {
     if (plan.kind === 'tube' && crosses(d.ctrl)) d.mirror = false; // a tube on the centre line wraps whole: nothing to mirror
+    else if (plan.kind === 'tube' && pl) {
+      // the tube on the other side: a mirrored copy only where the model really is the same there (within 0.6 mm); where
+      // it differs (a brake mount on one fork leg, a scan) the other side gets its own wrap, found there
+      const off = d.ctrl.reduce((m, c) => { const q = reflect(c.p), h = mirrorOnto(c.p, c.face); return Math.max(m, h ? Math.hypot(h.point[0] - q[0], h.point[1] - q[1], h.point[2] - q[2]) : 99); }, 0);
+      if (off <= 0.6) { d.mirror = true; d.side = Math.sign(d.ctrl.reduce((t, c) => t + c.p[pl.k] - pl.c, 0)) || 1; }
+      else { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+        // the mirror image landed back on this tube (a tube on the centre line of a model whose box isn't centred on it):
+        // it is the same tube, wrapped whole, nothing for the other side
+        const mid = L => L.reduce((a, c) => [a[0] + c.p[0] / L.length, a[1] + c.p[1] / L.length, a[2] + c.p[2] / L.length], [0, 0, 0]), m1 = mid(d.ctrl), m2 = p2?.kind === 'tube' ? mid(p2.ctrl) : null;
+        if (m2 && Math.hypot(m1[0] - m2[0], m1[1] - m2[1], m1[2] - m2[2]) < Math.max(plan.R || 0, 5) * 1.5) d.mirror = false;
+        else if (p2?.kind === 'tube') other = { id: S.nextId++, name: `${nm} ${id} ${tr('other side')}`, color: d.color, ctrl: p2.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [], _plan: p2 }; }
+    }
     else { const n0 = d.ctrl.length; mirrorNewDecal(d); halved = d.ctrl.length !== n0;
       if (d.mirror && !halved && crosses(d.ctrl)) { d.mirror = false; flash(tr('This area runs across the centre line unevenly, so it was made as one piece, not mirrored.')); } }
   }
-  S.decals.push(d); S.active = d; S.sel = null;
+  S.decals.push(d); if (other) S.decals.push(other); S.active = d; S.sel = null;
   const holes = [];
   for (const H of plan.holes || []) {
     if (d.mirror && pl) { if (crosses(H)) continue; const sd = Math.sign(H.reduce((s, c) => s + c.p[pl.k] - pl.c, 0)); if (halved && sd !== d.side) continue; }
@@ -17769,11 +17988,20 @@ function areaClick(x, y) {
   setBusy('Unwrapping…');
   setTimeout(() => {
     solveNow(d); for (const h of holes) solveNow(h);
+    // a wrap is the tube itself: if the outline came out as everything else instead, take the other side of it
+    const tubeSide = (x, pa) => { if (!x || !pa?.area) return; const A = S.model.topo.area, ar = r => { let t = 0; for (const f of r?.insideSet || []) t += A[f]; return t; };
+      const a1 = ar(x.res); if (x.res && !x.res.error && a1 > 0.5 * pa.area && a1 < 1.8 * pa.area) return;
+      x.flip = !x.flip; solveNow(x); const a2 = ar(x.res); if (!x.res || x.res.error || Math.abs(Math.log((a2 || 1e-9) / pa.area)) > Math.abs(Math.log((a1 || 1e-9) / pa.area))) { x.flip = !x.flip; solveNow(x); } };
+    if (plan.kind === 'tube') tubeSide(d, plan);
+    if (other) { solveNow(other); tubeSide(other, other._plan); delete other._plan; }
     // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
-    if (plan.kind === 'surface' && d.res?.insideSet?.size) { let n = 0; for (const f of d.res.insideSet) if (plan.inR(f)) n++;
-      if (n < 0.5 * d.res.insideSet.size) { d.flip = !d.flip; solveNow(d); } }
+    // (by the area inside the outline: a whole panel made as its own mesh has only a thin rim outside the outline, also on
+    // the same surface, so which faces belong to it says nothing; the clicked area's size does)
+    if (plan.kind === 'surface' && d.res) { const A = S.model.topo.area, want = plan.faces.reduce((t, f) => t + A[f], 0), core = r => { let t = 0; for (const f of r?.coreFaces || r?.insideSet || []) t += A[f]; return t; };
+      const bad = r => !r || r.error ? 99 : Math.abs(Math.log((core(r) || 1e-9) / want)), b1 = bad(d.res);
+      if (b1 > Math.log(1.5)) { d.flip = !d.flip; solveNow(d); if (bad(d.res) > b1) { d.flip = !d.flip; solveNow(d); } } }
     setBusy(false); renderHandles(); renderSheet(); updateUI();
-    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long, with its seam {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr({ auto: 'where it shows least', down: 'underneath', up: 'on top', rear: 'at the back', front: 'at the front' }[areaOpt.seam] || '')) : tr('Area added. Switch to Edit to adjust its points.'));
+    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
 }
 function openPetalMenu(anchor, d) {
@@ -17877,7 +18105,8 @@ function updateUI() {
   if (S.mode === 'area') { const kd = areaLast?.plan.kind; $('#areaNote').hidden = !!kd && kd !== 'none'; // the bar shows what this spot needs: edges for a surface, the seam for a tube
     $('#areaAng').closest('label').hidden = kd === 'tube'; $('#areaSeam').closest('label').hidden = $('#areaSgap').closest('label').hidden = kd === 'surface';
     if (document.activeElement !== $('#areaAng')) $('#areaAng').value = areaOpt.ang; if (document.activeElement !== $('#areaGap')) $('#areaGap').value = areaOpt.gap;
-    if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam; }
+    if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam;
+    const sw = kd === 'tube' && SEAM_WHY[areaLast?.plan?.seamWhy]; $('#areaSeamWhy').hidden = !sw; if (sw) $('#areaSeamWhy').textContent = tr(sw); }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -17999,7 +18228,7 @@ function openCombineMenu(btn) {
 
 // Glass: the actions a decal needs less often open with a right-click on its row or on the decal; each item clicks the row's own button
 const rowOf = d => $(`#list li.row[data-id="${d.id}"]`);
-const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['petals', 'Split into petals…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
+const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['combine', 'Combine with…'], ['petals', 'Split into petals…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
 function openMoreMenu(btn, li) {
   document.querySelector('.combmenu')?.remove(); if (!li) return;
   const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
@@ -18012,7 +18241,9 @@ function openMoreMenu(btn, li) {
   const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
   const out = e => { if (!m.contains(e.target)) close(); };
   const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus?.(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); e.preventDefault(); } };
-  m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close(); orig?.click(); });
+  m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close();
+    if (b.dataset.m === 'combine') { openCombineMenu(btn instanceof Element ? btn : li); return; } // its menu opens where this one was
+    orig?.click(); });
   setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', key, true); }, 0);
   m.querySelector('button')?.focus();
 }
@@ -18237,6 +18468,7 @@ function sheetVB() { queueMicrotask(renderRuler);
   const r = svg.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // hidden (other panel): sized again when it shows
   const mmPx = Math.max(v.w / r.width, v.h / r.height);
   svg.querySelectorAll('pattern').forEach((p, i) => p.querySelectorAll('path').forEach(q => q.setAttribute('stroke-width', (mmPx * (i === 0 ? 0.5 : 0.9)).toFixed(4))));
+  { const g1d = svg.querySelector('#g1'), dots = svg.querySelectorAll('#g1 .dot'); if (dots.length) { const gp = (+g1d.getAttribute('width')) / mmPx; dots.forEach(c => { c.setAttribute('r', (mmPx * 1.1).toFixed(4)); c.style.opacity = gp < 6 ? 0 : gp < 10 ? (gp - 6) / 4 : ''; }); } }
   // the fine lines fade out when they would crowd together (zoomed far out); the strong ones stay
   const g1 = svg.querySelector('#g1'), l1 = g1?.querySelector('path');
   if (l1) { const gapPx = (+g1.getAttribute('width')) / mmPx; l1.style.opacity = gapPx < 5 ? 0 : gapPx < 9 ? (gapPx - 5) / 4 : '';
@@ -18677,7 +18909,8 @@ $('#shArrange').addEventListener('click', () => arrangeSheet());
 $('#artAdd').addEventListener('click', () => { S._artReplace = false; $('#artFile').click(); });
 $('#artRep').addEventListener('click', () => { S._artReplace = true; $('#artFile').click(); });
 $('#artFile').addEventListener('change', e => { const f = e.target.files?.[0], d = S.active; e.target.value = ''; if (!f || !d) return;
-  if (S._artReplace && d.art) { const rd = new FileReader(); rd.onload = () => { pushHistory('Replaced image'); d.art.img = registerImage(String(rd.result)); artChanged(d); }; rd.readAsDataURL(f); }
+  if (S._artReplace && d.art) { const rd = new FileReader(); rd.onload = () => { let src = String(rd.result); if (/\.svg$/i.test(f.name) && !/^data:image\/svg\+xml/i.test(src)) src = 'data:image/svg+xml;base64,' + src.slice(src.indexOf(',') + 1);
+    const id = registerImage(src); if (!id) return; pushHistory('Replaced image'); d.art.img = id; artChanged(d); }; rd.readAsDataURL(f); }
   else addArtFile(d, f); });
 $('#artMode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'), d = S.active; if (!b || !d?.art || d.art.mode === b.dataset.m) return;
   pushHistory('Image placement'); const ok = b.dataset.m === 'proj' ? artFitProj(d) : artFitFlat(d, b.dataset.m); if (!ok) flash(tr('Unwrap the decal first.'));
@@ -18689,6 +18922,7 @@ $('#artAdj').addEventListener('click', () => { const d = S.active; if (!d?.art) 
   renderPieceBar(); sheetVB(); });
 for (const k of ['x', 'y']) $('#artF' + k).addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Flipped image');
   const f = 'f' + k; d.art[f] = d.art[f] < 0 ? 1 : -1; if (d.art.mode === 'proj' && S.artAdjust) artCapture(d.art); artChanged(d); });
+$('#artIn').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!artFitInside(d)) flash(tr('Unwrap the decal first.')); artChanged(d); });
 $('#artFit').addEventListener('click', () => { const d = S.active; if (!d?.art) return; pushHistory('Fitted image'); if (!(d.art.mode === 'proj' ? artFitProj(d) : artFitFlat(d))) flash(tr('Unwrap the decal first.')); artChanged(d); });
 $('#artW').addEventListener('change', e => { const d = S.active, v = parseFloat(e.target.value); if (!d?.art || !(v > 0)) { renderPieceBar(); return; } pushHistory('Sized image');
   if (d.art.mode === 'proj') d.art.pw = v / 50; else d.art.w = v; artChanged(d); });
@@ -18876,7 +19110,11 @@ function imageId(src) { let h = 2166136261; for (let i = 0; i < src.length; i +=
 function registerImage(src) {
   const id = imageId(src); if (IMAGES.has(id)) return id;
   const e = { src, w: 0, h: 0, img: new Image(), tex: null }; IMAGES.set(id, e);
-  e.img.onload = () => { e.w = e.img.naturalWidth; e.h = e.img.naturalHeight;
+  let draw = src; // SVG artwork: its shapes kept as vectors (sheet, print), and a picture of it for the 3D view
+  if (/^data:image\/svg\+xml/i.test(src)) { let P = null; try { P = parseArtSVG(svgTextOf(src)); } catch (err) { P = null; }
+    if (!P) { IMAGES.delete(id); flash(tr('This SVG could not be read.')); return null; } e.vec = P.vec; e.svgW = P.W; e.svgH = P.H; draw = P.src; }
+  e.img.onload = () => { e.w = e.svgW || e.img.naturalWidth; e.h = e.svgH || e.img.naturalHeight;
+    { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(e.img, 0, 0, 48, 48); const D = x.getImageData(0, 0, 48, 48).data; e.alpha = false; for (let i = 3; i < D.length; i += 4) if (D[i] < 250) { e.alpha = true; break; } }
     // the texture for the 3D view: at most 4096 px, with a clear 1 px border, so anything past the image shows nothing
     const k = Math.min(1, 4096 / Math.max(e.w, e.h)), tw = Math.max(1, Math.round(e.w * k)), th = Math.max(1, Math.round(e.h * k)), cv = document.createElement('canvas');
     cv.width = tw + 2; cv.height = th + 2; cv.getContext('2d').drawImage(e.img, 1, 1, tw, th);
@@ -18884,7 +19122,109 @@ function registerImage(src) {
     for (const d of S.decals) if (d.art?.img === id) updateDecalVisual(d);
     renderSheet(); renderPieceBar(); };
   e.img.onerror = () => { IMAGES.delete(id); flash(tr('This image could not be read.')); };
-  e.img.src = src; return id;
+  e.img.src = draw; return id;
+}
+// ---------- vector artwork (SVG) ----------
+function svgTextOf(src) { const i = src.indexOf(','), head = src.slice(0, i), body = src.slice(i + 1);
+  return /;base64/i.test(head) ? new TextDecoder().decode(Uint8Array.from(atob(body), c => c.charCodeAt(0))) : decodeURIComponent(body); }
+const cssColor = (() => { const c = document.createElement('canvas').getContext('2d');
+  return v => { if (!v || v === 'none' || v === 'transparent') return null; if (/^url\(/i.test(v)) return 'url'; c.fillStyle = '#000000'; c.fillStyle = v === 'currentColor' ? '#000000' : v; const r = c.fillStyle;
+    if (r[0] === '#') return r; const m = r.match(/[\d.]+/g); return m ? '#' + m.slice(0, 3).map(x => (+x | 0).toString(16).padStart(2, '0')).join('') : '#000000'; }; })();
+// the SVG's shapes as polylines in picture pixels (W x H, the picture the 3D view uses), with their fill and stroke
+function parseArtSVG(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return null;
+  let data; try { data = new THREE.SVGLoader().parse(text); } catch (e) { return null; }
+  const raw = [], miss = new Set(); let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  if (doc.querySelector('text')) miss.add('text'); if (doc.querySelector('image')) miss.add('images');
+  for (const path of data.paths) { const st = path.userData?.style || {}; if (st.visibility === 'hidden' || st.display === 'none') continue;
+    let fill = cssColor(st.fill), stroke = cssColor(st.stroke); const op = Number.isFinite(st.opacity) ? st.opacity : 1;
+    if (fill === 'url' || stroke === 'url') miss.add('gradients'); if (fill === 'url') fill = '#' + (path.color?.getHexString?.() || '808080'); if (stroke === 'url') stroke = null;
+    const sw = stroke ? Math.max(0, +st.strokeWidth || 0) : 0; if (!fill && !(stroke && sw > 0)) continue;
+    const subs = [];
+    for (const sp of path.subPaths) { const pts = sp.getPoints(24).map(v => [v.x, v.y]).filter((q, i, A) => !i || Math.hypot(q[0] - A[i - 1][0], q[1] - A[i - 1][1]) > 1e-9); if (pts.length < 2) continue;
+      const L = pts[pts.length - 1], closed = !!sp.autoClose || Math.hypot(pts[0][0] - L[0], pts[0][1] - L[1]) < 1e-6; if (closed && pts.length > 2 && Math.hypot(pts[0][0] - L[0], pts[0][1] - L[1]) < 1e-6) pts.pop();
+      for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } subs.push({ pts, closed }); }
+    if (subs.length) raw.push({ subs, fill, fo: (Number.isFinite(st.fillOpacity) ? st.fillOpacity : 1) * op, stroke: sw > 0 ? stroke : null, so: (Number.isFinite(st.strokeOpacity) ? st.strokeOpacity : 1) * op, sw,
+      rule: st.fillRule === 'evenodd' ? 'evenodd' : 'nonzero', cap: ['round', 'square'].includes(st.strokeLineCap) ? st.strokeLineCap : 'butt', join: ['round', 'bevel'].includes(st.strokeLineJoin) ? st.strokeLineJoin : 'miter' }); }
+  // the frame: the viewBox, else width and height, else the shapes' own extent
+  let vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  if (!(vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0)) { const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
+    vb = w > 0 && h > 0 ? [0, 0, w, h] : x1 > x0 ? [x0, y0, Math.max(x1 - x0, 1e-3), Math.max(y1 - y0, 1e-3)] : null; }
+  if (!vb) return null;
+  const k = 3072 / Math.max(vb[2], vb[3]), W = Math.max(1, Math.round(vb[2] * k)), H = Math.max(1, Math.round(vb[3] * k)), kx = W / vb[2], ky = H / vb[3];
+  root.setAttribute('viewBox', vb.join(' ')); root.setAttribute('width', W); root.setAttribute('height', H); root.setAttribute('preserveAspectRatio', 'none');
+  const sized = new XMLSerializer().serializeToString(root), b = new TextEncoder().encode(sized); let bin = ''; for (let i = 0; i < b.length; i += 32768) bin += String.fromCharCode(...b.subarray(i, i + 32768));
+  const items = raw.map(it => ({ ...it, sw: it.sw * (kx + ky) / 2, subs: it.subs.map(sb => ({ closed: sb.closed, pts: sb.pts.map(([x, y]) => [(x - vb[0]) * kx, (y - vb[1]) * ky]) })) }));
+  return { W, H, src: 'data:image/svg+xml;base64,' + btoa(bin), vec: items.length ? { items, miss: [...miss] } : null };
+}
+// a piecewise-linear map from one triangulation of a piece to another (src -> dst; 6 numbers per triangle); points
+// outside all triangles go by the nearest one
+function makeWarp(src, dst) {
+  const n = src.length / 6; if (!n) return null; let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  for (let i = 0; i < src.length; i += 2) { x0 = Math.min(x0, src[i]); x1 = Math.max(x1, src[i]); y0 = Math.min(y0, src[i + 1]); y1 = Math.max(y1, src[i + 1]); }
+  const G = Math.max(1, Math.min(256, Math.round(Math.sqrt(n)))), cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1, cell = new Map(), inv = new Float64Array(n * 4), ok = new Uint8Array(n);
+  const ci = x => Math.max(0, Math.min(G - 1, Math.floor((x - x0) / cw))), cj = y => Math.max(0, Math.min(G - 1, Math.floor((y - y0) / ch)));
+  for (let t = 0; t < n; t++) { const o = 6 * t, ax = src[o], ay = src[o + 1], e1x = src[o + 2] - ax, e1y = src[o + 3] - ay, e2x = src[o + 4] - ax, e2y = src[o + 5] - ay, det = e1x * e2y - e2x * e1y;
+    if (!(Math.abs(det) > 1e-14)) continue; ok[t] = 1; inv[4*t] = e2y / det; inv[4*t+1] = -e2x / det; inv[4*t+2] = -e1y / det; inv[4*t+3] = e1x / det;
+    const xs = [ax, src[o + 2], src[o + 4]], ys = [ay, src[o + 3], src[o + 5]];
+    for (let i = ci(Math.min(...xs)); i <= ci(Math.max(...xs)); i++) for (let j = cj(Math.min(...ys)); j <= cj(Math.max(...ys)); j++) { const key = i * G + j; let L = cell.get(key); if (!L) cell.set(key, L = []); L.push(t); } }
+  const at = (t, x, y) => { const o = 6 * t, dx = x - src[o], dy = y - src[o + 1]; return [inv[4*t] * dx + inv[4*t+1] * dy, inv[4*t+2] * dx + inv[4*t+3] * dy]; };
+  const out = (t, u, v) => { const o = 6 * t; return [dst[o] + u * (dst[o + 2] - dst[o]) + v * (dst[o + 4] - dst[o]), dst[o + 1] + u * (dst[o + 3] - dst[o + 1]) + v * (dst[o + 5] - dst[o + 1])]; };
+  return { map(x, y) { const i0 = ci(x), j0 = cj(y); let bt = -1, bo = Infinity, bu = 0, bv = 0;
+    for (let r = 0; r < G; r++) { for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) { if (i < 0 || j < 0 || i >= G || j >= G || (r && Math.abs(i - i0) < r && Math.abs(j - j0) < r)) continue;
+        for (const t of cell.get(i * G + j) || []) { if (!ok[t]) continue; const [u, v] = at(t, x, y), o = Math.max(-u, -v, u + v - 1); if (o < bo) { bo = o; bt = t; bu = u; bv = v; if (o <= 1e-9) return out(t, u, v); } } }
+      if (bt >= 0 && r >= 1) break; }
+    return bt >= 0 ? out(bt, bu, bv) : [x, y]; } };
+}
+// the image's own plane (where its centre, width and turn are set: the flat piece, or for "on the model" the plain
+// layout of the surface) -> this piece's flat coords
+function artPlaneWarp(d, res, twin) {
+  const a = d.art; if (!a || a.mode === 'proj' || !res?.flat?.localFace) return null;
+  const model = a.mode === 'model', src = model ? artDesign(d, twin) : res; if (!src?.uvOf) return null;
+  const A = twin ? (model ? fitTwinAffine(artDesign(d, false), src) : twinAffine(d)) : null; if (twin && !A) return null;
+  if (!model && !twin) return { map: (x, y) => [x, y], ident: true };
+  const key = [res._v, src._v, a.mode, A ? A.map(v => v.toFixed(6)).join() : ''].join('|'); if (res._artW?.key === key) return res._artW.W;
+  const fl = res.flat, S1 = [], D1 = [];
+  for (const [f, l] of fl.localFace) { const t = fl.lf[l], Q = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(b => src.uvOf(f, b)); if (Q.some(q => !q)) continue;
+    for (let k = 0; k < 3; k++) { let q = [Q[k][0], -Q[k][1]]; if (A) q = artAffAt(A, q); S1.push(q[0], q[1]); D1.push(fl.u[t[k]], -fl.v[t[k]]); } }
+  const fw = makeWarp(S1, D1); if (!fw) return null;
+  const W = { map: fw.map }; res._artW = { key, W }; return W;
+}
+// image px -> the image's plane (the mirror twin reads the right way round unless it is an exact mirror)
+function artImgToPlane(d, twin) { const a = d.art, im = artImg(d); let P = artImgToPoly(a, im); if (twin && !a.twinMirror) P = artAffMul(P, [-1, 0, 0, 1, im.w, 0]); return P; }
+// the vector artwork on one piece, in the piece's flat coords (pre-distorted like the picture would be)
+function artVecPiece(d, res, twin) {
+  const im = artImg(d), V = im?.vec, a = d.art; if (!V || !res?.flat) return null;
+  const key = [res._v, artKey(d), twin ? 1 : 0].join('|'); if (res._vecC?.key === key) return res._vecC.out;
+  let fn = null, lin = false;
+  if (a.mode === 'proj') { const C = artCorner(d, res, twin), fl = res.flat; if (!C || !fl.localFace) return null; const S1 = [], D1 = [];
+    for (const [f, l] of fl.localFace) { const c = C(f); if (c.some(q => q[0] < 0)) continue; const t = fl.lf[l]; for (let k = 0; k < 3; k++) { S1.push(c[k][0] * im.w, (1 - c[k][1]) * im.h); D1.push(fl.u[t[k]], -fl.v[t[k]]); } }
+    const w = makeWarp(S1, D1); if (!w) return null; fn = w.map; }
+  else { const W = artPlaneWarp(d, res, twin); if (!W) return null; const P = artImgToPlane(d, twin);
+    if (W.ident) { lin = true; fn = (x, y) => artAffAt(P, [x, y]); } else fn = (x, y) => { const q = artAffAt(P, [x, y]); return W.map(q[0], q[1]); }; }
+  const c = [im.w / 2, im.h / 2], e = Math.max(im.w, im.h) / 50, p0 = fn(c[0], c[1]), p1 = fn(c[0] + e, c[1]), p2 = fn(c[0], c[1] + e);
+  const sc = (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p0[0], p2[1] - p0[1])) / 2 / e; // mm per picture px
+  const step = lin ? Infinity : Math.max(im.w, im.h) / 300;
+  const dense = (P, closed) => { if (!(step < Infinity)) return P; const out = []; const n = P.length;
+    for (let i = 0; i < n; i++) { const A_ = P[i]; out.push(A_); if (i === n - 1 && !closed) break; const B = P[(i + 1) % n], L = Math.hypot(B[0] - A_[0], B[1] - A_[1]), m = Math.floor(L / step);
+      for (let k = 1; k <= m; k++) { const t = k / (m + 1); out.push([A_[0] + (B[0] - A_[0]) * t, A_[1] + (B[1] - A_[1]) * t]); } } return out; };
+  const out = { sc, items: V.items.map(it => ({ ...it, sw: it.sw * sc, subs: it.subs.map(sb => ({ closed: sb.closed, pts: dense(sb.pts, sb.closed).map(([x, y]) => fn(x, y)) })) })) };
+  res._vecC = { key, out }; return out;
+}
+// vector items as SVG paths (coords through T, an affine or null); the colours were checked when the file was read
+function vecSVG(items, T, swk) {
+  const f = v => +v.toFixed(3);
+  return items.map(it => { const d = it.subs.map(sb => 'M' + sb.pts.map(q => { const z = T ? artAffAt(T, q) : q; return f(z[0]) + ' ' + f(z[1]); }).join('L') + (sb.closed ? 'Z' : '')).join('');
+    return `<path d="${d}" fill="${it.fill || 'none'}"${it.fill && it.fo < 1 ? ` fill-opacity="${f(it.fo)}"` : ''} fill-rule="${it.rule}"${it.stroke ? ` stroke="${it.stroke}" stroke-width="${f(it.sw * (swk || 1))}" stroke-linecap="${it.cap}" stroke-linejoin="${it.join}"${it.so < 1 ? ` stroke-opacity="${f(it.so)}"` : ''}` : ''}/>`; }).join('');
+}
+// the same on a canvas (coords through toPx)
+function vecDraw(ctx, items, toPx, swk) {
+  for (const it of items) { const P = new Path2D();
+    for (const sb of it.subs) { sb.pts.forEach((q, i) => { const z = toPx(q); i ? P.lineTo(z[0], z[1]) : P.moveTo(z[0], z[1]); }); if (sb.closed) P.closePath(); }
+    if (it.fill) { ctx.globalAlpha = it.fo; ctx.fillStyle = it.fill; ctx.fill(P, it.rule); }
+    if (it.stroke) { ctx.globalAlpha = it.so; ctx.strokeStyle = it.stroke; ctx.lineWidth = it.sw * swk; ctx.lineCap = it.cap; ctx.lineJoin = it.join; ctx.stroke(P); } }
+  ctx.globalAlpha = 1;
 }
 const artImg = d => { const e = d?.art && IMAGES.get(d.art.img); return e && e.w ? e : null; };
 const artKey = d => d.art ? JSON.stringify([d.art, artImg(d) ? 1 : 0, mirrorPlane()]) : '';
@@ -18991,7 +19331,10 @@ function artSheetSVG(p, d, res, oy, pd) {
   const im = artImg(d); if (!im || !res || res.error || !p.tf) return '';
   const twin = p.id[0] === 'm', cid = 'ac' + p.id.replace(/[^\w-]/g, '');
   let body = '';
-  if (d.art.mode === 'flat') { const A = artImgToPiece(d, twin); if (!A) return ''; const M = artAffMul(pieceSheetAff(p, oy), A);
+  if (im.vec) { const G = pieceSheetAff(p, oy), A = d.art.mode === 'flat' ? artImgToPiece(d, twin) : null;
+    if (A) body = `<g transform="matrix(${artAffMul(G, A).map(v => +v.toFixed(6)).join(' ')})">${vecSVG(im.vec.items)}</g>`;
+    else { const V = artVecPiece(d, res, twin); if (!V) return ''; body = vecSVG(V.items, G, Math.sqrt(Math.abs(G[0] * G[3] - G[1] * G[2]))); } }
+  else if (d.art.mode === 'flat') { const A = artImgToPiece(d, twin); if (!A) return ''; const M = artAffMul(pieceSheetAff(p, oy), A);
     body = `<image href="${im.src}" width="${im.w}" height="${im.h}" preserveAspectRatio="none" transform="matrix(${M.map(v => +v.toFixed(6)).join(' ')})"/>`; }
   else { const key = [p.id, res._v, artKey(d), p.x, p.y, p.w, p.h, p.sheet, S.sheet.mirror ? 1 : 0].join('|'); let b = artBakeCache.get(key);
     if (!b) { const pxmm = Math.min(4, 1600 / Math.max(p.w, p.h, 1)), x0 = p.x - 4, y0 = p.y - 4, cv = document.createElement('canvas');
@@ -19037,14 +19380,50 @@ function artFitProj(d) { // cover the decal as seen from here
 }
 function artChanged(d, quiet) { updateDecalVisual(d); renderSheet(); renderPieceBar(); if (!quiet) S.dirty = true; }
 function addArtFile(d, file) {
-  if (!file || !/^image\//.test(file.type)) { flash(tr('Pick a PNG, JPEG or WebP image.')); return; }
-  const rd = new FileReader(); rd.onload = () => { const src = String(rd.result), id = registerImage(src);
-    pushHistory('Added image');
+  const svg = file && (/svg/i.test(file.type) || /\.svg$/i.test(file.name));
+  if (!file || !(/^image\//.test(file.type) || svg)) { flash(tr('Pick a PNG, JPEG or WebP image, or an SVG.')); return; }
+  const rd = new FileReader(); rd.onload = () => { let src = String(rd.result); if (svg && !/^data:image\/svg\+xml/i.test(src)) src = 'data:image/svg+xml;base64,' + src.slice(src.indexOf(',') + 1);
+    const id = registerImage(src); if (!id) return;
+    pushHistory(svg ? 'Added vector art' : 'Added image');
     d.art = { img: id, mode: 'model', cx: 0, cy: 0, w: 100, rot: 0, twinMirror: false };
-    const go = () => { if (!artImg(d)) { setTimeout(go, 60); return; } if (!artFitFlat(d)) { const o = d.res?.outline || []; const xs = o.map(q => q[0]), ys = o.map(q => -q[1]); d.art.cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0; d.art.cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 0; d.art.w = (Math.max(...xs) - Math.min(...xs)) || 100; }
-      artChanged(d); flash(tr('Image added, lying on the model undistorted (the print is pre-distorted to match). Adjust moves it: drag it over the model, Alt + scroll sizes it, Ctrl + scroll turns it.')); };
+    let tries = 0;
+    const go = () => { const im = artImg(d); if (!im) { if (++tries < 150 && IMAGES.has(id)) setTimeout(go, 60); else { delete d.art; artChanged(d); } return; }
+      // a logo, lettering or anything with see-through parts: as big as fits inside, along the piece; a photo covers it
+      const ok = im.vec || im.alpha ? artFitInside(d) : artFitFlat(d);
+      if (!ok) { const o = d.res?.outline || []; const xs = o.map(q => q[0]), ys = o.map(q => -q[1]); d.art.cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0; d.art.cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 0; d.art.w = (Math.max(...xs) - Math.min(...xs)) || 100; }
+      artChanged(d);
+      const miss = im.vec?.miss?.length ? ' ' + tr('Not kept as vectors: {0}. Convert text to outlines in your design app for a sharp print.').replace('{0}', im.vec.miss.map(m => tr(m)).join(', ')) : '';
+      flash(tr(im.vec ? 'Vector art added. It stays sharp vectors on the sheet and in the print, pre-distorted to look right on the model. Edit moves, sizes and turns it.' : 'Image added, lying on the model undistorted (the print is pre-distorted to match). Edit moves, sizes and turns it.') + miss); };
     go(); };
   rd.readAsDataURL(file);
+}
+// the image as big as it fits inside the piece (a little in from the edge), along the piece's long side and the right way
+// up as the model is seen now: what a logo or lettering wants. (Cover fills the whole piece instead: photos, patterns)
+function artFitInside(d) {
+  const a = d.art, im = artImg(d); if (!a || !im) return false; if (a.mode === 'proj') return artFitProj(d);
+  const r = a.mode === 'model' ? artDesign(d, false) : d.res; if (!r?.outline?.length) return false;
+  if (!artFitFlat(d, a.mode)) return false; const up = a.rot; // upright as seen from here
+  const poly = r.outline.map(q => [q[0], -q[1]]), n = poly.length; let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], c = p[0] * q[1] - q[0] * p[1]; A += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; }
+  if (!(Math.abs(A) > 1e-9)) return true; cx /= 3 * A; cy /= 3 * A;
+  let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (p[0] + q[0]) / 2 - cx, y = (p[1] + q[1]) / 2 - cy; sxx += L * x * x; syy += L * y * y; sxy += L * x * y; }
+  const disc = Math.sqrt((sxx - syy) ** 2 / 4 + sxy * sxy), l1 = (sxx + syy) / 2 + disc, l2 = (sxx + syy) / 2 - disc;
+  const dAng = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180), th = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI + (im.h > im.w * 1.2 ? 90 : 0);
+  const rot = l1 > 1.6 * Math.max(l2, 1e-9) ? [th, th + 180].sort((x, y) => dAng(x, up) - dAng(y, up))[0] : up;
+  const rr = rot * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr), asp = im.h / im.w;
+  const L = poly.map(([x, y]) => [x * cs + y * sn, -x * sn + y * cs]), ex = Math.max(...L.map(q => q[0])) - Math.min(...L.map(q => q[0])), ey = Math.max(...L.map(q => q[1])) - Math.min(...L.map(q => q[1]));
+  const m = Math.max(1, 0.06 * Math.min(ex, ey)), hMax = Math.min(ex, ey) > 80 ? 0.5 * Math.min(ex, ey) : Infinity;
+  const inPoly = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const fits = (c, w) => { const hw = w / 2 + m, hh = w * asp / 2 + m;
+    for (let k = 0; k < 64; k++) { const t = (k % 16) / 16, side = k >> 4, lx = side === 0 ? -hw + 2 * hw * t : side === 1 ? hw : side === 2 ? hw - 2 * hw * t : -hw, ly = side === 0 ? -hh : side === 1 ? -hh + 2 * hh * t : side === 2 ? hh : hh - 2 * hh * t;
+      if (!inPoly(c[0] + lx * cs - ly * sn, c[1] + lx * sn + ly * cs)) return false; } return true; };
+  const bc = [(Math.max(...L.map(q => q[0])) + Math.min(...L.map(q => q[0]))) / 2, (Math.max(...L.map(q => q[1])) + Math.min(...L.map(q => q[1]))) / 2], bcw = [bc[0] * cs - bc[1] * sn, bc[0] * sn + bc[1] * cs];
+  let best = { w: 0, c: [cx, cy] };
+  for (const base of [[cx, cy], bcw]) for (const ox of [0, -0.1, 0.1, -0.2, 0.2]) for (const oy of [0, -0.1, 0.1]) { const c = [base[0] + (ox * ex) * cs - (oy * ey) * sn, base[1] + (ox * ex) * sn + (oy * ey) * cs];
+    if (!inPoly(c[0], c[1])) continue; let lo = 0, hi = Math.min(ex, (Number.isFinite(hMax) ? hMax : ey) / asp); if (fits(c, hi)) lo = hi; else for (let it = 0; it < 22; it++) { const mid = (lo + hi) / 2; if (fits(c, mid)) lo = mid; else hi = mid; }
+    if (lo > best.w * 1.02) best = { w: lo, c }; }
+  if (!(best.w > 0.5)) return true; // too small a piece for a gap round it: keep the cover fit
+  a.rot = +rot.toFixed(2); a.w = best.w; a.cx = best.c[0]; a.cy = best.c[1]; return true;
 }
 // adjusting: on the sheet (flat) drag moves the image, Alt+scroll sizes it, Ctrl+scroll turns it; in the 3D view (projected)
 // the same over the model, and the image follows the view until Done
@@ -19163,30 +19542,59 @@ function artGizMove(g, e) {
 }
 // ---------- print files: the sheet with each piece's image, bleed past the cut, for print-and-cut ----------
 // The layout is the cut sheet's own (same size, same places), so the cut file lines up with the print.
-function printSheets(dpiAsked) {
+function printSheets(dpiAsked, vecOut) { // vecOut: vector artwork comes back as shapes (for the PDF), not drawn
   const sh = S.sheet, pieces = solvedPieces(), pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
   const W = sh.w, H = pk.H, bleed = Math.max(0, +sh.bleed || 0);
   let dpi = Math.max(50, Math.min(1200, +dpiAsked || 300)); const pxOf = d => [Math.round(W / 25.4 * d), Math.round(H / 25.4 * d)];
   while (dpi > 50) { const [a, b] = pxOf(dpi); if (a <= 30000 && b <= 30000 && a * b <= 120e6) break; dpi = Math.floor(dpi * 0.9); } // what a browser can hold
   const [cw, ch] = pxOf(dpi), k = cw / W, out = [];
   for (let s = 0; s < pk.sheets; s++) {
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch); const vecs = [];
     for (const p of pk.placed) { if (p.sheet !== s) continue; const pi = info[p.id], d = pi?.decal, im = artImg(d); if (!im) continue;
       const twin = p.id[0] === 'm', res = twin ? d.twin?.res : d.res; if (!res || res.error) continue;
+      const vA = im.vec && d.art.mode === 'flat' ? artImgToPiece(d, twin) : null, vV = im.vec && !vA ? artVecPiece(d, res, twin) : null;
+      if (im.vec && vecOut) { const G = pieceSheetAff(p, 0), T = vA ? artAffMul(G, vA) : G, items = vA ? im.vec.items : vV?.items; if (!items) continue; const swk = Math.sqrt(Math.abs(T[0] * T[3] - T[1] * T[2]));
+        vecs.push({ rings: [p.pts, ...(p.holes || [])], items: items.map(it => ({ ...it, sw: it.sw * swk, subs: it.subs.map(sb => ({ closed: sb.closed, pts: sb.pts.map(q => artAffAt(T, q)) })) })) }); continue; }
       // the piece on its own canvas: the image, then kept only inside the outline grown by the bleed
       const x0 = Math.floor((p.x - bleed - 2) * k), y0 = Math.floor((p.y - bleed - 2) * k), pw = Math.ceil((p.w + 2 * bleed + 4) * k), ph = Math.ceil((p.h + 2 * bleed + 4) * k);
       const pc = document.createElement('canvas'); pc.width = Math.max(1, pw); pc.height = Math.max(1, ph); const c2 = pc.getContext('2d'), A = pieceSheetAff(p, 0), toPx = q => { const z = artAffAt(A, q); return [z[0] * k - x0, z[1] * k - y0]; };
-      if (d.art.mode === 'flat') { const M = artImgToPiece(d, twin); if (!M) continue; const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, M)); c2.setTransform(...T); c2.drawImage(im.img, 0, 0); c2.setTransform(1, 0, 0, 1, 0, 0); }
-      else { bakeArt(c2, d, res, twin, toPx, 0.6); if (bleed > 0) dilate(pc, Math.ceil(bleed * k) + 2); } // a pre-distorted image: drawn piece by piece, then run on past its edge for the bleed
+      if (im.vec) { if (vA) { const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, vA)); vecDraw(c2, im.vec.items, q => artAffAt(T, q), Math.sqrt(Math.abs(T[0] * T[3] - T[1] * T[2]))); } // vectors: drawn sharp at the print size
+        else if (vV) vecDraw(c2, vV.items, toPx, k * Math.sqrt(Math.abs(A[0] * A[3] - A[1] * A[2]))); else continue; }
+      else if (d.art.mode === 'flat') { const M = artImgToPiece(d, twin); if (!M) continue; const T = artAffMul([k, 0, 0, k, -x0, -y0], artAffMul(A, M)); c2.setTransform(...T); c2.drawImage(im.img, 0, 0); c2.setTransform(1, 0, 0, 1, 0, 0); }
+      else { bakeArt(c2, d, res, twin, toPx, 0.6); if (bleed > 0) bleedOut(pc, [p.pts, ...(p.holes || [])].map(r => r.map(([x, y]) => [x * k - x0, y * k - y0])), Math.ceil(bleed * k) + 2); } // a pre-distorted image: drawn piece by piece, then run on past its cut line for the bleed
       const mask = document.createElement('canvas'); mask.width = pc.width; mask.height = pc.height; const mc = mask.getContext('2d'), path = new Path2D();
       for (const r of [p.pts, ...(p.holes || [])]) { r.forEach(([x, y], i) => { const X = x * k - x0, Y = y * k - y0; i ? path.lineTo(X, Y) : path.moveTo(X, Y); }); path.closePath(); }
       mc.fillStyle = '#000'; mc.fill(path, 'evenodd'); if (bleed > 0) { mc.strokeStyle = '#000'; mc.lineWidth = 2 * bleed * k; mc.lineJoin = 'round'; mc.stroke(path); }
       c2.globalCompositeOperation = 'destination-in'; c2.drawImage(mask, 0, 0); ctx.drawImage(pc, x0, y0); }
     if (sh.reg) { ctx.fillStyle = '#000000'; for (const [x, y] of [[8, 8], [W - 8, 8], [8, H - 8]]) { ctx.beginPath(); ctx.arc(x * k, y * k, 2.5 * k, 0, 2 * Math.PI); ctx.fill(); } } // the same marks the cut file has
     const cut = pk.placed.filter(p => p.sheet === s).map(p => ({ rings: [p.pts, ...(p.holes || [])], slits: p.slits || [] }));
-    out.push({ canvas: cv, cut });
+    out.push({ canvas: cv, cut, vecs });
   }
-  return { sheets: out, dpi, W, H, k };
+  return { sheets: out, dpi, W, H, k, bleed };
+}
+// bleed for a picture with clear parts: only what touches the cut line runs on past it. The colours along the line are
+// spread outward (a clear spot on the line stays clear), and never into the piece itself
+function bleedOut(pc, rings, r) {
+  const w = pc.width, h = pc.height, path = new Path2D();
+  for (const ring of rings) { ring.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath(); }
+  const B = document.createElement('canvas'); B.width = w; B.height = h; const b = B.getContext('2d');
+  b.lineWidth = 3; b.lineJoin = 'round'; b.strokeStyle = '#000'; b.stroke(path); b.globalCompositeOperation = 'source-in'; b.drawImage(pc, 0, 0); // the strip along the line, in the picture's colours
+  // clear pixels in that strip: a key colour, so spreading doesn't fill them in from their neighbours
+  const D = b.getImageData(0, 0, w, h), px = D.data, M = document.createElement('canvas'); M.width = w; M.height = h; const m = M.getContext('2d'); m.lineWidth = 3; m.lineJoin = 'round'; m.stroke(path);
+  const S_ = m.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < px.length; i += 4) if (S_[i + 3] > 0 && px[i + 3] < 8) { px[i] = 255; px[i + 1] = 0; px[i + 2] = 255; px[i + 3] = 255; }
+  b.globalCompositeOperation = 'source-over'; b.putImageData(D, 0, 0);
+  dilate(B, r);
+  const E = b.getImageData(0, 0, w, h), ep = E.data; for (let i = 0; i < ep.length; i += 4) if (ep[i] > 240 && ep[i + 1] < 16 && ep[i + 2] > 240) ep[i + 3] = 0; b.putImageData(E, 0, 0);
+  b.globalCompositeOperation = 'destination-out'; b.fill(path, 'evenodd'); // only outside the line
+  const c = pc.getContext('2d'); c.save(); c.globalCompositeOperation = 'destination-over'; c.drawImage(B, 0, 0); c.restore();
+}
+// a ring moved out by dist (inward for a hole): each corner along its bisector, mitred and capped
+function growRing(r, dist, hole) {
+  const n = r.length; if (!(dist > 0) || n < 3) return r; let A = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+  const sg = (A > 0 ? -1 : 1) * (hole ? -1 : 1), nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L * sg, dx / L * sg]; };
+  return r.map((p, i) => { const n1 = nrm(r[(i - 1 + n) % n], p), n2 = nrm(p, r[(i + 1) % n]); let bx = n1[0] + n2[0], by = n1[1] + n2[1]; const L = Math.hypot(bx, by);
+    if (L < 1e-9) { bx = n1[0]; by = n1[1]; } else { bx /= L; by /= L; } const c = Math.max(0.35, bx * n1[0] + by * n1[1]); return [p[0] + bx * dist / c, p[1] + by * dist / c]; });
 }
 // grow a picture out over its clear surroundings by about r px, repeating its edge (the usual way to make bleed)
 function dilate(cv, r) {
@@ -19218,9 +19626,19 @@ async function buildPrintPDF(R) {
     const imId = obj({ bin: jpg, dict: `<< /Type /XObject /Subtype /Image /Width ${sh.canvas.width} /Height ${sh.canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>` });
     const Wp = R.W * pt, Hp = R.H * pt, Y = y => Hp - y * pt;
     let path = ''; for (const c of sh.cut) { for (const r of c.rings) { path += r.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\nh\n'; } for (const l of c.slits) path += l.map(([x, y], i) => `${f(x * pt)} ${f(Y(y))} ${i ? 'l' : 'm'}`).join('\n') + '\n'; }
-    const cs = enc(`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q\n/CS0 CS 1 SCN 0.25 w 1 j\n${path}S\n`);
+    // vector artwork: its own shapes, kept inside each piece's outline grown by the bleed
+    let vp = ''; const gs = new Map(), gsOf = (ca, CA) => { const kk = f(ca) + ',' + f(CA); if (!gs.has(kk)) gs.set(kk, { n: 'GS' + gs.size, ca, CA }); return '/' + gs.get(kk).n + ' gs'; };
+    const rgb = h => [1, 3, 5].map(i => f(parseInt(h.slice(i, i + 2), 16) / 255)).join(' '), P = (x, y) => `${f(x * pt)} ${f(Y(y))}`;
+    for (const v of sh.vecs || []) { vp += 'q\n' + v.rings.map((r, ri) => growRing(r, R.bleed || 0, ri > 0).map(([x, y], i) => P(x, y) + (i ? ' l' : ' m')).join('\n') + '\nh\n').join('') + 'W* n\n';
+      for (const it of v.items) { const pth = it.subs.map(sb => sb.pts.map(([x, y], i) => P(x, y) + (i ? ' l' : ' m')).join('\n') + (sb.closed ? '\nh' : '')).join('\n') + '\n';
+        const fo = it.fill ? it.fo : 1, so = it.stroke ? it.so : 1; vp += (fo < 1 || so < 1 ? gsOf(fo, so) + '\n' : '/GSN gs\n');
+        if (it.fill) vp += rgb(it.fill) + ' rg\n'; if (it.stroke) vp += `${rgb(it.stroke)} RG ${f(it.sw * pt)} w ${{ butt: 0, round: 1, square: 2 }[it.cap]} J ${{ miter: 0, round: 1, bevel: 2 }[it.join]} j\n`;
+        vp += pth + (it.fill && it.stroke ? (it.rule === 'evenodd' ? 'B*' : 'B') : it.fill ? (it.rule === 'evenodd' ? 'f*' : 'f') : 'S') + '\n'; }
+      vp += 'Q\n'; }
+    const gsRes = vp ? ` /ExtGState << /GSN << /ca 1 /CA 1 >> ${[...gs.values()].map(g => `/${g.n} << /ca ${f(g.ca)} /CA ${f(g.CA)} >>`).join(' ')} >>` : '';
+    const cs = enc(`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q\n${vp}/CS0 CS 1 SCN 0.25 w 1 j\n${path}S\n`);
     const ctId = obj({ bin: cs, dict: `<< /Length ${cs.length} >>` });
-    pageIds.push(obj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /TrimBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 ${imId} 0 R >> /ColorSpace << /CS0 ${csId} 0 R >> >> /Contents ${ctId} 0 R >>`));
+    pageIds.push(obj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /TrimBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 ${imId} 0 R >> /ColorSpace << /CS0 ${csId} 0 R >>${gsRes} >> /Contents ${ctId} 0 R >>`));
   }
   objs[csId - 1] = `[/Separation /CutContour /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 0 0] /N 1 >>]`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
@@ -19236,7 +19654,7 @@ async function exportPrint(kind) {
     if (!pieces.some(p => artImg(p.decal))) { flash(tr('No piece has an image yet: add one in the piece panel (select a decal, Sheet tab).')); return; }
     setBusy(tr('Making the print file…')); await new Promise(r => setTimeout(r, 30));
     try {
-      const R = printSheets(S.sheet.dpi), note = $('#exportNote'), base = baseName();
+      const R = printSheets(S.sheet.dpi, kind === 'pdf'), note = $('#exportNote'), base = baseName();
       if (kind === 'pdf') { const b = await buildPrintPDF(R); await saveFile(base + '_print.pdf', new Blob([b], { type: 'application/pdf' }), note); }
       else for (let i = 0; i < R.sheets.length; i++) { const sh = R.sheets[i]; if (S.sheet.printCut) drawCutLines(sh.canvas.getContext('2d'), sh.cut, R.k);
         const b = await pngWithDpi(sh.canvas, R.dpi); await saveFile(base + '_print' + (R.sheets.length > 1 ? '_' + (i + 1) : '') + '.png', new Blob([b], { type: 'image/png' }), note); }
@@ -19245,6 +19663,27 @@ async function exportPrint(kind) {
     setBusy(false);
   });
 }
+// the sheet's background: a grid, dots or nothing, on cutting-mat green, white (like the film), dark grey or a colour of
+// your own. A setting of this computer, not of the project; the export doesn't change
+const SHEET_BG = { green: null, white: '#FFFFFF', grey: '#2C2C2E' };
+let sheetBgOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-sheetbg') || 'null'); if (o && typeof o === 'object') return { pat: ['grid', 'dots', 'none'].includes(o.pat) ? o.pat : 'grid', col: ['green', 'white', 'grey', 'custom'].includes(o.col) ? o.col : 'green', custom: /^#[0-9a-f]{6}$/i.test(o.custom) ? o.custom : '#FFFFFF' }; } catch (e) {} return { pat: 'grid', col: 'green', custom: '#FFFFFF' }; })();
+function sheetBg() {
+  const o = sheetBgOpt, c = o.col === 'custom' ? o.custom : SHEET_BG[o.col], box = $('#matBox');
+  if (box) { if (c) box.style.setProperty('--mat', c); else box.style.removeProperty('--mat'); }
+  let light = false; if (c) { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); light = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 0.35; }
+  box?.classList.toggle('light', light);
+  return { pat: o.pat, col: o.col, light, ink: light ? '#1C1C1E' : '#FFFFFF', soft: light ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.65)', edge: light ? '#A1A1A6' : '#CFE3DA', line: light ? '#000000' : '#FFFFFF', lo: light ? 0.09 : 0.14, hi: light ? 0.17 : 0.24, act: light ? '#0A84FF' : '#FFFFFF' };
+}
+function setSheetBg(k, v) { sheetBgOpt[k] = v; try { localStorage.setItem('fitflat-sheetbg', JSON.stringify(sheetBgOpt)); } catch (e) {} syncSheetBgUI(); renderSheet(); }
+function syncSheetBgUI() { const o = sheetBgOpt;
+  document.querySelectorAll('#bgPat button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === o.pat)));
+  document.querySelectorAll('#bgCol button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === o.col)));
+  const ci = $('#bgCustom'); if (ci) ci.value = o.custom; }
+setTimeout(() => {
+  document.querySelectorAll('#bgPat button').forEach(b => b.addEventListener('click', () => setSheetBg('pat', b.dataset.v)));
+  document.querySelectorAll('#bgCol button').forEach(b => b.addEventListener('click', () => setSheetBg('col', b.dataset.v)));
+  $('#bgCustom')?.addEventListener('input', e => { sheetBgOpt.custom = e.target.value; setSheetBg('col', 'custom'); });
+  syncSheetBgUI(); }, 0);
 function renderSheet() {
   const sh = S.sheet, svg = $('#sheet');
   const pieces = solvedPieces(); S.pieceInfo = Object.fromEntries(pieces.map(p => [p.id, p]));
@@ -19253,12 +19692,14 @@ function renderSheet() {
   const full = { x: -8, y: -8, w: sh.w + 16, h: H + 16 };
   if (!S.sheetFull || S.sheetFull.w !== full.w || S.sheetFull.h !== full.h) S.sheetView = null; // the sheet changed size: show all of it
   S.sheetFull = full; sheetVB();
-  const step = sh.w > 2000 ? 50 : 10;
-  if (isGlass()) var gridDefs = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" stroke="#FFFFFF" stroke-opacity=".24" stroke-width="1.4"/></pattern></defs>`;
-  let s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
-  if (isGlass()) s = gridDefs;
-  for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="url(#g5)" stroke="#CFE3DA" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
-  if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="#FFFFFF" fill-opacity=".9"/>`;
+  const step = sh.w > 2000 ? 50 : 10, bg = sheetBg();
+  let s;
+  if (!isGlass() && bg.col === 'green' && bg.pat === 'grid') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" style="stroke:var(--mat-grid)" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" style="stroke:var(--mat-grid-strong)" stroke-width="1.4"/></pattern></defs>`;
+  else if (bg.pat === 'grid') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M${step} 0H0V${step}" fill="none" stroke="${bg.line}" stroke-opacity="${bg.lo}" stroke-width="0.6"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/><path d="M${step*5} 0H0V${step*5}" fill="none" stroke="${bg.line}" stroke-opacity="${bg.hi}" stroke-width="1.4"/></pattern></defs>`;
+  else if (bg.pat === 'dots') s = `<defs><pattern id="g1" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><circle class="dot" cx="0" cy="0" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="${step}" cy="0" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="0" cy="${step}" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/><circle class="dot" cx="${step}" cy="${step}" r="0.6" fill="${bg.line}" fill-opacity="${bg.lo * 2.2}"/></pattern><pattern id="g5" width="${step*5}" height="${step*5}" patternUnits="userSpaceOnUse"><rect width="${step*5}" height="${step*5}" fill="url(#g1)"/></pattern></defs>`;
+  else s = '';
+  for (let i = 0; i < n; i++) s += `<rect x="0" y="${i*(SH+gapY)}" width="${sh.w}" height="${SH}" fill="${s ? 'url(#g5)' : 'none'}" stroke="${bg.edge}" stroke-width="1.4" stroke-dasharray="${sh.roll ? 'none' : `${sh.w/150} ${sh.w/150}`}"/>`;
+  if (sh.reg) for (let i = 0; i < n; i++) for (const [x, y] of [[8, 8], [sh.w - 8, 8], [8, SH - 8]]) s += `<circle cx="${x}" cy="${i*(SH+gapY) + y}" r="${Math.max(2.5, sh.w/300)}" fill="${bg.ink}" fill-opacity=".9"/>`;
   let area = 0;
   let sugg = '';
   const sPieces = s.length;
@@ -19303,10 +19744,10 @@ function renderSheet() {
     // the colours stay inside the piece: the triangles along the edge reach past the outline
     if (pImg) { const cid = 'hc' + p.id.replace(/[^\w-]/g, ''); s += `<clipPath id="${cid}"><path clip-rule="evenodd" d="${pd}"/></clipPath><g clip-path="url(#${cid})" pointer-events="none"><image href="${pImg.href}" x="${pImg.x.toFixed(2)}" y="${pImg.y.toFixed(2)}" width="${pImg.w.toFixed(2)}" height="${pImg.h.toFixed(2)}" preserveAspectRatio="none"/></g>`; }
     const hasArt = !S.showStretch && artImg(d); if (hasArt) s += artSheetSVG(p, d, res, oy, pd);
-    s += `<path data-id="${d.id}" data-p="${p.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch || hasArt ? (hasArt && act ? 0.08 : 0) : act ? 0.45 : 0.22}" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.65)'}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
-    if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? '#FFFFFF' : 'rgba(255,255,255,.75)'}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    s += `<path data-id="${d.id}" data-p="${p.id}" fill-rule="evenodd" d="${pd}" fill="${d.color}" fill-opacity="${S.showStretch || hasArt ? (hasArt && act ? 0.08 : 0) : act ? 0.45 : 0.22}" stroke="${act ? bg.act : bg.soft}" stroke-width="${act ? 2 : 1.2}" style="cursor:pointer"/>`;
+    if (p.slits?.length) s += `<path d="${p.slits.map(l => 'M' + l.map(mf).map(([x, y]) => `${x.toFixed(2)} ${(y + oy).toFixed(2)}`).join('L')).join(' ')}" fill="none" stroke="${act ? bg.act : bg.soft}" stroke-width="${act ? 1.6 : 1.1}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
-    if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#FFFFFF" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
+    if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="${bg.ink}" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
   }
   if (previewWarpOn() && S.packing.placed.length) { // the pieces blurred, sharp only in a soft circle round the pointer
     const pm = s.slice(sPieces); s = s.slice(0, sPieces);
@@ -20745,7 +21186,7 @@ function applyKnifeLoop() {
   res.insideSet = new Set(res.insideFaces);
   const cutter = { ctrl, closed: true, res, mirror: false, name: 'knife' };
   if (S.mirrorDefault) { // in mirror mode the loop also cuts on the other side
-    const { mesh, grid } = S.model, tc = ctrl.map(c => { const h = Core.closestPoint(mesh, grid, reflect(c.p), 80); return { p: h.point, face: h.face, type: 'corner' }; });
+    const { mesh, grid } = S.model, tc = ctrl.map(c => { const h = mirrorOnto(c.p, c.face); return { p: h.point, face: h.face, type: 'corner' }; });
     const tr = Core.solveDecal(S.model, tc, false);
     if (!tr.error) { tr.insideSet = new Set(tr.insideFaces); cutter.mirror = true; cutter.twin = { ctrl: tc, res: tr }; }
   }
@@ -21975,6 +22416,46 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "This SVG could not be read.": "Diese SVG ließ sich nicht lesen.",
+  "Pick a PNG, JPEG or WebP image, or an SVG.": "Wähl ein PNG-, JPEG- oder WebP-Bild oder eine SVG.",
+  "Not kept as vectors: {0}. Convert text to outlines in your design app for a sharp print.": "Nicht als Vektoren übernommen: {0}. Wandle Text in deiner Grafik-App in Pfade um, damit er scharf gedruckt wird.",
+  "text": "Text",
+  "images": "Bilder",
+  "gradients": "Verläufe",
+  "Vector art added. It stays sharp vectors on the sheet and in the print, pre-distorted to look right on the model. Edit moves, sizes and turns it.": "Vektorgrafik hinzugefügt. Sie bleibt auf dem Bogen und im Druck scharfe Vektorgrafik, vorverzerrt, damit sie auf dem Modell richtig aussieht. Mit Bearbeiten verschiebst, skalierst und drehst du sie.",
+  "Image added, lying on the model undistorted (the print is pre-distorted to match). Edit moves, sizes and turns it.": "Bild hinzugefügt, es liegt unverzerrt auf dem Modell (der Druck ist passend vorverzerrt). Mit Bearbeiten verschiebst, skalierst und drehst du es.",
+  "Fit inside": "Einpassen",
+  "Make the image as big as fits inside the piece, along its long side, the right way up as you see the model now": "Das Bild so groß machen, wie es ins Teil passt, entlang seiner langen Seite und so aufrecht, wie du das Modell gerade siehst",
+  "Put an image or vector art (SVG) on this piece: it is printed on the film and shown on the model": "Ein Bild oder eine Vektorgrafik (SVG) auf dieses Teil legen: Es wird auf die Folie gedruckt und auf dem Modell gezeigt",
+  "Added vector art": "Vektorgrafik hinzugefügt",
+  "Background": "Hintergrund",
+  "Dots": "Punkte",
+  "None": "Keins",
+  "White": "Weiß",
+  "Grey": "Grau",
+  "Grid lines every 10 mm, stronger every 50 mm": "Rasterlinien alle 10 mm, kräftiger alle 50 mm",
+  "A dot every 10 mm": "Ein Punkt alle 10 mm",
+  "Plain, no pattern": "Einfarbig, ohne Muster",
+  "Cutting-mat green": "Schneidematten-Grün",
+  "White, like the film you print on: best for judging images": "Weiß wie die Folie, auf die du druckst: am besten, um Bilder zu beurteilen",
+  "Dark grey": "Dunkelgrau",
+  "Your own colour": "Deine eigene Farbe",
+  "Pick the custom colour": "Eigene Farbe wählen",
+  "Custom colour": "Eigene Farbe",
+  "Centre line": "Mittellinie",
+  "Inside": "Innen",
+  "On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs": "Bei einem runden Rohr: wo die Naht liegt (die orange Linie). Auto: auf der Mittellinie bei einem Rohr in der Rahmenmitte, innen bei Streben und Gabelbeinen",
+  "other side": "andere Seite",
+  "The other side differs a little, so it got its own wrap.": "Die andere Seite ist etwas anders, deshalb hat sie eine eigene Wicklung bekommen.",
+  "Seam on the centre line, underneath": "Naht auf der Mittellinie, unten",
+  "Seam on the centre line, facing into the frame": "Naht auf der Mittellinie, zum Rahmeninneren",
+  "Seam on the inside, facing the wheel": "Naht innen, zum Laufrad hin",
+  "Seam facing into the frame": "Naht zum Rahmeninneren",
+  "Seam underneath": "Naht unten",
+  "Seam on top": "Naht oben",
+  "Seam at the back": "Naht hinten",
+  "Seam at the front": "Naht vorn",
+  "Tube wrap added: {0} mm long. {1}.": "Rohrwicklung hinzugefügt: {0} mm lang. {1}.",
   "Terms of use": "Nutzungsbedingungen",
   "FitFlat is used only with a licence": "FitFlat nur mit Lizenz",
   "By hand": "Von Hand",
@@ -22187,7 +22668,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Combine with…": "Kombinieren mit…", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
@@ -22433,7 +22914,7 @@ const DE = {
   "By name": "Nach Name",
   "Newest first": "Neueste zuerst",
   "Sort": "Sortieren",
-  "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
+  "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Combine with…": "Kombinieren mit…", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
   "Decal templates": "Decal-Vorlagen",
   "Distance to tube ends": "Abstand zu den Rohrenden",
   "Move by": "Verschieben um",
