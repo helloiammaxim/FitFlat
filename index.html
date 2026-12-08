@@ -817,7 +817,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 /* tools sit below the top bar, whatever place the classic layout saved for them */
 :root[data-style="glass"] .rail{ position:fixed !important; top:66px !important; left:20px !important; right:auto !important; bottom:auto !important; transform:none !important; }
 /* the sheet preview zooms with the wheel and Fit; no − / + buttons */
-:root[data-style="glass"] #shOut, :root[data-style="glass"] #shIn{ display:none; }
+
 /* decal rows: name with eye and lock at its right; the other actions on the line below */
 :root[data-style="glass"] .panel .row{ position:relative; }
 :root[data-style="glass"] .panel .row input.name{ width:calc(100% - 64px); }
@@ -839,7 +839,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .combmenu .cmh{ padding:4px 12px 2px; font-size:11px; color:var(--muted); }
 .combmenu small{ display:block; padding:4px 12px 2px; font-size:11px; color:var(--muted); }
 /* Points: with nothing selected only the whole-outline actions show */
-:root[data-style="glass"] .pointbar.nosel #ptType, :root[data-style="glass"] .pointbar.nosel #mergeBtn, :root[data-style="glass"] .pointbar.nosel #delPts, :root[data-style="glass"] .pointbar.nosel #straightBtn, :root[data-style="glass"] .pointbar.nosel #splitBtn, :root[data-style="glass"] .pointbar.nosel .axrow, :root[data-style="glass"] .pointbar.nosel #zoomSel, :root[data-style="glass"] .pointbar .sep{ display:none; }
+:root[data-style="glass"] .pointbar.nosel #ptType, :root[data-style="glass"] .pointbar.nosel #mergeBtn, :root[data-style="glass"] .pointbar.nosel #delPts, :root[data-style="glass"] .pointbar.nosel #straightBtn, :root[data-style="glass"] .pointbar.nosel #splitBtn, :root[data-style="glass"] .pointbar .sep{ display:none; }
 :root[data-style="glass"] .axes .ax-x, :root[data-style="glass"] .axes .ax-y, :root[data-style="glass"] .axes .ax-z{ box-shadow:0 .5px 2px rgba(0,0,0,.08); }
 :root[data-style="glass"] .panel .vsec .btn, :root[data-style="glass"] .panel .axes button{ border-radius:999px; }
 /* Look from: the six views laid out like the sides of a box, around Front */
@@ -1050,7 +1050,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="railgrp" role="group" aria-label="Tool">
             <button id="modeEdit" aria-pressed="true" title="Move, add and delete points (V)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg><span>Edit</span></button>
             <button id="modeDraw" aria-pressed="false" title="Draw new outlines (D)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg><span>Draw</span></button>
-            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20H7.5A3.5 3.5 0 0 1 4 16.5v-9A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5V10"/><path d="M12.5 12.5l8 8"/><path d="M10.5 7v1.4M7 10.5h1.4M13.5 8.1l1-1M8.1 13.5l-1 1"/></svg><span>Area</span></button>
+            <button id="modeArea" aria-pressed="false" title="Area: click a surface and it becomes a decal, up to its sharp edges; on a round tube it wraps round with one seam (A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg><span>Area</span></button>
             <button id="modeCut" hidden aria-hidden="true" tabindex="-1"></button>
             <button id="modeKnife" aria-pressed="false" title="Draw a cut line across decals, then apply it (K)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l8-8"/><path d="M11 13l9-9c1 3 0 6-3 9l-3 3z"/></svg><span>Cut</span></button>
             <button id="modePetal" aria-pressed="false" title="Petals: click a domed piece to split it into petals that lie nearly flat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V9.5M12 14.5V20.5M4.6 7.75l5.2 3M14.2 13.25l5.2 3M4.6 16.25l5.2-3M14.2 10.75l5.2-3"/></svg><span>Petals</span></button>
@@ -8035,7 +8035,7 @@ function openCombineMenu(btn) {
 
 // Glass: the actions a decal needs less often open with a right-click on its row or on the decal; each item clicks the row's own button
 const rowOf = d => $(`#list li.row[data-id="${d.id}"]`);
-const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['petals', 'Split into petals…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
+const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['combine', 'Combine with…'], ['petals', 'Split into petals…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
 function openMoreMenu(btn, li) {
   document.querySelector('.combmenu')?.remove(); if (!li) return;
   const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
@@ -8048,7 +8048,9 @@ function openMoreMenu(btn, li) {
   const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
   const out = e => { if (!m.contains(e.target)) close(); };
   const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus?.(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); e.preventDefault(); } };
-  m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close(); orig?.click(); });
+  m.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const orig = li.querySelector(`.acts [data-a="${b.dataset.m}"]:not(.more)`); close();
+    if (b.dataset.m === 'combine') { openCombineMenu(btn instanceof Element ? btn : li); return; } // its menu opens where this one was
+    orig?.click(); });
   setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('keydown', key, true); }, 0);
   m.querySelector('button')?.focus();
 }
@@ -12473,7 +12475,7 @@ const DE = {
 "Style": "Stil", "Classic": "Klassisch", "Glass": "Glas", "Perspective": "Perspektive", "Selection": "Auswahl", "Panels": "Bereiche",
 "Decal panel": "Bereich Decal", "View panel": "Bereich Ansicht", "Sheet panel": "Bereich Bogen", "Export": "Export",
 "Panels and pie menus (Glass style)": "Bereiche und Kreismenüs (Stil Glas)", "Pie menu: panels and tools (hold, then flick)": "Kreismenü: Bereiche und Werkzeuge (halten, dann ziehen)", "Pie menu: views (hold, then flick)": "Kreismenü: Ansichten (halten, dann ziehen)",
-"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
+"Back to the last panel": "Zurück zum letzten Bereich", "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Combine with…": "Kombinieren mit…", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.", "Then click the other decal": "Dann das andere Decal anklicken", "Combine with another decal: Union, Subtract or Intersect": "Mit einem anderen Decal kombinieren: Vereinigen, Abziehen oder Schnitt", "Hide or show the panel": "Bereich aus- oder einblenden", "Hide the panel": "Bereich ausblenden", "Show the panel": "Bereich einblenden", "Hide the panel for a full view of the model (\\)": "Bereich ausblenden für die volle Sicht aufs Modell (\\)", "Tab (tap)": "Tab (kurz)",
 "The classic FitFlat look: sidebar on the right": "Das klassische FitFlat: Seitenleiste rechts", "Glass: frosted panels floating over the whole 3D view, one panel at a time": "Glas: Milchglas-Bereiche schweben über der ganzen 3D-Ansicht, immer einer auf einmal",
 "Straighten": "Begradigen",
 "One straight line from the first selected point to the last: the points in between go onto it (S)": "Eine gerade Linie vom ersten bis zum letzten ausgewählten Punkt: Die Punkte dazwischen kommen auf die Linie (S)",
@@ -12719,7 +12721,7 @@ const DE = {
   "By name": "Nach Name",
   "Newest first": "Neueste zuerst",
   "Sort": "Sortieren",
-  "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
+  "Combine": "Kombinieren", "More actions": "Weitere Aktionen", "Apply mirror": "Spiegelung übernehmen", "Combine with…": "Kombinieren mit…", "Join at the centre": "In der Mitte verbinden", "Choose the seam…": "Naht wählen…", "Remove relief cuts": "Entlastungsschnitte entfernen", "both sides": "beide Seiten", "{0} decals moved together.": "{0} Decals zusammen verschoben.",
   "Decal templates": "Decal-Vorlagen",
   "Distance to tube ends": "Abstand zu den Rohrenden",
   "Move by": "Verschieben um",
