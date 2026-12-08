@@ -514,6 +514,7 @@ dialog.unitdlg .usym select{ padding:3px 6px; }
 dialog.unitdlg .usmooth{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:0 0 10px; }
 dialog.unitdlg .usmooth small{ flex-basis:100%; font-size:12px; color:var(--muted, #999); line-height:1.4; }
 dialog.unitdlg .usmooth select{ padding:3px 6px; }
+dialog.unitdlg .usmooth .lbl{ font-weight:600; } dialog.unitdlg .usmooth .lbl2{ margin-left:8px; color:var(--muted, #999); }
 dialog.unitdlg #unitAlignMsg{ margin:0 0 8px; }
 dialog.unitdlg .ax{ min-width:34px; font-weight:600; }
 dialog.unitdlg .ax-x{ color:#ff5a5a; } dialog.unitdlg .ax-y{ color:#6fd36f; } dialog.unitdlg .ax-z{ color:#5a9bff; }
@@ -1615,7 +1616,14 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <select class="btn" id="unitSymSide" aria-label="Half to keep"><option value="nd">Keep the non-drive side</option><option value="d">Keep the drive side</option></select>
         <small>Both sides become exactly the same, so mirrored decals and their cut pieces match exactly. Parts on one side only (derailleur hanger, brake mount) are copied from the kept half or disappear.</small></div>
       <div class="usmooth"><label class="inline">Smooth the surface <select class="btn" id="unitSmooth" aria-label="Smooth the surface"><option value="0">Off</option><option value="1">Light smoothing</option><option value="2">Medium smoothing</option></select></label>
-        <small>For scans: evens out scan noise, so lines and unwraps come out cleaner. Size and shape stay; the surface moves by about 0.3 mm. You can change it later under View.</small></div>
+        <small>For scans: evens out scan noise, so lines and unwraps come out cleaner. Each point moves only onto a small curved patch fitted round it, so tubes keep their size and sharp edges stay. You can change it later under View.</small></div>
+      <div class="usmooth" id="unitPrep"><span class="lbl">Even mesh</span>
+        <label class="inline" title="The length the triangles' edges get, about">Edge <input type="number" id="unitRemeshL" min="0.2" step="0.5" style="width:5em"> mm</label>
+        <label class="inline" title="Edges sharper than this stay exactly where they are">Keep edges over <input type="number" id="unitRemeshF" value="35" min="5" max="90" step="5" style="width:4em"> °</label>
+        <button type="button" class="btn" id="unitRemeshGo" title="Rebuild the surface from even triangles of about this edge length, kept on the original surface">Remesh</button>
+        <button type="button" class="btn" id="unitRemeshUndo" hidden title="Back to the triangles of the file">Undo remesh</button>
+        <span class="lbl2">Save as</span><button type="button" class="btn" id="unitSaveObj" title="Save the model as it will open (turned, in millimetres, remeshed and smoothed as set here) as an OBJ file">OBJ</button><button type="button" class="btn" id="unitSaveStl" title="The same, as a binary STL file">STL</button>
+        <small id="unitPrepMsg">Even triangles of one size (a remesh): cleaner unwraps from scans and CAD exports with long thin triangles. The shape stays within a few hundredths of a millimetre. A big model takes a little while.</small></div>
       <div class="modes" id="unitList"></div>
     </div>
     <footer><span class="spacer"></span>
@@ -1913,6 +1921,8 @@ const Core = (() => {
     const P = mesh.pos, T = mesh.tri, c = grid.cell;
     const ci=Math.floor(p[0]/c), cj=Math.floor(p[1]/c), ck=Math.floor(p[2]/c);
     let best = null, bd = Infinity; const sid = ++grid.stampId;
+    // how far p is from its own cell's walls: nothing in cells not yet looked at can be nearer than r cells plus that
+    const dw = Math.min(p[0] - ci*c, (ci+1)*c - p[0], p[1] - cj*c, (cj+1)*c - p[1], p[2] - ck*c, (ck+1)*c - p[2]);
     for (let r = 0; r <= (maxR||60); r++) {
       for (let i=ci-r;i<=ci+r;i++) for (let j=cj-r;j<=cj+r;j++) for (let k=ck-r;k<=ck+r;k++) {
         if (Math.max(Math.abs(i-ci),Math.abs(j-cj),Math.abs(k-ck)) !== r) continue;
@@ -1927,7 +1937,7 @@ const Core = (() => {
           if (d < bd) { bd = d; best = { face: f, bary: bc, point: [x,y,z] }; }
         }
       }
-      if (best && Math.sqrt(bd) < r * c) break;
+      if (best && Math.sqrt(bd) <= r * c + dw) break;
     }
     return best;
   }
@@ -3476,6 +3486,121 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     for (const i of list) { const q = to.get(i), d = D.get(i); for (let k = 0; k < 3; k++) P[3*i+k] = q[k] + d[k]; }
     return true;
   }
+  // ---------- even remesh (isotropic) ----------
+  // Triangles of about edge length L all over, the shape kept: long edges split, short ones collapsed, edges flipped
+  // towards six neighbours per point, points spread evenly along the surface and put back onto the original surface.
+  // Edges sharper than featDeg (and the model's open borders) stay where they are: points on them only slide along them.
+  function remesh(pos0, idx0, L, featDeg = 35, iters = 5, progress) {
+    let mesh = weld(Array.from(pos0), Array.from(idx0), 1e-6 * Math.max(1, L));
+    // the surface everything is put back onto: the original, with no edge much longer than L (so the lookup grid stays light)
+    const o2 = subdivide({ pos: Array.from(mesh.pos), tri: Array.from(mesh.tri) }, 1.5 * L, Math.max(4e6, mesh.tri.length)), orig = { pos: Float64Array.from(o2.pos), tri: Int32Array.from(o2.tri) }, og = buildGrid(orig, Math.max(L, 0.3));
+    const cosF = Math.cos(featDeg * Math.PI / 180), lo = 0.8 * L, hi = 4 / 3 * L;
+    let P = Array.from(mesh.pos), T = Array.from(mesh.tri);
+    const nrm = (a, b, c) => { const ux = P[3*b]-P[3*a], uy = P[3*b+1]-P[3*a+1], uz = P[3*b+2]-P[3*a+2], vx = P[3*c]-P[3*a], vy = P[3*c+1]-P[3*a+1], vz = P[3*c+2]-P[3*a+2];
+      const x = uy*vz-uz*vy, y = uz*vx-ux*vz, z = ux*vy-uy*vx, l = Math.hypot(x, y, z); return l > 0 ? [x/l, y/l, z/l] : [0, 0, 0]; };
+    const len = (a, b) => Math.hypot(P[3*a]-P[3*b], P[3*a+1]-P[3*b+1], P[3*a+2]-P[3*b+2]);
+    // feature edges of the original: kept as a set of vertex-pair keys, carried through splits by marking new points
+    // edges that stay: open borders, and where the two triangles meet at more than featDeg. As vertex-pair keys
+    const featEdges = () => { const nv = P.length / 3, nf = T.length / 3, nh = 3 * nf, st = new Int32Array(nv + 1), he = new Int32Array(nh), F = new Set();
+      for (let h = 0; h < nh; h++) st[T[h] + 1]++; for (let v = 0; v < nv; v++) st[v + 1] += st[v];
+      { const fill = st.slice(0, nv); for (let h = 0; h < nh; h++) he[fill[T[h]]++] = h; }
+      const fn = new Float64Array(3 * nf); for (let f = 0; f < nf; f++) { const n = nrm(T[3*f], T[3*f+1], T[3*f+2]); fn[3*f] = n[0]; fn[3*f+1] = n[1]; fn[3*f+2] = n[2]; }
+      for (let h = 0; h < nh; h++) { const f = (h / 3) | 0, a = T[h], b = T[h - h % 3 + (h % 3 + 1) % 3]; let tw = -1;
+        for (let z = st[b]; z < st[b + 1]; z++) { const g = he[z]; if (T[g - g % 3 + (g % 3 + 1) % 3] === a) { tw = g; break; } }
+        if (tw < 0) { F.add(a < b ? a * nv + b : b * nv + a); continue; } if (a > b) continue; const g = (tw / 3) | 0;
+        if (fn[3*f]*fn[3*g] + fn[3*f+1]*fn[3*g+1] + fn[3*f+2]*fn[3*g+2] < cosF) F.add(a * nv + b); }
+      return F; };
+    for (let it = 0; it < iters; it++) {
+      progress?.(it / iters);
+      // 1. split: every edge longer than hi (longest-edge bisection, conforming)
+      ({ pos: P, tri: T } = subdivide({ pos: P, tri: T }, hi, Math.max(4e6, T.length)));
+      // 2. collapse edges shorter than lo
+      { const nv = P.length / 3, nf = T.length / 3, F = featEdges(), K = (a, b) => a < b ? a * nv + b : b * nv + a;
+        const featV = new Uint8Array(nv); for (const key of F) { featV[Math.floor(key / nv)] = 1; featV[key % nv] = 1; }
+        const vf = Array.from({ length: nv }, () => []); for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) vf[T[3*f+k]].push(f);
+        const dead = new Uint8Array(nf), gone = new Uint8Array(nv);
+        const E = []; for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k], b = T[3*f+(k+1)%3]; if (a < b) { const l = len(a, b); if (l < lo) E.push([l, a, b]); } }
+        E.sort((x, y) => x[0] - y[0]);
+        const nbrs = v => { const s = new Set(); for (const f of vf[v]) if (!dead[f]) for (let k = 0; k < 3; k++) if (T[3*f+k] !== v) s.add(T[3*f+k]); return s; };
+        for (const [, a0, b0] of E) { if (gone[a0] || gone[b0]) continue; if (len(a0, b0) >= lo) continue;
+          const shared = vf[a0].filter(f => !dead[f] && (T[3*f] === b0 || T[3*f+1] === b0 || T[3*f+2] === b0)); if (!shared.length) continue; // no longer an edge
+          // which end stays: a point on a feature keeps its place; an edge between two feature points goes only along a feature
+          let a = a0, b = b0; const fe = F.has(K(a0, b0));
+          if (featV[a0] && featV[b0] && !fe) continue; if (featV[a0] && !featV[b0]) { a = b0; b = a0; }
+          const Na = nbrs(a), Nb = nbrs(b); let common = 0; for (const x of Na) if (Nb.has(x)) common++; if (common !== shared.length) continue; // link condition
+          let ok = true; for (const x of Na) if (x !== b && len(b, x) > hi) { ok = false; break; } if (!ok) continue;
+          for (const f of vf[a]) { if (dead[f] || shared.includes(f)) continue; const t = [T[3*f], T[3*f+1], T[3*f+2]], n0 = nrm(...t), t2 = t.map(v => v === a ? b : v), n1 = nrm(...t2);
+            if (n0[0]*n1[0] + n0[1]*n1[1] + n0[2]*n1[2] < 0.3) { ok = false; break; } } if (!ok) continue;
+          for (const f of shared) dead[f] = 1;
+          for (const f of vf[a]) { if (dead[f]) continue; for (let k = 0; k < 3; k++) if (T[3*f+k] === a) T[3*f+k] = b; vf[b].push(f); }
+          vf[a] = []; gone[a] = 1; if (featV[a] && fe) featV[b] = 1; }
+        const NT = []; for (let f = 0; f < nf; f++) if (!dead[f]) NT.push(T[3*f], T[3*f+1], T[3*f+2]);
+        T = NT; }
+      // 3. flips (Delaunay-like, only where the two triangles are nearly flat: never across a feature)
+      flipPass(P, T, null, 3);
+      // 4. even out: each point towards the middle of its neighbours, along the surface, then back onto the original
+      { const nv = P.length / 3, nf = T.length / 3, F = featEdges(), featV = new Uint8Array(nv), used = new Uint8Array(nv);
+        for (const key of F) { featV[Math.floor(key / nv)] = 1; featV[key % nv] = 1; }
+        const deg = new Int32Array(nv + 1); for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { deg[T[3*f+k] + 1] += 2; used[T[3*f+k]] = 1; }
+        for (let i = 0; i < nv; i++) deg[i + 1] += deg[i]; const nb = new Int32Array(deg[nv]), at = deg.slice(0, nv);
+        for (let f = 0; f < nf; f++) for (let k = 0; k < 3; k++) { const a = T[3*f+k]; nb[at[a]++] = T[3*f+(k+1)%3]; nb[at[a]++] = T[3*f+(k+2)%3]; }
+        const vn = new Float64Array(3 * nv); for (let f = 0; f < nf; f++) { const n = nrm(T[3*f], T[3*f+1], T[3*f+2]); for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) vn[3*T[3*f+k]+d] += n[d]; }
+        const Q = P.slice();
+        for (let v = 0; v < nv; v++) { if (!used[v] || featV[v]) continue; let cx = 0, cy = 0, cz = 0; const a = deg[v], b = deg[v + 1]; if (b <= a) continue;
+          for (let j = a; j < b; j++) { const u = nb[j]; cx += P[3*u]; cy += P[3*u+1]; cz += P[3*u+2]; } cx /= (b - a); cy /= (b - a); cz /= (b - a);
+          let nx = vn[3*v], ny = vn[3*v+1], nz = vn[3*v+2]; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+          const dx = cx - P[3*v], dy = cy - P[3*v+1], dz = cz - P[3*v+2], dn = dx*nx + dy*ny + dz*nz;
+          Q[3*v] = P[3*v] + 0.6 * (dx - dn*nx); Q[3*v+1] = P[3*v+1] + 0.6 * (dy - dn*ny); Q[3*v+2] = P[3*v+2] + 0.6 * (dz - dn*nz);
+          const h = closestPoint(orig, og, [Q[3*v], Q[3*v+1], Q[3*v+2]], 3); if (h) { Q[3*v] = h.point[0]; Q[3*v+1] = h.point[1]; Q[3*v+2] = h.point[2]; } }
+        P = Q; }
+    }
+    // drop unused points
+    const nv = P.length / 3, map = new Int32Array(nv).fill(-1), NP = []; let c = 0;
+    for (const v of T) if (map[v] < 0) { map[v] = c++; NP.push(P[3*v], P[3*v+1], P[3*v+2]); }
+    progress?.(1);
+    return { pos: NP, idx: T.map(v => map[v]) };
+  }
+  // ---------- smoothing that keeps the shape ----------
+  // Each point is moved only along the surface normal, onto a small curved patch (a quadric height field) fitted to its
+  // neighbours within radius r. Noise goes; a tube keeps its radius (the patch is curved like the tube, so nothing
+  // shrinks), and neighbours across a sharp edge hardly count (weighted by how much their normals agree).
+  function smoothKeep(mesh, r, rounds = 1) {
+    const T = mesh.tri, nv = mesh.pos.length / 3, nf = T.length / 3; let P = Float64Array.from(mesh.pos);
+    const N = vertNbrs({ pos: P, tri: T });
+    for (let round = 0; round < rounds; round++) {
+      const vn = new Float64Array(3 * nv);
+      for (let f = 0; f < nf; f++) { const a = T[3*f], b = T[3*f+1], c = T[3*f+2], ux = P[3*b]-P[3*a], uy = P[3*b+1]-P[3*a+1], uz = P[3*b+2]-P[3*a+2], wx = P[3*c]-P[3*a], wy = P[3*c+1]-P[3*a+1], wz = P[3*c+2]-P[3*a+2];
+        const x = uy*wz-uz*wy, y = uz*wx-ux*wz, z = ux*wy-uy*wx; for (const v of [a, b, c]) { vn[3*v] += x; vn[3*v+1] += y; vn[3*v+2] += z; } }
+      for (let v = 0; v < nv; v++) { const l = Math.hypot(vn[3*v], vn[3*v+1], vn[3*v+2]) || 1; vn[3*v] /= l; vn[3*v+1] /= l; vn[3*v+2] /= l; }
+      const Q = Float64Array.from(P), seen = new Int32Array(nv).fill(-1), list = [], r2 = r * r, s2 = (r / 2) ** 2;
+      for (let v = 0; v < nv; v++) {
+        if (N.deg[v + 1] === N.deg[v]) continue;
+        // neighbours within r (walking the mesh)
+        list.length = 0; list.push(v); seen[v] = v;
+        for (let q = 0; q < list.length && list.length < 400; q++) { const u = list[q]; for (let j = N.deg[u]; j < N.deg[u + 1]; j++) { const w = N.nb[j]; if (seen[w] === v) continue; seen[w] = v;
+          const dx = P[3*w]-P[3*v], dy = P[3*w+1]-P[3*v+1], dz = P[3*w+2]-P[3*v+2]; if (dx*dx + dy*dy + dz*dz <= r2) list.push(w); } }
+        if (list.length < 7) continue;
+        const n = [vn[3*v], vn[3*v+1], vn[3*v+2]], e1 = Math.abs(n[0]) < 0.9 ? [0, -n[2], n[1]] : [-n[2], 0, n[0]], l1 = Math.hypot(...e1); e1[0] /= l1; e1[1] /= l1; e1[2] /= l1;
+        const e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]];
+        const A = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0, 0];
+        for (const w of list) { const dx = P[3*w]-P[3*v], dy = P[3*w+1]-P[3*v+1], dz = P[3*w+2]-P[3*v+2], x = dx*e1[0]+dy*e1[1]+dz*e1[2], y = dx*e2[0]+dy*e2[1]+dz*e2[2], h = dx*n[0]+dy*n[1]+dz*n[2];
+          const ag = vn[3*w]*n[0] + vn[3*w+1]*n[1] + vn[3*w+2]*n[2]; if (ag < 0.5) continue; // across a sharp edge: left out
+          const wt = Math.exp(-(x*x + y*y) / s2) * ag * ag, f = [x*x, x*y, y*y, x, y, 1];
+          for (let i = 0; i < 6; i++) { B[i] += wt * f[i] * h; for (let j = 0; j < 6; j++) A[6*i+j] += wt * f[i] * f[j]; } }
+        for (let i = 0; i < 6; i++) A[7*i] += 1e-9 * (A[7*i] + 1e-12);
+        // solve (Gauss): only the constant term is needed, it is how far v lies off the patch
+        const M = A.slice(), b = B.slice(); let ok = true;
+        for (let c = 0; c < 6 && ok; c++) { let p = c; for (let rr = c + 1; rr < 6; rr++) if (Math.abs(M[6*rr+c]) > Math.abs(M[6*p+c])) p = rr; if (Math.abs(M[6*p+c]) < 1e-18) { ok = false; break; }
+          if (p !== c) { for (let j = 0; j < 6; j++) { const t = M[6*c+j]; M[6*c+j] = M[6*p+j]; M[6*p+j] = t; } const t = b[c]; b[c] = b[p]; b[p] = t; }
+          for (let rr = c + 1; rr < 6; rr++) { const f = M[6*rr+c] / M[6*c+c]; if (!f) continue; for (let j = c; j < 6; j++) M[6*rr+j] -= f * M[6*c+j]; b[rr] -= f * b[c]; } }
+        if (!ok) continue; const x = new Array(6); for (let c = 5; c >= 0; c--) { let t = b[c]; for (let j = c + 1; j < 6; j++) t -= M[6*c+j] * x[j]; x[c] = t / M[7*c]; }
+        const h0 = x[5]; if (!isFinite(h0) || Math.abs(h0) > r) continue;
+        Q[3*v] = P[3*v] + h0 * n[0]; Q[3*v+1] = P[3*v+1] + h0 * n[1]; Q[3*v+2] = P[3*v+2] + h0 * n[2];
+      }
+      P = Q;
+    }
+    return { pos: Array.isArray(mesh.pos) ? Array.from(P) : P, tri: T };
+  }
   // the bump's footprint: an ellipse, l along e turned by a (degrees) about n, r across
   function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
     const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
@@ -3501,7 +3626,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
 
-  return { bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  return { remesh, smoothKeep, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -3706,7 +3831,7 @@ function guessUnits(raw, fmt) {
   return 'mm';
 }
 
-const SMOOTH_STEPS = { 1: 5, 2: 15 }; // Smooth surface: light, medium
+const SMOOTH_R = { 1: 2.5, 2: 4.5 }; // Smooth surface: light, medium (the patch radius, in typical edge lengths)
 // View › Surface: smooths the loaded model (or undoes it); decals, cut lines and notches move onto the new surface
 function setSmooth(level) {
   if (!S.source) return; level = +level || 0; if ((S.source.raw.smooth || 0) === level) return;
@@ -3743,7 +3868,9 @@ function prepModel(raw, sc) {
   for (let i = 0; i < pos.length; i += 3) for (let d = 0; d < 3; d++) { mn[d] = Math.min(mn[d], pos[i+d]); mx[d] = Math.max(mx[d], pos[i+d]); }
   const size = mx.map((v,d) => v - mn[d]), diag = Math.hypot(...size);
   let mesh = Core.weld(pos, idx, diag * 1e-6);
-  if (raw.smooth) mesh = Core.taubin(mesh, SMOOTH_STEPS[raw.smooth] || 5); // Settings of the model: Smooth surface
+  if (raw.smooth) { // Settings of the model: Smooth surface. Moves points only onto a curved patch fitted round each: noise goes, tubes keep their size
+    const T = mesh.tri, Pm = mesh.pos, L = []; for (let f = 0; f < T.length / 3; f += Math.max(1, Math.floor(T.length / 3 / 20000))) { const a = T[3*f], b = T[3*f+1]; L.push(Math.hypot(Pm[3*a]-Pm[3*b], Pm[3*a+1]-Pm[3*b+1], Pm[3*a+2]-Pm[3*b+2])); }
+    L.sort((x, y) => x - y); const me = L[L.length >> 1] || 1; mesh = Core.smoothKeep(mesh, me * (SMOOTH_R[raw.smooth] || 2.5), 2); }
   const bumps = (raw.bumps || []).map(b => bumpMM(b, sc)); // cable stops and bosses: filled, so the film's unwrap runs over them as if they weren't there
   let ghost = null;
   if (bumps.length) { const f = Core.fillBumps(mesh, bumps), P0 = mesh.pos, P1 = f.pos, T = mesh.tri, nv = P0.length / 3, mv = new Uint8Array(nv);
@@ -4387,6 +4514,19 @@ $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f)
 function zUpToYUp(raw) { const p = raw.pos; for (let i = 0; i < p.length; i += 3) { const y = p[i+1], z = p[i+2]; p[i+1] = z; p[i+2] = -y; } return raw; }
 // before a model is built: a 3D preview to check and turn its orientation, and its size in each unit so a wrong scale is caught
 let unitPv = null;
+// a Core function in a worker of its own, so a long job (a remesh) keeps the page responsive; with progress
+function runCore(fn, args, progress) {
+  return new Promise((ok, no) => {
+    const sc = [...document.scripts].find(x => /const Core\s*=\s*\(\(\)\s*=>\s*\{/.test(x.textContent));
+    if (!sc || typeof Worker === 'undefined') { try { ok(Core[fn](...args, progress)); } catch (e) { no(e); } return; }
+    const url = URL.createObjectURL(new Blob([sc.textContent + `
+;self.onmessage = e => { try { const r = Core[e.data.fn](...e.data.args, p => postMessage({ p })); postMessage({ r }); } catch (err) { postMessage({ err: String(err && err.message || err) }); } };`], { type: 'text/javascript' }));
+    const w = new Worker(url); URL.revokeObjectURL(url);
+    w.onmessage = e => { if (e.data.p != null) { progress?.(e.data.p); return; } w.terminate(); if (e.data.err) no(new Error(e.data.err)); else ok(e.data.r); };
+    w.onerror = e => { w.terminate(); no(e); };
+    w.postMessage({ fn, args });
+  });
+}
 function askUnits(raw, fmt, name) {
   const guess = guessUnits(raw, fmt), dlg = $('#unitDlg'), q = new THREE.Quaternion();
   const fmtMm = v => v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
@@ -4397,6 +4537,41 @@ function askUnits(raw, fmt, name) {
     $('#unitList').innerHTML = ['mm', 'cm', 'm', 'in'].map(u => `<label><input type="radio" name="unitPick" value="${u}"${u === cur ? ' checked' : ''}><span>${{ mm: 'Millimetres', cm: 'Centimetres', m: 'Metres', in: 'Inches' }[u]}${u === guess ? ' <i>(detected)</i>' : ''}<small>${shown(u)} · ${looks(u)}</small></span></label>`).join(''); i18nTree?.($('#unitList')); };
   try { $('#unitSmooth').value = localStorage.getItem('fitflat-smooth') || '0'; } catch (e) {}
   $('#unitName').textContent = name; $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`;
+  const raw0 = { pos: raw.pos, idx: raw.idx }; let remeshed = null;
+  const curUnit = () => dlg.querySelector('input[name=unitPick]:checked')?.value || guess;
+  { // a suggested edge length: about 250 000 triangles over the model
+    let A = 0; const P = raw.pos, I = raw.idx; for (let f = 0; f < I.length / 3; f++) { const a = 3*I[3*f], b = 3*I[3*f+1], c = 3*I[3*f+2], ux = P[b]-P[a], uy = P[b+1]-P[a+1], uz = P[b+2]-P[a+2], wx = P[c]-P[a], wy = P[c+1]-P[a+1], wz = P[c+2]-P[a+2];
+      A += Math.hypot(uy*wz-uz*wy, uz*wx-ux*wz, ux*wy-uy*wx) / 2; }
+    const u = UNIT[curUnit()] || 1, fa = A * u * u / 250000, e = Math.sqrt(4 * fa / Math.sqrt(3)); $('#unitRemeshL').value = Math.max(0.3, Math.min(10, Math.round(e * 2) / 2 || 1)); }
+  $('#unitRemeshUndo').hidden = true; $('#unitPrepMsg').textContent = tr('Even triangles of one size (a remesh): cleaner unwraps from scans and CAD exports with long thin triangles. The shape stays within a few hundredths of a millimetre. A big model takes a little while.');
+  const setGeo = () => { geo.setAttribute('position', new THREE.Float32BufferAttribute(raw.pos, 3)); geo.setIndex(raw.idx.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(raw.idx, 1) : new THREE.Uint16BufferAttribute(raw.idx, 1));
+    geo.translate(-c0.x, -c0.y, -c0.z); geo.computeVertexNormals(); $('#unitTris').textContent = `${Math.round(raw.idx.length / 3).toLocaleString()} triangles`; render(); };
+  $('#unitRemeshGo').onclick = () => {
+    const Lmm = +$('#unitRemeshL').value, u = UNIT[curUnit()] || 1; if (!(Lmm > 0)) return;
+    const btn = $('#unitRemeshGo'), msg = $('#unitPrepMsg'); btn.disabled = true; msg.textContent = tr('Remeshing… 0%');
+    runCore('remesh', [raw0.pos, raw0.idx, Lmm / u, +$('#unitRemeshF').value || 35, 5], p => { msg.textContent = tr('Remeshing… {0}%').replace('{0}', Math.round(p * 100)); }).then(r => {
+      raw.pos = r.pos; raw.idx = r.idx; remeshed = Lmm; setGeo(); $('#unitRemeshUndo').hidden = false;
+      msg.textContent = tr('Remeshed: {0} triangles, edges about {1} mm.').replace('{0}', Math.round(r.idx.length / 3).toLocaleString()).replace('{1}', Lmm); })
+      .catch(e => { msg.textContent = tr('The remesh did not work on this model: ') + (e?.message || e); }).finally(() => { btn.disabled = false; }); };
+  $('#unitRemeshUndo').onclick = () => { raw.pos = raw0.pos; raw.idx = raw0.idx; remeshed = null; setGeo(); $('#unitRemeshUndo').hidden = true; $('#unitPrepMsg').textContent = tr('Back to the triangles of the file.'); };
+  // the model as it will open: turned, in mm, smoothed as set
+  const prepared = () => { const u = UNIT[curUnit()] || 1, v = new THREE.Vector3(), P = new Float32Array(raw.pos.length);
+    for (let i = 0; i < P.length; i += 3) { v.set(raw.pos[i], raw.pos[i+1], raw.pos[i+2]).applyQuaternion(q); P[i] = v.x * u; P[i+1] = v.y * u; P[i+2] = v.z * u; }
+    let m = Core.weld(Array.from(P), Array.from(raw.idx), 1e-4); const sm = +$('#unitSmooth').value;
+    if (sm) { const T = m.tri, L = []; for (let f = 0; f < T.length / 3; f += Math.max(1, Math.floor(T.length / 60000))) { const a = T[3*f], b = T[3*f+1]; L.push(Math.hypot(m.pos[3*a]-m.pos[3*b], m.pos[3*a+1]-m.pos[3*b+1], m.pos[3*a+2]-m.pos[3*b+2])); } L.sort((x, y) => x - y); m = Core.smoothKeep(m, (L[L.length >> 1] || 1) * (SMOOTH_R[sm] || 2.5), 2); }
+    return m; };
+  const prepName = () => name.replace(/\.[^.]+$/, '') + (remeshed ? '_remeshed' : '') + '_fitflat';
+  $('#unitSaveObj').onclick = async () => { const m = prepared(), out = ['# FitFlat: ' + name + ', millimetres, Y up'];
+    for (let i = 0; i < m.pos.length; i += 3) out.push(`v ${m.pos[i].toFixed(4)} ${m.pos[i+1].toFixed(4)} ${m.pos[i+2].toFixed(4)}`);
+    for (let i = 0; i < m.tri.length; i += 3) out.push(`f ${m.tri[i] + 1} ${m.tri[i+1] + 1} ${m.tri[i+2] + 1}`);
+    await saveFile(prepName() + '.obj', new Blob([out.join('\n') + '\n'], { type: 'text/plain' })); };
+  $('#unitSaveStl').onclick = async () => { const m = prepared(), n = m.tri.length / 3, buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf), P = m.pos; dv.setUint32(80, n, true);
+    for (let f = 0; f < n; f++) { const o = 84 + 50 * f, a = 3*m.tri[3*f], b = 3*m.tri[3*f+1], c = 3*m.tri[3*f+2];
+      // STL is Z up: the model's Y up becomes Z
+      const V = [a, b, c].map(i => [P[i], -P[i+2], P[i+1]]), ux = V[1][0]-V[0][0], uy = V[1][1]-V[0][1], uz = V[1][2]-V[0][2], wx = V[2][0]-V[0][0], wy = V[2][1]-V[0][1], wz = V[2][2]-V[0][2];
+      let nx = uy*wz-uz*wy, ny = uz*wx-ux*wz, nz = ux*wy-uy*wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      dv.setFloat32(o, nx, true); dv.setFloat32(o + 4, ny, true); dv.setFloat32(o + 8, nz, true); V.forEach((p, k) => { for (let d = 0; d < 3; d++) dv.setFloat32(o + 12 + 12 * k + 4 * d, p[d], true); }); }
+    await saveFile(prepName() + '.stl', new Blob([buf], { type: 'model/stl' })); };
   // the preview: same view direction as the tool's first view (front of the bike to the right)
   const cv = $('#unitPrev'), rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 2, 0.1, 1e7);
@@ -5414,7 +5589,7 @@ function loadProject(text, fname) {
     restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
-    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_STEPS[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), okP = v => Array.isArray(v) && v.length >= 3 && v.length <= 2000 && v.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'none', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))), ...(okP(b.poly) ? { poly: b.poly } : {}) })); if (B.length) raw.bumps = B; }
+    const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_R[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), okP = v => Array.isArray(v) && v.length >= 3 && v.length <= 2000 && v.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'none', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))), ...(okP(b.poly) ? { poly: b.poly } : {}) })); if (B.length) raw.bumps = B; }
     $('#units').value = UNIT[pj.units] ? pj.units : 'auto';
     loadSource(raw, pj.fmt || 'obj', pj.name || fname, restore);
   } else if (S.model) { clearDecals(); restore(); }
@@ -12426,6 +12601,24 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Even mesh": "Gleichmäßiges Netz",
+  "Keep edges over": "Kanten behalten ab",
+  "Remesh": "Neu vernetzen",
+  "Undo remesh": "Neu vernetzen rückgängig",
+  "Save as": "Speichern als",
+  "The length the triangles' edges get, about": "Die ungefähre Kantenlänge der Dreiecke",
+  "Edges sharper than this stay exactly where they are": "Kanten, die schärfer sind, bleiben genau, wo sie sind",
+  "Rebuild the surface from even triangles of about this edge length, kept on the original surface": "Die Oberfläche aus gleichmäßigen Dreiecken dieser Kantenlänge neu aufbauen, auf der ursprünglichen Oberfläche",
+  "Back to the triangles of the file": "Zurück zu den Dreiecken der Datei",
+  "Save the model as it will open (turned, in millimetres, remeshed and smoothed as set here) as an OBJ file": "Das Modell so, wie es geöffnet wird (gedreht, in Millimetern, neu vernetzt und geglättet wie hier eingestellt), als OBJ-Datei speichern",
+  "The same, as a binary STL file": "Dasselbe als binäre STL-Datei",
+  "Even triangles of one size (a remesh): cleaner unwraps from scans and CAD exports with long thin triangles. The shape stays within a few hundredths of a millimetre. A big model takes a little while.": "Gleichmäßige Dreiecke einer Größe (neu vernetzt): sauberere Abwicklungen bei Scans und CAD-Exporten mit langen, dünnen Dreiecken. Die Form bleibt auf wenige Hundertstel Millimeter genau. Ein großes Modell braucht etwas Zeit.",
+  "Remeshing… 0%": "Wird neu vernetzt … 0 %",
+  "Remeshing… {0}%": "Wird neu vernetzt … {0} %",
+  "Remeshed: {0} triangles, edges about {1} mm.": "Neu vernetzt: {0} Dreiecke, Kanten etwa {1} mm.",
+  "The remesh did not work on this model: ": "Das Neuvernetzen hat bei diesem Modell nicht funktioniert: ",
+  "Back to the triangles of the file.": "Zurück zu den Dreiecken der Datei.",
+  "For scans: evens out scan noise, so lines and unwraps come out cleaner. Each point moves only onto a small curved patch fitted round it, so tubes keep their size and sharp edges stay. You can change it later under View.": "Für Scans: gleicht Scan-Rauschen aus, damit Linien und Abwicklungen sauberer werden. Jeder Punkt rückt nur auf eine kleine, um ihn angepasste gewölbte Fläche, so behalten Rohre ihre Größe und scharfe Kanten bleiben. Später unter Ansicht änderbar.",
   "Lay": "Legen",
   "Along tube": "Am Rohr entlang",
   "Along edge": "An der Kante entlang",
