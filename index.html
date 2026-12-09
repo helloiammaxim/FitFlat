@@ -467,6 +467,22 @@ button.swatch:hover{ box-shadow:0 0 0 2px var(--ink); }
 .note{ font-size:12px; color:var(--muted); margin:0; }
 .note.warn{ color:var(--bad); }
 .note.warn:empty{ display:none; }
+dialog.chkdlg .body{ padding:4px 22px 8px; overflow:auto; max-height:calc(100vh - 230px); }
+.chklist{ list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; }
+.chklist li{ display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border-radius:10px; background:var(--fill); font-size:13px; line-height:1.4; }
+.chklist .lv{ flex:none; min-width:58px; font-size:11px; font-weight:650; padding:2px 7px; border-radius:6px; text-align:center; color:#fff; background:var(--muted); }
+.chklist .c-err .lv{ background:var(--bad); } .chklist .c-warn .lv{ background:var(--warn); color:#1C1C1E; } .chklist .c-ok .lv{ background:var(--ok); color:#1C1C1E; }
+.chklist .tx{ flex:1; } .chklist .btn{ flex:none; padding:3px 10px; font-size:12px; }
+.chkscale{ font-size:12.5px; color:var(--muted); } .chkscale p{ margin:0 0 6px; color:var(--ink); }
+.chkscale table{ width:100%; border-collapse:collapse; } .chkscale th, .chkscale td{ text-align:left; padding:3px 6px; border-top:1px solid var(--line); vertical-align:top; } .chkscale th{ font-weight:600; }
+.chkscale td:first-child{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.ffacts{ font-size:11.5px; color:var(--muted); margin:6px 0 8px; line-height:1.4; }
+.ffacts p{ margin:0 0 4px; }
+.ffacts .fex{ color:var(--ink); }
+.ffacts dl{ display:grid; grid-template-columns:auto 1fr; gap:2px 8px; margin:0 0 4px; }
+.ffacts dt{ white-space:nowrap; }
+.ffacts dd{ margin:0; color:var(--ink); }
+.ffacts a{ color:inherit; }
 
 /* placement bar */
 .placebar{ position:absolute; left:50%; transform:translateX(-50%); bottom:64px; display:flex; gap:8px; align-items:center; border-radius:14px; padding:8px 10px; flex-wrap:wrap; max-width:calc(100% - 24px); }
@@ -1103,6 +1119,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="How far the film stays in from the edges">Gap <input type="number" id="areaGap" style="width:4.2em" min="0" max="20" step="0.5" value="1"> mm</label>
               <label class="clip" title="On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="centre">Centre line</option><option value="inside">Inside</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label><span id="areaSeamWhy" hidden></span>
               <label class="clip" title="On a round tube: the gap between the two edges at the seam">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0.1" max="5" step="0.1" value="0.5"> mm</label>
+              <button class="btn" id="areaCancel" title="Take the previewed decal away (Esc)" hidden>Cancel</button><button class="btn primary" id="areaApply" title="Keep the previewed decal (Enter)" hidden>Apply</button>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
               <label class="clip" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
@@ -1380,10 +1397,15 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <summary><h2>Film</h2><span class="sum" id="filmSum"></span></summary>
         <div class="grid2">
           <label class="field span2">Film<select id="filmPreset"></select></label>
-          <label class="field" title="Stretch above this is shown red, gets a warning and a relief-cut suggestion">Max stretch (%)<input id="filmMax" type="number" min="0.5" max="20" step="0.5"></label>
+        </div>
+        <div class="ffacts" id="filmFacts"></div>
+        <div class="grid2">
+          <label class="field" title="Stretch above this is shown red, gets a warning and a relief-cut suggestion. Along the cut edge half of it counts">Max stretch (%)<input id="filmMax" type="number" min="0.5" max="20" step="0.5"></label>
+          <label class="field" title="The narrowest strip of film that still cuts, weeds and stays down. The check before downloading points out narrower ones">Narrowest strip (mm)<input id="filmWidth" type="number" min="0.2" max="20" step="0.25"></label>
+          <label class="field" title="The tightest inside corner the film takes without tearing from it. The check before downloading points out tighter ones">Inside corner r (mm)<input id="filmRadius" type="number" min="0" max="10" step="0.1"></label>
         </div>
         <label class="chk" title="Makes the piece a little smaller on curves, so the film goes on tight, without wrinkles"><input type="checkbox" id="filmTension" checked> Pull film tight (pattern may be a little smaller, never bigger)</label>
-        <p class="note">Stretch colours, warnings and relief cuts use this limit. The presets are starting points; check your film's data sheet.</p>
+        <p class="note">Stretch colours, warnings, relief cuts and the check before downloading use these values. They are starting points; check your film's data sheet.</p>
       </details>
       <div class="sec">
         <h2>Sheet</h2>
@@ -1399,7 +1421,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <label title="Export clean Bézier curves with few nodes instead of dense straight segments"><input type="checkbox" id="scurve" checked> Clean curves</label>
           <label title="Cut from a roll: the sheet is as long as the pieces need, Height is ignored"><input type="checkbox" id="sroll"> Roll</label>
           <label title="Add three print-and-cut registration marks and keep pieces clear of them"><input type="checkbox" id="sreg"> Registration marks</label>
-          <label title="Cut a box around each piece and the sheet, so the waste film comes off in strips"><input type="checkbox" id="sweed"> Weeding boxes</label>
+          <label title="Cut a box around each piece and the sheet, so the waste film comes off in strips. Where boxes meet, the line is in the file once"><input type="checkbox" id="sweed"> Weeding boxes</label>
+          <label title="Cut a 50 mm square with the pieces. Measure it after cutting: if it is not exactly 50 mm, the cutter software read the file at the wrong scale"><input type="checkbox" id="stest" checked> Test square</label>
           <label title="Adds the stretch colours as a layer under the cut lines. Remove it before cutting"><input type="checkbox" id="sheat"> Stretch map</label>
           <label class="stolw" title="How far exported curves may stray from the outline. Higher: fewer, smoother nodes">± <input type="number" id="stol" value="0.1" min="0.01" max="2" step="0.05"> mm</label>
         </div>
@@ -1410,7 +1433,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       </div>
       <div class="export">
         <p class="stalenote" id="staleNote" hidden><span></span> <button type="button" class="btn" id="staleUnwrap">Unwrap now</button></p>
-        <div class="exprow"><button class="btn primary" id="export" disabled>Download SVG</button><button class="btn" id="exportDxf" disabled title="Download the cut sheet as DXF (millimetres), for cutter software that prefers it">DXF</button></div>
+        <div class="exprow"><button class="btn primary" id="export" disabled>Download SVG</button><button class="btn" id="exportDxf" disabled title="Download the cut sheet as DXF (millimetres), for cutter software that prefers it">DXF</button><button class="btn" id="exportCheck" disabled title="Check the cut file before cutting: lines cut twice, overlapping pieces, pieces off the sheet or left out, the scale, and what the film may not take">Check</button></div>
         <div class="printbox">
           <div class="nrow"><span class="count">Print</span><label class="pcang" title="How far each piece's image runs on past its cut line, so a slightly off cut never shows a white edge">Bleed <input type="number" id="prBleed" min="0" max="20" step="0.5"> mm</label><label class="pcang" title="Resolution of the print image">DPI <input type="number" id="prDpi" min="72" max="1200" step="50"></label></div>
           <div class="nrow"><button class="btn" id="exportPng" disabled title="The sheet with each piece's image and bleed, as a PNG at print size (Registration marks included when on)">Print PNG</button><button class="btn" id="exportPdf" disabled title="The print as a PDF page at real size, with the cut lines as a CutContour spot-colour path for print-and-cut software">Print PDF</button><label class="chk" title="Draw the cut lines into the PNG as thin magenta lines"><input type="checkbox" id="prCut"> Cut lines in PNG</label></div>
@@ -1482,6 +1505,13 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       <p><b id="seamName"></b> <span id="seamText">goes all the way round the tube. Film can't lie flat as a closed ring, so the piece gets one seam, a cut where its two edges meet on the frame. Pick a side where it won't show; the dashed line marks it.</span></p></header>
     <div class="body"><div class="seamlist" id="seamList"></div></div>
     <footer><span class="spacer"></span><button type="button" class="btn" id="seamKeep">Keep it underneath</button><button type="button" class="btn primary" id="seamOk" hidden>Done</button></footer>
+  </form>
+</dialog>
+<dialog class="geo unitdlg chkdlg" id="chkDlg" aria-labelledby="chkTitle">
+  <form method="dialog" onsubmit="return false">
+    <header><h2 id="chkTitle">Check before cutting</h2><p id="chkSum"></p></header>
+    <div class="body"><ul class="chklist" id="chkList"></ul><div class="chkscale" id="chkScale"></div></div>
+    <footer><button type="button" class="btn" id="chkArrange" hidden>Arrange the sheet</button><span class="spacer"></span><button type="button" class="btn" id="chkClose">Cancel</button><button type="button" class="btn primary" id="chkGo">Download</button></footer>
   </form>
 </dialog>
 <dialog class="geo unitdlg" id="boolDlg" aria-labelledby="boolTitle">
@@ -3017,16 +3047,25 @@ const Core = (() => {
     return best || shelf([]);
   }
 
+  // weeding boxes as lines, each cut once: where two boxes (or a box and the sheet's) share a stretch of line, the file
+  // has it once. Boxes [x0, y0, x1, y1]; lines on the same row or column within 0.01 mm count as one
+  function weedLines(boxes) {
+    const Hm = new Map(), Vm = new Map(), r = v => Math.round(v * 100) / 100, add = (M, k, a, b) => { if (b - a < 1e-6) return; (M.get(k) || M.set(k, []).get(k)).push([a, b]); };
+    for (const [x0, y0, x1, y1] of boxes) { add(Hm, r(y0), r(x0), r(x1)); add(Hm, r(y1), r(x0), r(x1)); add(Vm, r(x0), r(y0), r(y1)); add(Vm, r(x1), r(y0), r(y1)); }
+    const out = [], merge = (M, horiz) => { for (const [k, L] of M) { L.sort((a, b) => a[0] - b[0]); let [a, b] = L[0];
+      for (let i = 1; i <= L.length; i++) { const q = L[i]; if (q && q[0] <= b + 1e-6) { b = Math.max(b, q[1]); continue; } out.push(horiz ? [[a, k], [b, k]] : [[k, a], [k, b]]); if (q) [a, b] = q; } } };
+    merge(Hm, true); merge(Vm, false); return out;
+  }
   /*@@ffx:buildSVG*/
   function buildSVG(packing, W, H, opts, names) {
     const gapY = 40, total = packing.sheets * H + (packing.sheets - 1) * gapY;
     const f = v => (Math.round(v*100)/100).toString();
-    let cut = '', lab = '', sh = '', reg = '', weed = '';
+    let cut = '', lab = '', sh = '', reg = '', weed = ''; const wbox = [];
     for (let s = 0; s < packing.sheets; s++) {
       const oy = s*(H+gapY);
       sh += `<rect x="0" y="${f(oy)}" width="${f(W)}" height="${f(H)}" fill="none" stroke="#e5007e" stroke-width="0.2" stroke-dasharray="2 2"/>\n`;
       if (opts.reg) { const r = 2.5, k = 8; for (const [x, y] of [[k, k], [W - k, k], [k, H - k]]) reg += `<circle cx="${f(x)}" cy="${f(oy + y)}" r="${r}" fill="#000000"/>\n`; } // print-and-cut marks: printed, read by the cutter's sensor
-      if (opts.weed) weed += `<rect x="${f(opts.weed / 2)}" y="${f(oy + opts.weed / 2)}" width="${f(W - opts.weed)}" height="${f(H - opts.weed)}" fill="none" stroke="#0070c0" stroke-width="0.1"/>\n`;
+      if (opts.weed) wbox.push([opts.weed / 2, oy + opts.weed / 2, W - opts.weed / 2, oy + H - opts.weed / 2]);
     }
     if (opts.title) lab += `<text x="${f((packing.margin || 6))}" y="${f(Math.max(4, (packing.margin || 6) - 2))}" font-family="Arial, sans-serif" font-size="4" fill="#e5007e">${String(opts.title).replace(/[<&>"]/g, '')}</text>\n`;
     for (const p of packing.placed) {
@@ -3038,10 +3077,11 @@ const Core = (() => {
       const rings = opts.curves && p.curves && p.curves.every(Boolean) ? p.curves.map(cring) : [p.pts, ...(p.holes || [])].map(ring);
       const slits = (p.slits || []).map(l => `M${l.map(P).join(' L')}`); // bump cuts: open lines
       cut += `<path id="${'piece-' + p.id}" d="${[...rings, ...slits].join(' ')}" fill="none" stroke="#000000" stroke-width="0.1"/>\n`;
-      if (opts.weed) { const g2 = opts.weed / 2; weed += `<rect x="${f(p.x - g2)}" y="${f(oy + p.y - g2)}" width="${f(p.w + opts.weed)}" height="${f(p.h + opts.weed)}" fill="none" stroke="#0070c0" stroke-width="0.1"/>\n`; }
+      if (opts.weed) { const g2 = opts.weed / 2; wbox.push([p.x - g2, oy + p.y - g2, p.x + p.w + g2, oy + p.y + p.h + g2]); }
       const fs = Math.max(2.5, Math.min(8, p.h / 5, p.w / Math.max(4, (names[p.id]||'').length) * 1.6));
       lab += `<text x="${f(p.x + p.w/2)}" y="${f(oy + p.y + p.h/2 + fs*0.35)}" font-family="Arial, sans-serif" font-size="${f(fs)}" text-anchor="middle" fill="#e5007e">${(names[p.id]||'').replace(/[<&>"]/g, c => ({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]))}</text>\n`;
     }
+    if (wbox.length) weed = `<path d="${weedLines(wbox).map(([a, b]) => `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`).join('')}" fill="none" stroke="#0070c0" stroke-width="0.1"/>\n`;
     const tot2 = opts.heat ? total + 20 : total, hn = String(opts.heatName || 'Stretch map').replace(/[<&>"]/g, '');
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${f(W)}mm" height="${f(tot2)}mm" viewBox="0 0 ${f(W)} ${f(tot2)}">
@@ -3675,7 +3715,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
 
-  return { remesh, smoothKeep, findHoles, fillHoles, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  return { remesh, smoothKeep, findHoles, fillHoles, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, weedLines, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -5646,7 +5686,7 @@ function loadProject(text, fname) {
   if (pj.app !== 'decal-unwrap') { alert('This JSON file is not a FitFlat project.'); return; }
   if (S.decals.length && S.dirty && !confirm('Opening a project replaces the current frame and decals. Continue?')) return;
   const restore = () => {
-    if (pj.sheet) { Object.assign(S.sheet, pj.sheet); $('#sw').value = S.sheet.w; $('#shh').value = S.sheet.h; $('#sgap').value = S.sheet.gap; $('#slab').checked = S.sheet.labels; $('#sbor').checked = S.sheet.border; $('#smir').checked = S.sheet.mirror; $('#scurve').checked = S.sheet.curves !== false; $('#stol').value = S.sheet.tol || 0.1; $('#sroll').checked = !!S.sheet.roll; $('#sreg').checked = !!S.sheet.reg; $('#sweed').checked = !!S.sheet.weed; $('#sheat').checked = !!S.sheet.heatMap; $('#shh').disabled = !!S.sheet.roll; syncPrintUI(); }
+    if (pj.sheet) { Object.assign(S.sheet, pj.sheet); $('#sw').value = S.sheet.w; $('#shh').value = S.sheet.h; $('#sgap').value = S.sheet.gap; $('#slab').checked = S.sheet.labels; $('#sbor').checked = S.sheet.border; $('#smir').checked = S.sheet.mirror; $('#scurve').checked = S.sheet.curves !== false; $('#stol').value = S.sheet.tol || 0.1; $('#sroll').checked = !!S.sheet.roll; $('#sreg').checked = !!S.sheet.reg; $('#sweed').checked = !!S.sheet.weed; $('#sheat').checked = !!S.sheet.heatMap; $('#stest').checked = S.sheet.test !== false; $('#shh').disabled = !!S.sheet.roll; syncPrintUI(); }
     if (pj.film && pj.film.max > 0) setFilm(pj.film, true);
     S.ref = null; removeRefMesh(); syncRefUI(); if (pj.ref?.src && /^data:image\//.test(pj.ref.src)) loadRef(pj.ref.src, pj.ref);
     if (pj.mirrorAxis) { S.mirrorAxis = pj.mirrorAxis; $('#mirrorAxis').value = pj.mirrorAxis; }
@@ -5796,7 +5836,7 @@ const snapshot = () => JSON.stringify({ decals: S.decals.map(decalState), drawin
 function pushHistory(label) { HIST.undo.push({ s: snapshot(), label: label ? tr(label) : null, t: Date.now() }); if (HIST.undo.length > 150) HIST.undo.shift(); HIST.redo = []; S.dirty = true; renderHistorySoon(); autosaveSoon(); }
 function histPush(s, label) { HIST.undo.push({ s, label: label ? tr(label) : null, t: Date.now() }); if (HIST.undo.length > 150) HIST.undo.shift(); HIST.redo = []; S.dirty = true; renderHistorySoon(); autosaveSoon(); }
 function resetHistory() { HIST.undo = []; HIST.redo = []; renderHistorySoon(); }
-function applySnapshot(str) {
+function applySnapshot(str) { S.areaPend = null; // an area preview ends with any step in the history
   const st = JSON.parse(str);
   for (const d of [...S.decals]) if (!st.decals.some(a => a.id === d.id)) removeDecal(d, true);
   const order = [];
@@ -6541,6 +6581,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') { S.vline = null; updateUI(); flash('Outline cancelled.'); return; }
   }
   if (S.mode === 'bump' && S.bumpSel != null && (e.key === 'Backspace' || e.key === 'Delete')) { bumpDelete(); e.preventDefault(); return; }
+  if (S.areaPend && S.mode === 'area' && (e.key === 'Enter' || e.key === 'Escape') && !e.target.matches?.('input, select, textarea')) { if (e.key === 'Enter') areaKeep(); else areaDiscard(); e.preventDefault(); return; }
   if (S.mode === 'petal' && S.petal && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Enter') petalApply(); else { S.petal = null; renderPetals(); updateUI(); } e.preventDefault(); return; }
   if (S.mode === 'bump' && e.key === 'Escape' && S.bumpSel != null) { S.bumpSel = null; renderBumps(); updateUI(); return; }
   if (S.mode === 'knife') {
@@ -7010,31 +7051,102 @@ function setLiveUnwrap(on) {
 }
 
 // ---------- film: how much stretch counts as too much ----------
+// Each preset has two parts. "facts" are the makers' own published values (data sheets, product and instruction
+// bulletins, linked in FILM_SRC). The working values are FitFlat's starting points, set from those facts:
+//  max     red stretch (%). Makers allow far more during an install on complex areas (3M Protection Wrap Film: not
+//          more than 15 %; Avery Pure Defense PVC: under 10 %), but a pre-cut piece has to land on its line, so the
+//          limit stays well below that, lower for stiffer and thicker films
+//  edge    stretch allowed along the cut edge (%): 3M says stretching film at the edges should be avoided, because
+//          stretched edges shrink back and lift. Half of max
+//  tension pull the film tight (pattern a little smaller on curves): off for calendered film, which keeps a memory
+//          and tents and lifts the most when stretched (3M IB 5.36)
+//  width   narrowest strip that cuts, weeds and stays down (mm), radius: smallest inside corner (mm): 3M's minimum
+//          cutting sizes (Production Cutting bulletin, table D) for vinyl; 3M gives none for PPF, so for PPF these
+//          are FitFlat's own starting values (marked so in the card)
+const FILM_SRC = {
+  xpelUP: ['XPEL Ultimate Plus data sheet', 'https://www.xpel.com/web-assets/downloads/XPEL-ULTIMATE-PLUS-TDS-82019-V1-1.pdf'],
+  xpelUPc: ['XPEL Ultimate Plus construction', 'https://www.xpel.com/web-assets/downloads/xpel-ultimate-plus-xupl-tds.pdf'],
+  m3p200: ['3M Pro Series 200 data sheet', 'https://multimedia.3m.com/mws/media/2149727O'],
+  xpelST: ['XPEL Stealth data sheet', 'https://assets.contentstack.io/v3/assets/blt4d9a5b94323eb907/bltbf3e2048764d8b62/68112329858ac9305f22c929/XPEL-STEALTH-TDS-82019-V1-1.pdf'],
+  m3matte: ['3M Pro Series Matte data sheet', 'https://multimedia.3m.com/mws/media/1610105O/scotchgard-paint-protection-film-pro-series-matte-tds.pdf'],
+  xpelUP10: ['XPEL Ultimate Plus 10 data sheet', 'https://www.xpel.com/web-assets/downloads/XPEL-ULTIMATE-PLUS-10-TDS-V1.1.pdf'],
+  rwLotus: ['RideWrap Lotus Pro 10 (Pinkbike)', 'https://pinkbike.com/news/ridewrap-launches-protection-film-made-from-recycled-materials.html'],
+  invisi: ['invisiFRAME film', 'https://invisiframe.co.uk/'],
+  m3pul: ['3M PUL2000 data sheet', 'https://multimedia.3m.com/mws/media/496433O/3mtm-paint-protection-film-series-pul2000.pdf'],
+  pbTapes: ['Pinkbike: 7 frame tapes rated', 'https://m.pinkbike.com/news/review-7-films-and-tapes-to-keep-your-bike-shiny-and-new.html'],
+  m3_2080: ['3M Wrap Film 2080 bulletin', 'https://multimedia.3m.com/mws/media/1711255O/product-bulletin-wrap-film-series-2080.pdf'],
+  m3_1080: ['3M Wrap Film 1080 bulletin', 'https://multimedia.3m.com/mws/media/731671O/product-bulletin-series-1080.pdf'],
+  ora951: ['ORACAL 951 data sheet', 'https://www.orafol.com/product/film/full/484.datasheet?locale=en'],
+  ora651: ['ORACAL 651 data sheet', 'https://www.orafol.com/product/film/full/463.datasheet?locale=en'],
+  avSWF: ['Avery Supreme Wrapping Film instructions', 'https://www.bi-wize.com/wp-content/uploads/2019/09/avery-supreme-wrap-instructions-datasheet.pdf'],
+  avPD: ['Avery Pure Defense PPF instructions', 'https://graphics.averydennison.com/content/dam/averydennison/graphics/eu/en/technical-bulletins/supreme-protection-film/tb-6.10-application-instructions-for-avery-dennison-pure-defense-paint-protection-films-en.pdf'],
+  m3pw: ['3M Protection Wrap Film FAQ', 'https://multimedia.3m.com/mws/media/2398181O'],
+  m3ppfFaq: ['3M PPF FAQ', 'https://multimedia.3m.com/mws/media/2398297O/3m-paint-protection-film-faq.pdf'],
+  m3cut: ['3M Production Cutting bulletin', 'https://multimedia.3m.com/mws/media/2415748O/3m-instruction-bulletin-production-cutting-ra-pdf.pdf'],
+  m3_536: ['3M Instruction Bulletin 5.36', 'https://s3.amazonaws.com/fellers-website/production/documents/3M-application_techniques_for_cars,_vans_and_buses.pdf'],
+};
 const FILMS = [
-  { id: 'ppf-gloss', name: 'PPF, gloss (TPU)', max: 4 },
-  { id: 'ppf-matte', name: 'PPF, matte (TPU)', max: 3 },
-  { id: 'cast', name: 'Cast vinyl', max: 3 },
-  { id: 'calendered', name: 'Calendered vinyl', max: 1.5 },
-  { id: 'custom', name: 'Custom', max: 4 },
+  { id: 'ppf-gloss', name: 'PPF, gloss (TPU)', max: 4, tension: true, width: 3, radius: 1.5, own: true,
+    ex: 'XPEL Ultimate Plus, 3M Scotchgard Pro Series 200; invisiFRAME kits use XPEL Ultimate Plus',
+    facts: [['Thickness', '193 µm (XPEL, without liner); 0.20 mm film with adhesive (3M)'], ['Elongation at break', 'over 200 % (XPEL); 380 % (3M)'], ['Shrinkage', 'under 0.1 % (XPEL)'],
+      ['Heat', 'heat gun at 99–107 °C to set edges and recesses (3M)']], src: ['xpelUP', 'xpelUPc', 'm3p200', 'invisi', 'm3ppfFaq'] },
+  { id: 'ppf-matte', name: 'PPF, matte (TPU)', max: 3, tension: true, width: 3, radius: 1.5, own: true,
+    ex: 'XPEL Stealth, 3M Scotchgard Pro Series Matte',
+    facts: [['Thickness', '207 µm (XPEL Stealth); 8 mil with adhesive (3M)'], ['Elongation at break', 'over 200 % (XPEL)'], ['Shrinkage', 'under 0.1 % (XPEL)'],
+      ['Note', 'overstretching leaves white stretch lines and marks in the face film (Avery)']], src: ['xpelST', 'm3matte', 'avPD'] },
+  { id: 'ppf-thick', name: 'PPF, thick bike film (9–10 mil)', max: 3, tension: true, width: 4, radius: 2, own: true,
+    ex: 'RideWrap Lotus Pro 10, XPEL Ultimate Plus 10',
+    facts: [['Thickness', '244 µm (XPEL Ultimate Plus 10, without liner); 10 mil (RideWrap)'], ['Elongation at break', 'over 250 % (XPEL)'],
+      ['Note', 'thicker film is stiffer: it needs more pull and heat on tight curves']], src: ['xpelUP10', 'rwLotus'] },
+  { id: 'ppf-xthick', name: 'Extra-thick tape (12–15 mil)', max: 2, tension: true, width: 5, radius: 2.5, own: true,
+    ex: '3M PUL2012, 14 mil helicopter tape, 15 mil frame wraps',
+    facts: [['Thickness', '0.305 mm film, 0.356 mm with adhesive (3M PUL2012); 14 mil = 355 µm (helicopter tape)'],
+      ['Note', 'hard to lay into tight spots without a heat gun: best on flatter areas such as the down tube (Pinkbike)']], src: ['m3pul', 'pbTapes'] },
+  { id: 'cast', name: 'Cast vinyl', max: 3, tension: true, width: 6.35, radius: 3.18,
+    ex: '3M Wrap Film 2080, Avery Supreme Wrapping Film, ORACAL 951',
+    facts: [['Thickness', '0.09 mm film, 0.11 mm with adhesive (3M 2080)'], ['Elongation at break', 'at least 150 % (ORACAL 951)'], ['Shrinkage', 'at most 0.1 mm (ORACAL 951)'],
+      ['Heat', 'pre-heat 35–50 °C, post-heat 95–110 °C (Avery)'], ['Edges', 'stretching film at the edges should be avoided: it shrinks back (3M)'],
+      ['Smallest details', 'wrap film with air-release adhesive: strips 6.35 mm, inside corners 3.18 mm (3M)']], src: ['m3_2080', 'ora951', 'avSWF', 'm3_1080', 'm3cut'] },
+  { id: 'calendered', name: 'Calendered vinyl', max: 1.5, tension: false, width: 1.02, radius: 0.61,
+    ex: 'ORACAL 651',
+    facts: [['Thickness', '70 µm (ORACAL 651)'], ['Elongation at break', 'over 130 % along, over 150 % across (ORACAL 651)'], ['Shrinkage', 'up to 0.4 mm along (ORACAL 651)'],
+      ['Note', 'non-cast films tent and lift the most when stretched: for flat and simple curves (3M)'],
+      ['Smallest details', '2 mil vinyl on paper liner: strips 1.02 mm, inside corners 0.61 mm (3M)']], src: ['ora651', 'm3_536', 'm3cut'] },
+  { id: 'custom', name: 'Custom', max: 4, tension: true, width: 3, radius: 1.5 },
 ];
+const filmPreset = id => FILMS.find(x => x.id === id);
 S.film = { id: 'ppf-gloss', max: 4 };
 try { const f = JSON.parse(localStorage.getItem('decal-studio-film') || 'null'); if (f && f.max > 0) S.film = f; } catch (e) {}
 const filmMax = () => Math.max(0.005, (+S.film.max || 4) / 100); // as a fraction
+const filmEdge = () => filmMax() * 0.5; // stretch along the cut edge: stretched edges shrink back and lift
+const filmWidth = () => Math.max(0.2, +S.film.width || filmPreset(S.film.id)?.width || 3); // narrowest strip (mm)
+const filmRadius = () => Math.max(0, +(S.film.radius ?? filmPreset(S.film.id)?.radius ?? 1.5)); // smallest inside corner (mm)
 const reliefAt = () => filmMax() * 0.75;
 // pull the film tight: the pattern may come out smaller than the frame by up to 60% of the film's stretch limit
 const filmShrink = () => S.film.tension === false ? 0 : filmMax() * 0.6; // the red stretch level, where relief cuts are suggested
 function setFilm(f, quiet) {
-  const before = filmShrink();
-  S.film = { id: f.id, max: +f.max, tension: f.tension ?? S.film?.tension ?? true };
+  const before = filmShrink(), pre = filmPreset(f.id);
+  S.film = { id: f.id, max: +f.max, tension: f.tension ?? S.film?.tension ?? true, width: +(f.width ?? pre?.width ?? S.film?.width ?? 3), radius: +(f.radius ?? pre?.radius ?? S.film?.radius ?? 1.5) };
   if ($('#filmTension')) $('#filmTension').checked = S.film.tension !== false;
   try { localStorage.setItem('decal-studio-film', JSON.stringify(S.film)); } catch (e) {}
-  $('#filmPreset').value = S.film.id; $('#filmMax').value = S.film.max;
-  const fm = FILMS.find(x => x.id === S.film.id); $('#filmSum').textContent = `${tr(fm ? fm.name : 'Custom')} · ${S.film.max}%`;
+  $('#filmPreset').value = S.film.id; $('#filmMax').value = S.film.max; $('#filmWidth').value = S.film.width; $('#filmRadius').value = S.film.radius;
+  const fm = filmPreset(S.film.id); $('#filmSum').textContent = `${tr(fm ? fm.name : 'Custom')} · ${S.film.max}%`;
+  renderFilmFacts();
   const lg = $('#legStretch'); if (lg) lg.textContent = tr('{0}%+ stretch').replace('{0}', S.film.max);
   const lf = $('#legFold'); if (lf) lf.textContent = tr('{0}%+ folds').replace('{0}', +(S.film.max * 0.5).toFixed(2));
   if (!quiet && filmShrink() !== before && S.decals.length) { // the patterns change: unwrap again
     unwrapEach(S.decals.filter(d => !d.stale && !d.partOf), solveNow, () => { reliefCache.map.clear(); reliefKey = ''; updateUI(); }); return; }
   if (!quiet) { for (const d of S.decals) if (d.closed && d.res) updateDecalVisual(d, false); reliefKey = ''; renderRelief?.(); renderList(); renderSheet(); }
+}
+// what the makers publish for the picked film, with links to their sheets, and what FitFlat does with it
+function renderFilmFacts() {
+  const box = $('#filmFacts'); if (!box) return; const f = filmPreset(S.film.id);
+  if (!f || !f.facts) { box.innerHTML = `<p>${esc(tr('Your own values. Take them from your film’s data sheet.'))}</p>`; return; }
+  const rows = f.facts.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd>${esc(tr(v))}</dd>`).join('');
+  const src = (f.src || []).map(k => FILM_SRC[k]).filter(Boolean).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ');
+  box.innerHTML = `<p class="fex">${esc(tr(f.ex))}</p><dl>${rows}</dl>`
+    + `<p class="fown">${esc(tr(f.own ? 'Edge, strip and corner values for PPF are FitFlat’s starting points: makers publish none.' : 'Strip and corner values are 3M’s recommended minimum cutting sizes.'))} ${esc(tr('Edges get half the stretch limit: stretched edges shrink back and lift.'))}</p>`
+    + (src ? `<p class="fsrc">${esc(tr('Sources'))}: ${src}</p>` : '');
 }
 // where the flat piece is bigger than the frame the film has too much material and folds: shown in blue
 const foldAt = () => filmMax() * 0.5; // folds are worse than stretch: the blue scale tops out at half the stretch limit
@@ -7308,8 +7420,10 @@ $('#modeBump').addEventListener('click', () => setMode('bump'));
 $('#modePetal').addEventListener('click', () => setMode('petal'));
 $('#modeArea').addEventListener('click', () => setMode('area'));
 for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', 'sgap']]) $(id).addEventListener('change', e => { const v = +e.target.value; if (!Number.isFinite(v)) { updateUI(); return; }
-  areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0.1, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); updateUI(); });
-$('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); updateUI(); });
+  areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0.1, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
+$('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
+$('#areaApply').addEventListener('click', () => areaKeep());
+$('#areaCancel').addEventListener('click', () => areaDiscard());
 for (const [id, k] of [['#petalN', 'n'], ['#petalTurn', 'turn'], ['#petalCap', 'cap']]) $(id).addEventListener('input', e => { const v = +e.target.value; if (!Number.isFinite(v)) return; petalOpt[k] = k === 'n' ? Math.max(3, Math.min(16, Math.round(v))) : k === 'cap' ? Math.max(5, Math.min(60, v)) : v; renderPetals(); });
 $('#petalCentre').addEventListener('click', () => { if (S.petal) { S.petal.c = null; renderPetals(); } });
 $('#petalApply').addEventListener('click', () => petalApply());
@@ -8078,11 +8192,27 @@ function areaHover(x, y) {
 const insideTubePlan = (plan, hit) => { const S0 = plan.tb?.slices; if (!S0) return false; let b = null, bd = Infinity;
   for (const q of S0) { const d = Math.abs(v3.dot(v3.sub(hit.p, q.c), q.w)); if (d < bd) { bd = d; b = q; } }
   if (!b || bd > 4) return false; const r = v3.sub(hit.p, b.c), rr = v3.len(v3.sub(r, v3.mul(b.w, v3.dot(r, b.w)))); return Math.abs(rr - b.m) < 0.25 * b.m; };
+// A click previews: the decal is made and unwrapped as it would be (mirror, other side, seam, stretch colours), and stays a
+// preview until Apply (Enter). Cancel (Esc) takes it away again, leaving nothing in the history; changing Edge, Gap or Seam
+// makes it again from the same spot; clicking another spot keeps it and previews the next one
+S.areaPend = null; // { entry, ids, hit }
+function areaPendIds() { return S.areaPend ? S.areaPend.ids : []; }
+function areaKeep() { const P = S.areaPend; if (!P) return; S.areaPend = null; updateUI(); flash(P.msg || tr('Added.')); }
+function areaDiscard(quiet) { const P = S.areaPend; if (!P) return; S.areaPend = null;
+  const i = HIST.undo.lastIndexOf(P.entry); if (i >= 0 && i === HIST.undo.length - 1) { HIST.undo.pop(); applySnapshot(P.entry.s); renderHistorySoon(); }
+  else for (const d of S.decals.filter(d => P.ids.includes(d.id))) removeDecal(d, true);
+  if (P.id0 && !S.decals.some(d => d.id >= P.id0)) S.nextId = P.id0; // the names count on as if it had never been
+  renderSheet(); updateUI(); if (!quiet) flash(tr('Preview taken away.')); }
+function areaRedo() { const P = S.areaPend; if (!P) return; const hit = P.hit; areaDiscard(true); areaLast = null; areaMake(hit); }
 function areaClick(x, y) {
   const hit = pickAt(x, y); if (!hit) return;
+  if (S.areaPend) areaKeep(); // clicking on: the preview is kept, the new spot previewed
+  areaMake(hit);
+}
+function areaMake(hit) {
   const plan = areaLast && areaLast.face === hit.face ? areaLast.plan : areaPlan(hit);
   if (plan.kind === 'none') { flash(tr('No sharp edges round this spot and no plain stretch of tube: raise the edge angle, or draw the outline by hand.')); return; }
-  pushHistory('Added area');
+  pushHistory('Added area'); const entry = HIST.undo[HIST.undo.length - 1], id0 = S.nextId, idsBefore = new Set(S.decals.map(x => x.id));
   const id = S.nextId++, nm = plan.kind === 'tube' ? (plan.name ? `${plan.name} wrap` : tr('Tube wrap')) : tr('Area');
   const d = { id, name: `${nm} ${id}`, color: nextColor(id), ctrl: plan.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [] };
   const pl = mirrorPlane(), crosses = L => pl && L.some(c => c.p[pl.k] - pl.c > 0.5) && L.some(c => c.p[pl.k] - pl.c < -0.5);
@@ -8126,8 +8256,9 @@ function areaClick(x, y) {
     if (plan.kind === 'surface' && d.res) { const A = S.model.topo.area, want = plan.faces.reduce((t, f) => t + A[f], 0), core = r => { let t = 0; for (const f of r?.coreFaces || r?.insideSet || []) t += A[f]; return t; };
       const bad = r => !r || r.error ? 99 : Math.abs(Math.log((core(r) || 1e-9) / want)), b1 = bad(d.res);
       if (b1 > Math.log(1.5)) { d.flip = !d.flip; solveNow(d); if (bad(d.res) > b1) { d.flip = !d.flip; solveNow(d); } } }
-    setBusy(false); renderHandles(); renderSheet(); updateUI();
-    flash(plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
+    S.areaPend = { entry, id0, hit: { face: hit.face, p: hit.p.slice ? hit.p.slice() : hit.p }, ids: S.decals.filter(x => !idsBefore.has(x.id)).map(x => x.id) };
+    setBusy(false); renderHandles(); renderSheet(); updateUI(); flash(tr('Preview: Apply (Enter) keeps it, Cancel (Esc) takes it away. Change Edge, Gap or Seam to see it again.'));
+    S.areaPend.msg = (plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
 }
 function openPetalMenu(anchor, d) {
@@ -8234,7 +8365,10 @@ function updateUI() {
     $('#areaAng').closest('label').hidden = kd === 'tube'; $('#areaSeam').closest('label').hidden = $('#areaSgap').closest('label').hidden = kd === 'surface';
     if (document.activeElement !== $('#areaAng')) $('#areaAng').value = areaOpt.ang; if (document.activeElement !== $('#areaGap')) $('#areaGap').value = areaOpt.gap;
     if (document.activeElement !== $('#areaSgap')) $('#areaSgap').value = areaOpt.sgap; $('#areaSeam').value = areaOpt.seam;
-    const sw = kd === 'tube' && SEAM_WHY[areaLast?.plan?.seamWhy]; $('#areaSeamWhy').hidden = !sw; if (sw) $('#areaSeamWhy').textContent = tr(sw); }
+    const sw = kd === 'tube' && SEAM_WHY[areaLast?.plan?.seamWhy]; $('#areaSeamWhy').hidden = !sw; if (sw) $('#areaSeamWhy').textContent = tr(sw);
+    const pend = !!S.areaPend; $('#areaApply').hidden = $('#areaCancel').hidden = !pend;
+    if (pend && !kd) { $('#areaNote').hidden = false; $('#areaNote').textContent = tr('Preview: Apply keeps it, Cancel takes it away'); } else if (!pend) $('#areaNote').textContent = tr('Click a surface or a tube'); }
+  if (S.mode !== 'area' && S.areaPend) areaKeep(); // leaving the tool keeps what is shown
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -8470,14 +8604,29 @@ function heatBins(res, p, mf, oy, dp) {
   return bins;
 }
 const binColor = i => '#' + (i < 6 ? heat(filmMax() * (i + 0.5) / 5) : foldHeat(foldAt() * (i - 6 + 0.5) / 5)).getHexString();
+// the test square: 50 mm, cut with the pieces. Measured after cutting it shows at once whether the cutter software read
+// the file at the right scale (see the check before downloading). It goes in a free spot, top right first; on a roll
+// with no room left the roll gets longer
+const TEST_MM = 50;
+function placeTest(pk, W, H, gap, margin, roll) {
+  const s = TEST_MM, g = Math.max(2, gap);
+  const free = (x, y, sh) => pk.placed.every(p => p.sheet !== sh || x + s + g <= p.x || p.x + p.w + g <= x || y + s + g <= p.y || p.y + p.h + g <= y);
+  for (let sh = 0; sh < Math.max(1, pk.sheets); sh++) { const yMax = (roll ? (pk.used || 0) : H) - margin - s;
+    for (let y = margin; y <= yMax; y += 5) for (let x = W - margin - s; x >= margin; x -= 5) if (free(x, y, sh)) return { x, y, sheet: sh, s }; }
+  if (!roll) return null;
+  const y = Math.max(margin, (pk.used || 0) - margin + g); return { x: Math.max(margin, W - margin - s), y, sheet: 0, s, grow: y + s + margin };
+}
+function testPiece(pk) { const t = pk?.test; if (!t) return null; const { x, y, s } = t;
+  return { id: 'test', pts: [[x, y], [x + s, y], [x + s, y + s], [x, y + s]], holes: [], curves: null, x, y, w: s, h: s, sheet: t.sheet }; }
 // pack pieces on the sheet as set up: a roll grows as long as needed; registration marks keep a clear border
 let packMemo = null;
 function packSheet(pieces) {
   const sh = S.sheet, margin = sh.reg ? 16 : sh.gap;
-  const key = JSON.stringify([sh.w, sh.h, sh.roll, sh.gap, margin, !!sh.manual]) + pieces.map(p => p.id + ':' + (p.id[0] === 'm' ? p.decal.twin?.res?._v : p.decal.res?._v) + ':' + (p.holes || []).length + ':' + (p.rot ?? '') + ':' + p.poly.length + ':' + (sh.manual ? JSON.stringify(p.decal.sheetAt?.[p.id[0]] || '') : '')).join(',');
+  const key = JSON.stringify([sh.w, sh.h, sh.roll, sh.gap, margin, !!sh.manual, sh.test !== false]) + pieces.map(p => p.id + ':' + (p.id[0] === 'm' ? p.decal.twin?.res?._v : p.decal.res?._v) + ':' + (p.holes || []).length + ':' + (p.rot ?? '') + ':' + p.poly.length + ':' + (sh.manual ? JSON.stringify(p.decal.sheetAt?.[p.id[0]] || '') : '')).join(',');
   if (packMemo && packMemo.key === key && packMemo.pieces.length === pieces.length && packMemo.pieces.every((p, i) => p === pieces[i])) return packMemo.pk;
   const pk = Core.pack(pieces, sh.w, sh.roll ? 1e6 : sh.h, sh.gap, margin);
   if (sh.manual) manualPlace(pk, pieces);
+  pk.test = sh.test !== false && pieces.length ? placeTest(pk, sh.w, sh.h, sh.gap, margin, sh.roll) : null; if (pk.test?.grow) pk.used = Math.max(pk.used || 0, pk.test.grow);
   pk.H = sh.roll ? Math.max(60, Math.ceil(pk.used + 1)) : sh.h;
   packMemo = { key, pieces, pk }; return pk;
 }
@@ -8520,8 +8669,9 @@ let heatClipN = 0;
 function cutSheetSVG(pieces, title) {
   const sh = S.sheet, pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
   const mx = p => ([x, y]) => [2*p.x + p.w - x, y];
-  const placed = sh.mirror ? pk.placed.map(p => ({ ...p, pts: p.pts.map(mx(p)), holes: (p.holes || []).map(h => h.map(mx(p))), slits: p.slits ? p.slits.map(l => l.map(mx(p))) : null, curves: p.curves ? p.curves.map(r => r && r.map(sg => sg.map(mx(p)))) : null })) : pk.placed;
+  const placed = !sh.mirror ? pk.placed.slice() : pk.placed.map(p => ({ ...p, pts: p.pts.map(mx(p)), holes: (p.holes || []).map(h => h.map(mx(p))), slits: p.slits ? p.slits.map(l => l.map(mx(p))) : null, curves: p.curves ? p.curves.map(r => r && r.map(sg => sg.map(mx(p)))) : null }));
   const names = Object.fromEntries(Object.values(info).map(p => [p.id, p.name]));
+  const tp = testPiece(pk); if (tp) { placed.push(tp); names.test = `${TEST_MM} mm`; } // the test square: cut like a piece
   // with Stretch map on: each piece's stretch and excess in its own layer under the cut lines, for checking in other vector software
   let heatL = '';
   if (sh.heatMap) { const gapY = 40;
@@ -8561,23 +8711,204 @@ function writeDXF(pk, W, names, sh) {
   const out = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '9', '$MEASUREMENT', '70', '1', '0', 'ENDSEC', '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', '5'];
   for (const [ln, col] of [['CUT', 7], ['LABELS', 6], ['SHEET', 8], ['REGISTRATION', 7], ['WEED', 5]]) out.push('0', 'LAYER', '2', ln, '70', '0', '62', String(col), '6', 'CONTINUOUS');
   out.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
-  const Y = y => total - y; // DXF counts y upwards
+  const Y = y => total - y, wbox = []; // DXF counts y upwards
   const poly = (pts, layer) => { out.push('0', 'POLYLINE', '8', layer, '66', '1', '70', '1'); for (const [x, y] of pts) out.push('0', 'VERTEX', '8', layer, '10', f(x), '20', f(Y(y)), '30', '0'); out.push('0', 'SEQEND', '8', layer); };
   const flat = ring => { const pts = []; for (const [a, b, c, d] of ring) { const L = Math.hypot(b[0]-a[0], b[1]-a[1]) + Math.hypot(c[0]-b[0], c[1]-b[1]) + Math.hypot(d[0]-c[0], d[1]-c[1]), n = Math.max(1, Math.min(200, Math.ceil(L / 0.4)));
       const straight = Math.hypot(d[0]-a[0], d[1]-a[1]) > L * 0.9999; for (let i = 0; i < (straight ? 1 : n); i++) { const t = i / n, u = 1 - t; pts.push([u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]); } } return pts; };
   for (let s = 0; s < pk.sheets; s++) { const oy = s * (H + gapY);
     if (sh.border) poly([[0, oy], [W, oy], [W, oy + H], [0, oy + H]], 'SHEET');
     if (sh.reg) for (const [x, y] of [[8, 8], [W - 8, 8], [8, H - 8]]) out.push('0', 'CIRCLE', '8', 'REGISTRATION', '10', f(x), '20', f(Y(oy + y)), '30', '0', '40', '2.5');
-    if (sh.weed) { const g = Math.max(1, sh.gap) / 2; poly([[g, oy + g], [W - g, oy + g], [W - g, oy + H - g], [g, oy + H - g]], 'WEED'); } }
+    if (sh.weed) { const g = Math.max(1, sh.gap) / 2; wbox.push([g, oy + g, W - g, oy + H - g]); } }
   for (const p of pk.placed) { const oy = p.sheet * (H + gapY), sft = r => r.map(([x, y]) => [x, y + oy]);
     const rings = sh.curves !== false && p.curves && p.curves.every(Boolean) ? p.curves.map(flat) : [p.pts, ...(p.holes || [])];
     for (const r of rings) poly(sft(r), 'CUT');
     for (const l of p.slits || []) { out.push('0', 'POLYLINE', '8', 'CUT', '66', '1', '70', '0'); for (const [x, y] of sft(l)) out.push('0', 'VERTEX', '8', 'CUT', '10', f(x), '20', f(Y(y)), '30', '0'); out.push('0', 'SEQEND', '8', 'CUT'); } // bump cuts: open lines
-    if (sh.weed) { const g = Math.max(1, sh.gap) / 2; poly([[p.x - g, oy + p.y - g], [p.x + p.w + g, oy + p.y - g], [p.x + p.w + g, oy + p.y + p.h + g], [p.x - g, oy + p.y + p.h + g]], 'WEED'); }
+    if (sh.weed) { const g = Math.max(1, sh.gap) / 2; wbox.push([p.x - g, oy + p.y - g, p.x + p.w + g, oy + p.y + p.h + g]); }
     if (sh.labels && names[p.id]) out.push('0', 'TEXT', '8', 'LABELS', '10', f(p.x + p.w / 2), '20', f(Y(oy + p.y + p.h / 2)), '30', '0', '40', f(Math.max(2.5, Math.min(8, p.h / 5))), '1', String(names[p.id]).replace(/[\r\n]/g, ' '), '72', '1', '11', f(p.x + p.w / 2), '21', f(Y(oy + p.y + p.h / 2)), '31', '0'); }
+  for (const [a, b] of Core.weedLines(wbox)) out.push('0', 'LINE', '8', 'WEED', '10', f(a[0]), '20', f(Y(a[1])), '30', '0', '11', f(b[0]), '21', f(Y(b[1])), '31', '0'); // each shared stretch once
   out.push('0', 'ENDSEC', '0', 'EOF'); return out.join('\r\n') + '\r\n';
 }
 /*@@ffx-end*/
+// ---------- the check before downloading ----------
+// A cutter does what the file says, without a word: a line that is in the file twice is cut twice (through the liner),
+// pieces lying on each other cut each other apart, a piece past the sheet's edge runs off the film, a piece that was
+// left out is simply missing, and a file read at the wrong scale cuts every piece too small or too big. The check looks
+// at exactly what goes into the file (curves flattened the way the DXF has them) and says so before anything is saved.
+// Levels: err (the cut goes wrong), warn (probably not what you meant), hint (the film may tear or lift there).
+function cutCheck() {
+  const sh = S.sheet, pieces = solvedPieces(), pk = packSheet(pieces), info = Object.fromEntries(pieces.map(p => [p.id, p]));
+  const W = sh.w, H = pk.H, issues = [], nm = id => id === 'test' ? tr('Test square') : info[id]?.name || id;
+  const add = (lvl, key, text, at) => issues.push({ lvl, key, text, at });
+  const box = (sheet, x0, y0, x1, y1, pid) => ({ sheet, x0, y0, x1, y1, pid }), ptBox = (sheet, q, pid, r = 6) => box(sheet, q[0] - r, q[1] - r, q[0] + r, q[1] + r, pid);
+  const flat = ring => { const pts = []; for (const [a, b, c, d] of ring) { const L = Math.hypot(b[0]-a[0], b[1]-a[1]) + Math.hypot(c[0]-b[0], c[1]-b[1]) + Math.hypot(d[0]-c[0], d[1]-c[1]), n = Math.max(1, Math.min(200, Math.ceil(L / 0.4)));
+      const straight = Math.hypot(d[0]-a[0], d[1]-a[1]) > L * 0.9999; for (let i = 0; i < (straight ? 1 : n); i++) { const t = i / n, u = 1 - t; pts.push([u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]); } } return pts; };
+  // every path that will be cut, as polylines in sheet millimetres (each sheet on its own)
+  const R = [], tp = testPiece(pk), all = tp ? [...pk.placed, tp] : pk.placed;
+  for (const p of all) { const curv = sh.curves !== false && p.curves && p.curves.every(Boolean), rings = curv ? p.curves.map(flat) : [p.pts, ...(p.holes || [])];
+    rings.forEach((r, i) => R.push({ pid: p.id, p, k: i ? 'hole' : 'out', sheet: p.sheet, pts: r, closed: true }));
+    for (const l of p.slits || []) if (l.length > 1) R.push({ pid: p.id, p, k: 'slit', sheet: p.sheet, pts: l, closed: false }); }
+  if (sh.weed) { const g = Math.max(1, sh.gap) / 2, wb = [];
+    for (let s = 0; s < pk.sheets; s++) wb.push([g, s * 1e5 + g, W - g, s * 1e5 + H - g]);
+    for (const p of all) wb.push([p.x - g, p.sheet * 1e5 + p.y - g, p.x + p.w + g, p.sheet * 1e5 + p.y + p.h + g]);
+    for (const [a, b] of Core.weedLines(wb)) { const s = Math.floor((a[1] + 1) / 1e5); R.push({ pid: null, k: 'weed', sheet: s, pts: [[a[0], a[1] - s * 1e5], [b[0], b[1] - s * 1e5]], closed: false }); } }
+  const ringArea = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; };
+  const ringLen = (r, closed) => { let L = 0; for (let i = 1; i < r.length; i++) L += Math.hypot(r[i][0] - r[i-1][0], r[i][1] - r[i-1][1]); if (closed && r.length > 2) L += Math.hypot(r[0][0] - r[r.length-1][0], r[0][1] - r[r.length-1][1]); return L; };
+  // broken paths: too few points, no area, or numbers that aren't numbers
+  for (const r of R) { if (r.k === 'weed') continue; const bad = r.pts.some(q => !Number.isFinite(q[0]) || !Number.isFinite(q[1]));
+    if (bad || (r.closed && (r.pts.length < 3 || Math.abs(ringArea(r.pts)) < 0.05))) { add('err', 'broken', tr('{0}: a cut line is broken (no area or bad points). Unwrap it again.').replace('{0}', nm(r.pid)), r.p ? box(r.sheet, r.p.x, r.p.y, r.p.x + r.p.w, r.p.y + r.p.h, r.pid) : null); r.skip = true; } }
+  // the segments, in a grid of 5 mm cells per sheet
+  const seg = []; R.forEach((r, ri) => { if (r.skip) return; const n = r.pts.length, m = r.closed ? n : n - 1; for (let j = 0; j < m; j++) { const a = r.pts[j], b = r.pts[(j + 1) % n]; if (a[0] === b[0] && a[1] === b[1]) continue; seg.push([a[0], a[1], b[0], b[1], ri, j]); } });
+  const C = 5, grid = new Map(), cell = (s, i, j) => s * 1e8 + (i + 5000) * 1e4 + (j + 5000);
+  seg.forEach((g, si) => { const s = R[g[4]].sheet, i0 = Math.floor((Math.min(g[0], g[2]) - 1) / C), i1 = Math.floor((Math.max(g[0], g[2]) + 1) / C), j0 = Math.floor((Math.min(g[1], g[3]) - 1) / C), j1 = Math.floor((Math.max(g[1], g[3]) + 1) / C);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = cell(s, i, j); (grid.get(k) || grid.set(k, []).get(k)).push(si); } });
+  const near = (s, x0, y0, x1, y1, fn) => { const seen = new Set(); for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) for (const si of grid.get(cell(s, i, j)) || []) if (!seen.has(si)) { seen.add(si); fn(si); } };
+  const cross = (g, h) => { const d1x = g[2] - g[0], d1y = g[3] - g[1], d2x = h[2] - h[0], d2y = h[3] - h[1], den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-12) return null;
+    const ex = h[0] - g[0], ey = h[1] - g[1], t = (ex * d2y - ey * d2x) / den, u = (ex * d1y - ey * d1x) / den; return t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6 ? [g[0] + t * d1x, g[1] + t * d1y] : null; };
+  const pdist = (x, y, g) => { const dx = g[2] - g[0], dy = g[3] - g[1], L2 = dx * dx + dy * dy || 1e-12, t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (y - g[1]) * dy) / L2)); return Math.hypot(x - g[0] - t * dx, y - g[1] - t * dy); };
+  const segDist = (g, h) => cross(g, h) ? 0 : Math.min(pdist(g[0], g[1], h), pdist(g[2], g[3], h), pdist(h[0], h[1], g), pdist(h[2], h[3], g));
+  // how far two nearly parallel segments run along each other within 0.03 mm: that stretch is cut twice
+  const shared = (g, h) => { const dx = g[2] - g[0], dy = g[3] - g[1], L = Math.hypot(dx, dy); if (L < 1e-9) return 0; const ux = dx / L, uy = dy / L, hx = h[2] - h[0], hy = h[3] - h[1], hL = Math.hypot(hx, hy) || 1e-9;
+    if (Math.abs(ux * hy - uy * hx) / hL > 0.03) return 0; if (Math.abs((h[0] - g[0]) * uy - (h[1] - g[1]) * ux) > 0.03 || Math.abs((h[2] - g[0]) * uy - (h[3] - g[1]) * ux) > 0.03) return 0;
+    const t0 = (h[0] - g[0]) * ux + (h[1] - g[1]) * uy, t1 = (h[2] - g[0]) * ux + (h[3] - g[1]) * uy; return Math.max(0, Math.min(L, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1))); };
+  const pairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a, dbl = new Map(), crossP = new Map(), self = new Map(), closeP = new Map();
+  const nearTol = Math.min(1, Math.max(0, +sh.gap || 0)) * 0.9;
+  seg.forEach((g, si) => { const r = R[g[4]], s = r.sheet;
+    near(s, Math.min(g[0], g[2]) - 1, Math.min(g[1], g[3]) - 1, Math.max(g[0], g[2]) + 1, Math.max(g[1], g[3]) + 1, sj => { if (sj <= si) return; const h = seg[sj], q = R[h[4]];
+      if (g[4] === h[4]) { if (r.k !== 'out' && r.k !== 'hole') return; const n = r.pts.length, dj = Math.abs(g[5] - h[5]); if (dj <= 1 || dj === n - 1) return; // neighbours share a point
+        const x = cross(g, h); if (x) { const e = self.get(g[4]) || { n: 0, at: x }; e.n++; self.set(g[4], e); } return; } // the same line running back over itself is a slit: fine
+      if (r.k === 'weed' && q.k === 'weed') return; // merged already
+      const sl = shared(g, h) || shared(h, g); if (sl > 0) { const k = pairKey(g[4], h[4]), e = dbl.get(k) || { a: g[4], b: h[4], L: 0, at: [g[0], g[1]] }; e.L += sl; dbl.set(k, e); return; }
+      if (r.k === 'slit' || q.k === 'slit') return; // bump cuts meet in the middle of a star: crossings there are meant
+      const x = cross(g, h); if (x) { const k = pairKey(g[4], h[4]); if (!crossP.has(k)) crossP.set(k, { a: g[4], b: h[4], at: x }); return; }
+      if (r.pid && q.pid && r.pid !== q.pid && nearTol > 0) { const dd = segDist(g, h); if (dd < nearTol) { const k = r.pid < q.pid ? r.pid + '|' + q.pid : q.pid + '|' + r.pid, e = closeP.get(k); if (!e || dd < e.d) closeP.set(k, { a: r.pid, b: q.pid, d: dd, at: [g[0], g[1]], s }); } } }); });
+  const desc = ri => { const r = R[ri]; return r.k === 'weed' ? tr('a weeding line') : r.k === 'hole' ? tr('a hole in {0}').replace('{0}', nm(r.pid)) : r.k === 'slit' ? tr('a bump cut in {0}').replace('{0}', nm(r.pid)) : nm(r.pid); };
+  for (const e of dbl.values()) if (e.L > 0.5) add('err', 'double', tr('{0} and {1} share {2} mm of cut line: the knife cuts it twice, through the liner. Move them apart.').replace('{0}', desc(e.a)).replace('{1}', desc(e.b)).replace('{2}', e.L.toFixed(1)), ptBox(R[e.a].sheet, e.at, R[e.a].pid));
+  const overlapped = new Set();
+  for (const e of crossP.values()) { const A = R[e.a], B = R[e.b], s = A.sheet;
+    if (A.k === 'weed' || B.k === 'weed') add('err', 'weedcut', tr('A weeding line runs through {0}: it would cut the piece. Move the pieces apart or turn Weeding boxes off.').replace('{0}', nm(A.k === 'weed' ? B.pid : A.pid)), ptBox(s, e.at, A.pid || B.pid));
+    else if (A.pid === B.pid) add('err', 'holecross', tr('{0}: a hole crosses the outline.').replace('{0}', nm(A.pid)), ptBox(s, e.at, A.pid));
+    else { const k = pairKey(A.pid, B.pid); if (overlapped.has(k)) continue; overlapped.add(k); add('err', 'overlap', tr('{0} and {1} overlap: they cut each other apart.').replace('{0}', nm(A.pid)).replace('{1}', nm(B.pid)), ptBox(s, e.at, A.pid)); } }
+  for (const [ri, e] of self) add('err', 'selfcross', tr('{0}: the outline crosses itself ({1}×). The piece falls apart there.').replace('{0}', nm(R[ri].pid)).replace('{1}', e.n), ptBox(R[ri].sheet, e.at, R[ri].pid));
+  // a piece lying wholly inside another (no lines cross): the inner one is cut out of the outer
+  const outs = R.filter(r => r.k === 'out' && !r.skip), inRing = (q, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const holesOf = pid => R.filter(r => r.pid === pid && r.k === 'hole' && !r.skip).map(r => r.pts);
+  for (let i = 0; i < outs.length; i++) for (let j = 0; j < outs.length; j++) { const A = outs[i], B = outs[j]; if (i === j || A.sheet !== B.sheet || A.pid === B.pid) continue;
+    if (A.p.x > B.p.x + B.p.w || B.p.x > A.p.x + A.p.w || A.p.y > B.p.y + B.p.h || B.p.y > A.p.y + A.p.h) continue;
+    const k = pairKey(A.pid, B.pid); if (overlapped.has(k)) continue; const q = A.pts[0];
+    if (inRing(q, B.pts) && !holesOf(B.pid).some(h => inRing(q, h))) { overlapped.add(k); add('err', 'overlap', tr('{0} lies on {1}: they cut each other apart.').replace('{0}', nm(A.pid)).replace('{1}', nm(B.pid)), ptBox(A.sheet, q, A.pid)); } }
+  for (const e of closeP.values()) if (!overlapped.has(pairKey(e.a, e.b))) add('warn', 'close', tr('{0} and {1} are only {2} mm apart: the film between them may tear while weeding.').replace('{0}', nm(e.a)).replace('{1}', nm(e.b)).replace('{2}', e.d.toFixed(2)), ptBox(e.s, e.at, e.a));
+  // off the sheet, or over the registration marks
+  for (const p of all) { const off = p.x < -0.01 || p.y < -0.01 || p.x + p.w > W + 0.01 || (!sh.roll && p.y + p.h > H + 0.01);
+    if (off) add('err', 'outside', tr('{0} reaches past the edge of the sheet: that part is not cut.').replace('{0}', nm(p.id)), box(p.sheet, p.x, p.y, p.x + p.w, p.y + p.h, p.id));
+    else if (sh.reg && [[8, 8], [W - 8, 8], [8, H - 8]].some(([mx, my]) => p.x < mx + 8 && p.x + p.w > mx - 8 && p.y < my + 8 && p.y + p.h > my - 8)) add('err', 'reg', tr('{0} is on a registration mark: the cutter may read the piece as the mark.').replace('{0}', nm(p.id)), box(p.sheet, p.x, p.y, p.x + p.w, p.y + p.h, p.id)); }
+  if (sh.test !== false && !tp && pieces.length) add('warn', 'notest', tr('No room for the test square on the sheet: check the scale by measuring a piece instead.'), null);
+  // left out without a word: hidden, open, or not unwrapped
+  for (const d of S.decals) { if (d.partOf || d.holeOf) continue;
+    if (d.hidden) add('warn', 'hidden', tr('{0} is hidden, so it is not on the sheet.').replace('{0}', d.name), null);
+    else if (!d.closed) add('warn', 'open', tr('{0} is not closed, so it is not on the sheet.').replace('{0}', d.name), null);
+    else if (d.res?.error) add('warn', 'failed', tr('{0} could not be unwrapped, so it is not on the sheet: {1}').replace('{0}', d.name).replace('{1}', d.res.error), null);
+    else if (d.mirror && d.twin?.res?.error) add('warn', 'failed', tr('The mirror of {0} could not be unwrapped, so it is not on the sheet.').replace('{0}', d.name), null); }
+  // two pieces of the same size and shape from different decals: a copy that was meant to go?
+  const sig = pieces.map(p => { const r = R.find(x => x.pid === p.id && x.k === 'out'); return r ? { p, A: Math.abs(ringArea(r.pts)), L: ringLen(r.pts, true), nh: (p.holes || []).length } : null; }).filter(Boolean), dup = new Set();
+  for (let i = 0; i < sig.length; i++) for (let j = i + 1; j < sig.length; j++) { const a = sig[i], b = sig[j]; if (a.p.decal === b.p.decal || a.nh !== b.nh) continue;
+    if (Math.abs(a.A - b.A) > 0.002 * a.A || Math.abs(a.L - b.L) > 0.002 * a.L) continue; const k = pairKey(a.p.decal.id, b.p.decal.id); if (dup.has(k)) continue; dup.add(k);
+    const pa = pk.placed.find(q => q.id === a.p.id); add('warn', 'dup', tr('{0} and {1} have the same size and shape: is one a copy you meant to delete?').replace('{0}', a.p.decal.name).replace('{1}', b.p.decal.name), pa ? box(pa.sheet, pa.x, pa.y, pa.x + pa.w, pa.y + pa.h, pa.id) : null); }
+  // the film: strips too narrow, inside corners too tight, holes too small, and stretch along the cut edge
+  const wMin = filmWidth(), rMin = filmRadius(), fname = tr(filmPreset(S.film.id)?.name || 'Custom');
+  for (const p of pk.placed) { const rings = R.filter(r => r.pid === p.id && (r.k === 'out' || r.k === 'hole') && !r.skip); if (!rings.length) continue;
+    const inPiece = q => { let c = false; for (const r of rings) if (inRing(q, r.pts)) c = !c; return c; };
+    let thin = null, nThin = 0, tight = null, nTight = 0;
+    for (const r of rings) { let P = r.pts; const n = P.length;
+      // walk with the film on the left: then a right turn is an inside corner and the left normal points into the film
+      let li = 0, lL = -1; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > lL) { lL = L; li = i; } }
+      { const a = P[li], b = P[(li + 1) % n], L = lL || 1, e = Math.min(0.05, L / 4), m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / L * e, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * e]; if (!inPiece(m)) P = P.slice().reverse(); }
+      const cum = [0]; for (let i = 1; i <= n; i++) cum.push(cum[i - 1] + Math.hypot(P[i % n][0] - P[i - 1][0], P[i % n][1] - P[i - 1][1])); const per = cum[n];
+      const at = t => { t = ((t % per) + per) % per; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= t) lo = m; else hi = m; } const a = P[lo], b = P[(lo + 1) % n], f = (t - cum[lo]) / ((cum[lo + 1] - cum[lo]) || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+      // inside corners: the turn over a short window gives the radius (a sharp corner turns a lot over little length)
+      if (rMin > 0) { const w = Math.max(0.2, rMin / 2.5); let last = -1e9, run = null;
+        const flush = () => { if (run) { nTight++; if (!tight || run.R < tight.R) tight = { R: run.R, q: run.q }; run = null; } };
+        for (let i = 0; i < n; i++) { const v = P[i], a = at(cum[i] - w), b = at(cum[i] + w), d1 = [v[0] - a[0], v[1] - a[1]], d2 = [b[0] - v[0], b[1] - v[1]], l1 = Math.hypot(...d1), l2 = Math.hypot(...d2); if (l1 < 1e-9 || l2 < 1e-9) continue;
+          const cr = (d1[0] * d2[1] - d1[1] * d2[0]) / (l1 * l2), dt = (d1[0] * d2[0] + d1[1] * d2[1]) / (l1 * l2), th = Math.atan2(cr, dt);
+          if (th < -0.44) { const Rr = w / -th; if (Rr < rMin * 0.95) { if (run && cum[i] - last < 2 * w) { if (Rr < run.R) { run.R = Rr; run.q = v; } } else { flush(); run = { R: Rr, q: v }; } last = cum[i]; } } }
+        flush(); }
+      // strips: from points along the edge, look straight into the film; another edge closer than the film allows is a narrow strip.
+      // A pointed tip is narrow only near its point: a strip stays narrow along it for at least twice its width
+      { const step = Math.min(0.75, wMin / 3), ns = Math.max(8, Math.ceil(per / step)); let runL = 0, runMin = null; const flushT = () => { if (runMin && runL >= 2 * wMin) { nThin++; if (!thin || runMin.t < thin.t) thin = runMin; } runL = 0; runMin = null; };
+        for (let k = 0; k <= ns; k++) { const t = k * per / ns, q = at(t), q2 = at(t + 0.05), dx = q2[0] - q[0], dy = q2[1] - q[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+          const ray = [q[0] + nx * 0.02, q[1] + ny * 0.02, q[0] + nx * wMin, q[1] + ny * wMin]; let best = Infinity;
+          near(p.sheet, Math.min(ray[0], ray[2]) - 0.1, Math.min(ray[1], ray[3]) - 0.1, Math.max(ray[0], ray[2]) + 0.1, Math.max(ray[1], ray[3]) + 0.1, si => { const h = seg[si]; if (R[h[4]].pid !== p.id || R[h[4]].k === 'slit') return;
+            const d1x = ray[2] - ray[0], d1y = ray[3] - ray[1], d2x = h[2] - h[0], d2y = h[3] - h[1], den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-12) return;
+            const ex = h[0] - ray[0], ey = h[1] - ray[1], tt = (ex * d2y - ey * d2x) / den, u = (ex * d1y - ey * d1x) / den; if (tt >= 0 && tt <= 1 && u >= 0 && u <= 1) best = Math.min(best, 0.02 + tt * (wMin - 0.02)); });
+          if (best < wMin) { runL += per / ns; if (!runMin || best < runMin.t) runMin = { t: best, q }; } else flushT(); }
+        flushT(); } }
+    if (thin) add('hint', 'thin', tr('{0}: {1} strip(s) narrower than {2} mm, the narrowest {3} mm. Thin strips tear while weeding and lift ({4}).').replace('{0}', nm(p.id)).replace('{1}', nThin).replace('{2}', wMin).replace('{3}', thin.t.toFixed(1)).replace('{4}', fname), ptBox(p.sheet, thin.q, p.id));
+    if (tight) add('hint', 'corner', tr('{0}: {1} inside corner(s) tighter than {2} mm, the tightest {3} mm. Film tears from tight inside corners: round them ({4}).').replace('{0}', nm(p.id)).replace('{1}', nTight).replace('{2}', rMin).replace('{3}', tight.R.toFixed(1)).replace('{4}', fname), ptBox(p.sheet, tight.q, p.id));
+    for (const r of rings) if (r.k === 'hole') { const dia = 2 * Math.sqrt(Math.abs(ringArea(r.pts)) / Math.PI); if (dia < Math.max(2, wMin)) add('hint', 'smallhole', tr('{0}: a hole only {1} mm across: hard to weed.').replace('{0}', nm(p.id)).replace('{1}', dia.toFixed(1)), ptBox(p.sheet, r.pts[0], p.id)); }
+    // stretch along the cut edge: stretched edges shrink back and lift, so the edge gets half the film's limit
+    const d = info[p.id]?.decal, res = p.id[0] === 'm' ? d?.twin?.res : d?.res;
+    if (res?.faceSig && res.uvOf && res.outline?.length > 2 && p.tf) { const lim = filmEdge(), O = res.outline, band = 2.5, cg = new Map(), CE = 4, ck = (i, j) => i * 1e5 + j;
+      for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length]; for (let x = Math.floor((Math.min(a[0], b[0]) - band) / CE); x <= Math.floor((Math.max(a[0], b[0]) + band) / CE); x++) for (let y = Math.floor((Math.min(a[1], b[1]) - band) / CE); y <= Math.floor((Math.max(a[1], b[1]) + band) / CE); y++) { const k = ck(x, y); (cg.get(k) || cg.set(k, []).get(k)).push(i); } }
+      let worst = 0, wq = null;
+      for (const [f, gs] of res.faceSig) { const t = Math.max(0, 1 - gs[1]); if (t <= lim || t <= worst) continue; const c = res.uvOf(f, [1 / 3, 1 / 3, 1 / 3]); if (!c) continue;
+        const L = cg.get(ck(Math.floor(c[0] / CE), Math.floor(c[1] / CE))); if (!L) continue;
+        if (L.some(i => { const a = O[i], b = O[(i + 1) % O.length]; return pdist(c[0], c[1], [a[0], a[1], b[0], b[1]]) < band; })) { worst = t; wq = c; } }
+      if (wq) { const q = p.tf([wq[0], -wq[1]]); add('hint', 'edge', tr('{0}: the film is stretched {1}% at its edge (edge limit {2}%). Stretched edges shrink back and lift: add a relief cut there or move the edge.').replace('{0}', nm(p.id)).replace('{1}', (worst * 100).toFixed(1)).replace('{2}', (lim * 100).toFixed(1)), ptBox(p.sheet, q, p.id)); } } }
+  // what goes into the file
+  let cutL = 0, area = 0; for (const r of R) { if (r.k === 'weed' || r.skip) continue; cutL += ringLen(r.pts, r.closed); if (r.closed && r.pid !== 'test') area += (r.k === 'hole' ? -1 : 1) * Math.abs(ringArea(r.pts)); }
+  const filmA = W * H * pk.sheets;
+  const order = { err: 0, warn: 1, hint: 2 }; issues.sort((a, b) => order[a.lvl] - order[b.lvl]);
+  return { issues, pk, test: tp, facts: { W, H, sheets: pk.sheets, roll: !!sh.roll, pieces: pieces.length, cutM: cutL / 1000, filmM2: filmA / 1e6, use: filmA ? area / filmA : 0 } };
+}
+// the dialog: what was found, where (Show zooms the sheet to it), and how to read the test square
+let chkLast = null;
+function checkDialog(kind) {
+  return new Promise(done => {
+    const C = cutCheck(), F = C.facts, dlg = $('#chkDlg'), n = l => C.issues.filter(i => i.lvl === l).length, ne = n('err'), nw = n('warn'), nh = n('hint'); chkLast = C;
+    const size = F.roll ? tr('a roll {0} mm wide, {1} mm long').replace('{0}', F.W).replace('{1}', Math.round(F.H)) : `${F.W} × ${F.H} mm` + (F.sheets > 1 ? ` (${F.sheets} ${tr('sheets')})` : '');
+    $('#chkSum').textContent = (ne ? tr('{0} problem(s) the cutter would get wrong.').replace('{0}', ne) + ' ' : nw ? tr('Nothing the cutter would get wrong, but {0} thing(s) to look at.').replace('{0}', nw) + ' ' : tr('Nothing the cutter would get wrong.') + ' ')
+      + tr(F.pieces === 1 ? '{0} piece on {1}, {2} m of cut line, {3}% of the film used.' : '{0} pieces on {1}, {2} m of cut line, {3}% of the film used.').replace('{0}', F.pieces).replace('{1}', size).replace('{2}', F.cutM.toFixed(2)).replace('{3}', Math.round(F.use * 100));
+    const lv = { err: tr('Problem'), warn: tr('Check'), hint: tr('Film') };
+    $('#chkList').innerHTML = C.issues.length ? C.issues.map((it, i) => `<li class="c-${it.lvl}"><span class="lv">${esc(lv[it.lvl])}</span><span class="tx">${esc(it.text)}</span>${it.at ? `<button type="button" class="btn" data-i="${i}">${esc(tr('Show'))}</button>` : ''}</li>`).join('')
+      : `<li class="c-ok"><span class="lv">${esc(tr('OK'))}</span><span class="tx">${esc(tr('No double lines, overlaps or pieces off the sheet; every decal is on it.'))}</span></li>`;
+    $('#chkScale').innerHTML = `<p>${esc(tr('The file is in millimetres: 1 unit is 1 mm. In your cutter software the sheet must measure exactly {0}.').replace('{0}', size))}${C.test ? ' ' + esc(tr('After cutting, measure the test square: it must be {0} × {0} mm.').replace(/\{0\}/g, TEST_MM)) : ''}</p>`
+      + `<table><thead><tr><th>${esc(tr('Measures'))}</th><th>${esc(tr('What happened'))}</th><th>${esc(tr('What to do'))}</th></tr></thead><tbody>`
+      + [[37.5, 'Read at 72 dpi where the file means 96 (as Illustrator does).', 'Set the SVG import to 96 dpi, or use the DXF.'],
+         [66.7, 'Read at 96 dpi where it expected 72.', 'Set the SVG import to 72 dpi, or use the DXF.'],
+         ['46.9 / 53.3', 'Read at 90 dpi (an older Inkscape setting).', 'Set the SVG import to 96 dpi.'],
+         [13.2, 'The millimetres were ignored: 1 unit was taken as 1 pixel.', 'Use the DXF, or scale by 378%.'],
+         ['500 / 1270', 'The DXF was read as centimetres or inches.', 'Set the DXF import unit to millimetres.'],
+         ['± 0.5', 'The cutter’s own feed is off a little.', 'Calibrate its distance (see the cutter’s manual).']]
+        .map(([m, w, f]) => `<tr><td>${typeof m === 'number' ? m.toFixed(1) : m} mm</td><td>${esc(tr(w))}</td><td>${esc(tr(f))}</td></tr>`).join('') + '</tbody></table>';
+    const go = $('#chkGo'); go.hidden = !kind; go.textContent = tr(ne ? 'Download anyway' : 'Download'); go.classList.toggle('primary', !ne); $('#chkClose').textContent = tr(kind ? 'Cancel' : 'Close');
+    $('#chkArrange').hidden = !(S.sheet.manual && C.issues.some(i => ['overlap', 'outside', 'reg', 'close', 'weedcut', 'double'].includes(i.key)));
+    const finish = ok => { dlg.close(); done(ok); done = () => {}; };
+    go.onclick = () => finish(true); $('#chkClose').onclick = () => finish(false); dlg.oncancel = e => { e.preventDefault(); finish(false); };
+    $('#chkArrange').onclick = () => { arrangeSheet(); finish(false); flash(tr('Arranged: the pieces are packed again. Check and download once more.')); };
+    $('#chkList').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const it = C.issues[+b.dataset.i]; finish(false); showCheckSpot(it); };
+    dlg.showModal();
+  });
+}
+// zoom the sheet to a spot the check found and ring it
+function showCheckSpot(it) {
+  if (!it?.at) return; if (typeof showPanel === 'function') showPanel('sheet'); else window.__showTab?.('sheet');
+  setTimeout(() => { const P = S.packing, SH = P.H, gy = Math.max(SH * 0.06, 20), a0 = it.at, pc = a0.pid && P.placed.find(q => q.id === a0.pid), a = S.sheet.mirror && pc ? { ...a0, x0: 2 * pc.x + pc.w - a0.x1, x1: 2 * pc.x + pc.w - a0.x0 } : a0, oy = a.sheet * (SH + gy), m = Math.max(12, (a.x1 - a.x0) * 0.4);
+    const r = $('#sheet').getBoundingClientRect(), asp = r.width > 0 && r.height > 0 ? r.width / r.height : 2;
+    let w = a.x1 - a.x0 + 2 * m, h = a.y1 - a.y0 + 2 * m; if (w / h < asp) w = h * asp; else h = w / asp;
+    S.sheetView = { x: (a.x0 + a.x1) / 2 - w / 2, y: oy + (a.y0 + a.y1) / 2 - h / 2, w, h }; sheetVB();
+    const svg = $('#sheet'); svg.querySelector('#chkMark')?.remove(); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'chkMark';
+    g.innerHTML = `<rect x="${a.x0 - 2}" y="${oy + a.y0 - 2}" width="${a.x1 - a.x0 + 4}" height="${a.y1 - a.y0 + 4}" rx="3" fill="none" stroke="${it.lvl === 'err' ? '#FF3B30' : '#FF9F0A'}" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    svg.appendChild(g); flash(it.text); }, 80);
+}
+// every download goes through the check: problems and things to look at open it; film hints alone don't stop the download
+async function preflight(kind) {
+  const C = cutCheck(); chkLast = C;
+  if (C.issues.some(i => i.lvl !== 'hint')) return checkDialog(kind);
+  return true;
+}
+// one line after a download: what the check found, and the test square to measure
+function checkNote() { const C = chkLast; if (!C) return ''; const nh = C.issues.filter(i => i.lvl === 'hint').length, ne = C.issues.filter(i => i.lvl !== 'hint').length;
+  return (ne ? tr('Downloaded with {0} problem(s) the check found.').replace('{0}', ne) : tr('Checked: no double lines, overlaps or missing pieces.'))
+    + (C.test ? ' ' + tr('Measure the {0} mm test square after cutting.').replace('{0}', TEST_MM) : '') + (nh ? ' ' + tr('{0} film hint(s): Check shows them.').replace('{0}', nh) : ''); }
 // ---------- zoom and pan on the sheet ----------
 // the part of the sheet the pieces use, with a margin: notches are placed close up
 function piecesView(only) {
@@ -9696,6 +10027,7 @@ function printSheets(dpiAsked, vecOut) { // vecOut: vector artwork comes back as
       c2.globalCompositeOperation = 'destination-in'; c2.drawImage(mask, 0, 0); ctx.drawImage(pc, x0, y0); }
     if (sh.reg) { ctx.fillStyle = '#000000'; for (const [x, y] of [[8, 8], [W - 8, 8], [8, H - 8]]) { ctx.beginPath(); ctx.arc(x * k, y * k, 2.5 * k, 0, 2 * Math.PI); ctx.fill(); } } // the same marks the cut file has
     const cut = pk.placed.filter(p => p.sheet === s).map(p => ({ rings: [p.pts, ...(p.holes || [])], slits: p.slits || [] }));
+    const tp = testPiece(pk); if (tp && tp.sheet === s) cut.push({ rings: [tp.pts], slits: [] }); // the test square, cut with the pieces
     out.push({ canvas: cv, cut, vecs });
   }
   return { sheets: out, dpi, W, H, k, bleed };
@@ -9780,6 +10112,7 @@ async function exportPrint(kind) {
   if (!(await exportReady())) return; flushStaleThen(async () => {
     const pieces = solvedPieces(); if (!pieces.length) return;
     if (!pieces.some(p => artImg(p.decal))) { flash(tr('No piece has an image yet: add one in the piece panel (select a decal, Sheet tab).')); return; }
+    if (!(await preflight(kind))) return;
     setBusy(tr('Making the print file…')); await new Promise(r => setTimeout(r, 30));
     try {
       const R = printSheets(S.sheet.dpi, kind === 'pdf'), note = $('#exportNote'), base = baseName();
@@ -9877,6 +10210,10 @@ function renderSheet() {
     if (sh.weed) { const g2 = Math.max(1, sh.gap) / 2; s += `<rect x="${p.x - g2}" y="${oy + p.y - g2}" width="${p.w + 2*g2}" height="${p.h + 2*g2}" fill="none" stroke="#7FB6FF" stroke-width="0.6" pointer-events="none"/>`; }
     if (sh.labels) { const fs = Math.max(sh.w/160, Math.min(sh.w/60, p.h/4)); s += `<text x="${p.x + p.w/2}" y="${oy + p.y + p.h/2 + fs*0.35}" font-size="${fs}" text-anchor="middle" fill="${bg.ink}" font-family="Barlow, Arial, sans-serif" pointer-events="none" class="pname">${esc(info.name)}</text>`; }
   }
+  { const tp = testPiece(S.packing); if (tp) { const oy = tp.sheet * (SH + gapY), fs = Math.min(9, tp.s / 5);
+    s += `<g class="testsq" pointer-events="none"><rect x="${tp.x}" y="${oy + tp.y}" width="${tp.s}" height="${tp.s}" fill="none" stroke="${bg.soft}" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/>`
+      + `<text x="${tp.x + tp.s / 2}" y="${oy + tp.y + tp.s / 2 + fs * 0.35}" font-size="${fs}" text-anchor="middle" fill="${bg.ink}" fill-opacity=".8" font-family="Barlow, Arial, sans-serif">${TEST_MM} mm</text>`
+      + `<title>${esc(tr('Test square: cut with the pieces. Measure it after cutting: it must be exactly {0} mm. The check before downloading says what a wrong size means.').replace('{0}', TEST_MM))}</title></g>`; } }
   if (previewWarpOn() && S.packing.placed.length) { // the pieces blurred, sharp only in a soft circle round the pointer
     const pm = s.slice(sPieces); s = s.slice(0, sPieces);
     s += `<defs><filter id="pvBlur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="pvStd" stdDeviation="3"/></filter>`
@@ -9903,18 +10240,22 @@ function renderSheet() {
   const filmM2 = sh.w * (n * SH) / 1e6, use = filmM2 ? area / 1e6 / filmM2 * 100 : 0;
   $('#matSize').textContent = sh.roll ? `${tr('Roll')} ${sh.w} mm × ${Math.round(SH)} mm` : `${sh.w} × ${sh.h} mm${n > 1 ? `, ${n} ${tr('sheets')}` : ''}`;
   $('#matCount').innerHTML = `<strong>${pieces.length}</strong> ${tr(pieces.length === 1 ? 'piece' : 'pieces')}` + (pieces.length ? ` · <span title="${esc(tr('Share of the film the pieces use, and the film area'))}">${use.toFixed(0)}% ${tr('used')} · ${filmM2.toFixed(2)} m²</span>` : '');
-  $('#export').disabled = $('#exportDxf').disabled = !pieces.length; $('#exportPng').disabled = $('#exportPdf').disabled = !pieces.some(p => artImg(p.decal));
+  $('#export').disabled = $('#exportDxf').disabled = $('#exportCheck').disabled = !pieces.length; $('#exportPng').disabled = $('#exportPdf').disabled = !pieces.some(p => artImg(p.decal));
   $('#sheetWarn').textContent = S.packing.oversize ? 'A piece is larger than the sheet. Increase the sheet size or split the decal.' : '';
 }
 
 for (const [id, k] of [['#sw','w'],['#shh','h'],['#sgap','gap']]) $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0 || (k === 'gap' && v >= 0)) S.sheet[k] = v; else e.target.value = S.sheet[k]; renderSheet(); renderList(); });
 $('#filmPreset').innerHTML = FILMS.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
 $('#filmTension').addEventListener('change', e => setFilm({ ...S.film, tension: e.target.checked }));
-$('#filmPreset').addEventListener('change', e => { const f = FILMS.find(x => x.id === e.target.value); setFilm({ id: f.id, max: f.id === 'custom' ? S.film.max : f.max }); });
-$('#filmMax').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v > 0)) { e.target.value = S.film.max; return; } const f = FILMS.find(x => x.id === S.film.id); setFilm({ id: f && f.id !== 'custom' && f.max === v ? f.id : 'custom', max: v }); });
+$('#filmPreset').addEventListener('change', e => { const f = filmPreset(e.target.value); setFilm(f.id === 'custom' ? { ...S.film, id: 'custom' } : { id: f.id, max: f.max, tension: f.tension, width: f.width, radius: f.radius }); });
+// a changed value turns the preset into Custom unless it still matches the preset
+for (const [sel, k, lo] of [['#filmMax', 'max', 0.5], ['#filmWidth', 'width', 0.2], ['#filmRadius', 'radius', 0]]) $(sel).addEventListener('change', e => {
+  const v = parseFloat(e.target.value); if (!(v >= lo)) { e.target.value = S.film[k]; return; }
+  const n = { ...S.film, [k]: v }, f = filmPreset(S.film.id), same = f && f.id !== 'custom' && ['max', 'width', 'radius'].every(q => +f[q] === +n[q]);
+  setFilm({ ...n, id: same ? f.id : 'custom' }); });
 setTimeout(() => setFilm(S.film, true)); // after the language tables are ready
 $('#stol').addEventListener('change', e => { S.sheet.tol = Math.max(0.01, +e.target.value || 0.1); e.target.value = S.sheet.tol; renderSheet(); });
-for (const [id, k] of [['#slab','labels'],['#sbor','border'],['#smir','mirror'],['#scurve','curves'],['#sroll','roll'],['#sreg','reg'],['#sweed','weed'],['#sheat','heatMap']]) $(id).addEventListener('change', e => { S.sheet[k] = e.target.checked; if (k === 'roll') $('#shh').disabled = e.target.checked; renderSheet(); });
+for (const [id, k] of [['#slab','labels'],['#sbor','border'],['#smir','mirror'],['#scurve','curves'],['#sroll','roll'],['#sreg','reg'],['#sweed','weed'],['#sheat','heatMap'],['#stest','test']]) $(id).addEventListener('change', e => { S.sheet[k] = e.target.checked; if (k === 'roll') $('#shh').disabled = e.target.checked; renderSheet(); });
 
 // ---------- cut, smooth and round tools ----------
 // insert an anchor at (seg, t) without changing the curve's shape
@@ -12298,13 +12639,14 @@ $('#licWebForget').addEventListener('click', () => { try { localStorage.removeIt
 let downloadsApi = null;
 if (window.claude?.use) window.claude.use('downloads').then(d => { downloadsApi = d; }).catch(() => {});
 $('#export').addEventListener('click', async () => { if (!(await exportReady())) return; flushStaleThen(async () => {
-  const pieces = solvedPieces(); if (!pieces.length) return; const sh = S.sheet, r = cutSheetSVG(pieces, S.source?.name);
-  if (await saveFile(baseName() + '_cut_sheet.svg', r.svg, $('#exportNote'))) $('#exportNote').textContent += ` (${r.nodes} ${tr('nodes')}${sh.curves !== false ? ', ' + tr('smooth curves') : ''})`;
+  const pieces = solvedPieces(); if (!pieces.length || !(await preflight('svg'))) return; const sh = S.sheet, r = cutSheetSVG(pieces, S.source?.name);
+  if (await saveFile(baseName() + '_cut_sheet.svg', r.svg, $('#exportNote'))) $('#exportNote').textContent += ` (${r.nodes} ${tr('nodes')}${sh.curves !== false ? ', ' + tr('smooth curves') : ''}). ` + checkNote();
 }); });
 $('#exportDxf').addEventListener('click', async () => { if (!(await exportReady())) return; flushStaleThen(async () => {
-  const pieces = solvedPieces(); if (!pieces.length) return; const r = cutSheetSVG(pieces);
-  await saveFile(baseName() + '_cut_sheet.dxf', cutSheetDXF(r.pk, S.sheet.w, r.names), $('#exportNote'));
+  const pieces = solvedPieces(); if (!pieces.length || !(await preflight('dxf'))) return; const r = cutSheetSVG(pieces);
+  if (await saveFile(baseName() + '_cut_sheet.dxf', cutSheetDXF(r.pk, S.sheet.w, r.names), $('#exportNote'))) $('#exportNote').textContent += '. ' + checkNote();
 }); });
+$('#exportCheck').addEventListener('click', () => flushStaleThen(() => { if (!solvedPieces().length) { flash(tr('Nothing to check yet: no unwrapped pieces.')); return; } checkDialog(null); }));
 $('#exportPng').addEventListener('click', () => exportPrint('png'));
 $('#exportPdf').addEventListener('click', () => exportPrint('pdf'));
 canvas.addEventListener('wheel', e => { if (artWheel(e, false)) e.stopImmediatePropagation(); }, { capture: true, passive: false });
@@ -13261,6 +13603,122 @@ const DE = {
   "PPF, matte (TPU)": "PPF, matt (TPU)",
   "Cast vinyl": "Gegossene Vinylfolie",
   "Calendered vinyl": "Kalandrierte Vinylfolie",
+  "PPF, thick bike film (9–10 mil)": "PPF, dicke Fahrradfolie (9–10 mil)",
+  "Extra-thick tape (12–15 mil)": "Extradickes Schutzband (12–15 mil)",
+  "XPEL Ultimate Plus, 3M Scotchgard Pro Series 200; invisiFRAME kits use XPEL Ultimate Plus": "XPEL Ultimate Plus, 3M Scotchgard Pro Series 200; invisiFRAME-Kits nutzen XPEL Ultimate Plus",
+  "3M PUL2012, 14 mil helicopter tape, 15 mil frame wraps": "3M PUL2012, 14-mil-Helicopter-Tape, 15-mil-Rahmenfolien",
+  "Thickness": "Dicke",
+  "Elongation at break": "Bruchdehnung",
+  "Shrinkage": "Schrumpf",
+  "Heat": "Wärme",
+  "Note": "Hinweis",
+  "Edges": "Kanten",
+  "Smallest details": "Kleinste Details",
+  "193 µm (XPEL, without liner); 0.20 mm film with adhesive (3M)": "193 µm (XPEL, ohne Träger); 0,20 mm Folie mit Kleber (3M)",
+  "over 200 % (XPEL); 380 % (3M)": "über 200 % (XPEL); 380 % (3M)",
+  "under 0.1 % (XPEL)": "unter 0,1 % (XPEL)",
+  "heat gun at 99–107 °C to set edges and recesses (3M)": "Heißluftföhn bei 99–107 °C, um Kanten und Vertiefungen zu fixieren (3M)",
+  "207 µm (XPEL Stealth); 8 mil with adhesive (3M)": "207 µm (XPEL Stealth); 8 mil mit Kleber (3M)",
+  "over 200 % (XPEL)": "über 200 % (XPEL)",
+  "overstretching leaves white stretch lines and marks in the face film (Avery)": "Überdehnen hinterlässt weiße Dehnungslinien und Spuren in der Oberfolie (Avery)",
+  "244 µm (XPEL Ultimate Plus 10, without liner); 10 mil (RideWrap)": "244 µm (XPEL Ultimate Plus 10, ohne Träger); 10 mil (RideWrap)",
+  "over 250 % (XPEL)": "über 250 % (XPEL)",
+  "thicker film is stiffer: it needs more pull and heat on tight curves": "dickere Folie ist steifer: an engen Rundungen braucht sie mehr Zug und Wärme",
+  "0.305 mm film, 0.356 mm with adhesive (3M PUL2012); 14 mil = 355 µm (helicopter tape)": "0,305 mm Folie, 0,356 mm mit Kleber (3M PUL2012); 14 mil = 355 µm (Helicopter-Tape)",
+  "hard to lay into tight spots without a heat gun: best on flatter areas such as the down tube (Pinkbike)": "ohne Heißluftföhn schwer in enge Stellen zu legen: am besten auf flacheren Stellen wie dem Unterrohr (Pinkbike)",
+  "0.09 mm film, 0.11 mm with adhesive (3M 2080)": "0,09 mm Folie, 0,11 mm mit Kleber (3M 2080)",
+  "at least 150 % (ORACAL 951)": "mindestens 150 % (ORACAL 951)",
+  "at most 0.1 mm (ORACAL 951)": "höchstens 0,1 mm (ORACAL 951)",
+  "pre-heat 35–50 °C, post-heat 95–110 °C (Avery)": "vorwärmen 35–50 °C, nachwärmen 95–110 °C (Avery)",
+  "stretching film at the edges should be avoided: it shrinks back (3M)": "Folie an den Kanten nicht dehnen: sie schrumpft zurück (3M)",
+  "wrap film with air-release adhesive: strips 6.35 mm, inside corners 3.18 mm (3M)": "Wrapfolie mit Luftkanal-Kleber: Streifen 6,35 mm, Innenecken 3,18 mm (3M)",
+  "over 130 % along, over 150 % across (ORACAL 651)": "über 130 % längs, über 150 % quer (ORACAL 651)",
+  "up to 0.4 mm along (ORACAL 651)": "bis 0,4 mm längs (ORACAL 651)",
+  "non-cast films tent and lift the most when stretched: for flat and simple curves (3M)": "nicht gegossene Folien heben sich gedehnt am meisten ab: für flache und einfache Rundungen (3M)",
+  "2 mil vinyl on paper liner: strips 1.02 mm, inside corners 0.61 mm (3M)": "2-mil-Vinyl auf Papierträger: Streifen 1,02 mm, Innenecken 0,61 mm (3M)",
+  "Your own values. Take them from your film’s data sheet.": "Eigene Werte. Nimm sie aus dem Datenblatt deiner Folie.",
+  "Edge, strip and corner values for PPF are FitFlat’s starting points: makers publish none.": "Kanten-, Streifen- und Eckwerte für PPF sind FitFlats Startwerte: die Hersteller veröffentlichen keine.",
+  "Strip and corner values are 3M’s recommended minimum cutting sizes.": "Streifen- und Eckwerte sind die von 3M empfohlenen Mindestschnittgrößen.",
+  "Edges get half the stretch limit: stretched edges shrink back and lift.": "Kanten bekommen die halbe Dehnungsgrenze: gedehnte Kanten schrumpfen zurück und heben sich.",
+  "Sources": "Quellen",
+  "Narrowest strip (mm)": "Schmalster Streifen (mm)",
+  "Inside corner r (mm)": "Innenecke r (mm)",
+  "Stretch above this is shown red, gets a warning and a relief-cut suggestion. Along the cut edge half of it counts": "Dehnung darüber wird rot angezeigt, gewarnt und mit einem Entlastungsschnitt-Vorschlag versehen. Entlang der Schnittkante zählt die Hälfte",
+  "The narrowest strip of film that still cuts, weeds and stays down. The check before downloading points out narrower ones": "Der schmalste Folienstreifen, der sich noch schneiden, entgittern und kleben lässt. Die Prüfung vor dem Download zeigt schmalere",
+  "The tightest inside corner the film takes without tearing from it. The check before downloading points out tighter ones": "Die engste Innenecke, die die Folie ohne Einreißen verträgt. Die Prüfung vor dem Download zeigt engere",
+  "Stretch colours, warnings, relief cuts and the check before downloading use these values. They are starting points; check your film's data sheet.": "Dehnungsfarben, Warnungen, Entlastungsschnitte und die Prüfung vor dem Download nutzen diese Werte. Es sind Startwerte; prüfe das Datenblatt deiner Folie.",
+  "Test square": "Testquadrat",
+  "Cut a 50 mm square with the pieces. Measure it after cutting: if it is not exactly 50 mm, the cutter software read the file at the wrong scale": "Schneidet ein 50-mm-Quadrat mit den Teilen. Miss es nach dem Schneiden: Ist es nicht genau 50 mm, hat die Plottersoftware die Datei im falschen Maßstab gelesen",
+  "Cut a box around each piece and the sheet, so the waste film comes off in strips. Where boxes meet, the line is in the file once": "Schneidet einen Rahmen um jedes Teil und den Bogen, damit sich der Verschnitt in Streifen abziehen lässt. Wo Rahmen aneinanderstoßen, steht die Linie nur einmal in der Datei",
+  "Test square: cut with the pieces. Measure it after cutting: it must be exactly {0} mm. The check before downloading says what a wrong size means.": "Testquadrat: wird mit den Teilen geschnitten. Miss es nach dem Schneiden: Es muss genau {0} mm sein. Die Prüfung vor dem Download sagt, was eine falsche Größe bedeutet.",
+  "Check": "Prüfen",
+  "Check the cut file before cutting: lines cut twice, overlapping pieces, pieces off the sheet or left out, the scale, and what the film may not take": "Die Schneidedatei vor dem Schneiden prüfen: doppelt geschnittene Linien, überlappende Teile, Teile außerhalb des Bogens oder vergessene, den Maßstab und was die Folie nicht verträgt",
+  "Check before cutting": "Prüfung vor dem Schneiden",
+  "Arrange the sheet": "Bogen neu anordnen",
+  "Download anyway": "Trotzdem herunterladen",
+  "Cancel": "Abbrechen",
+  "Show": "Zeigen",
+  "OK": "OK",
+  "Problem": "Problem",
+  "Nothing to check yet: no unwrapped pieces.": "Noch nichts zu prüfen: keine abgewickelten Teile.",
+  "{0}: a cut line is broken (no area or bad points). Unwrap it again.": "{0}: eine Schnittlinie ist kaputt (ohne Fläche oder ungültige Punkte). Wickle es neu ab.",
+  "a weeding line": "eine Entgitterlinie",
+  "a hole in {0}": "ein Loch in {0}",
+  "a bump cut in {0}": "ein Buckel-Schnitt in {0}",
+  "{0} and {1} share {2} mm of cut line: the knife cuts it twice, through the liner. Move them apart.": "{0} und {1} teilen sich {2} mm Schnittlinie: das Messer schneidet sie zweimal, durch den Träger. Rücke sie auseinander.",
+  "A weeding line runs through {0}: it would cut the piece. Move the pieces apart or turn Weeding boxes off.": "Eine Entgitterlinie läuft durch {0}: sie würde das Teil zerschneiden. Rücke die Teile auseinander oder schalte Entgitterrahmen aus.",
+  "{0}: a hole crosses the outline.": "{0}: ein Loch kreuzt die Kontur.",
+  "{0} and {1} overlap: they cut each other apart.": "{0} und {1} überlappen: sie zerschneiden sich gegenseitig.",
+  "{0}: the outline crosses itself ({1}×). The piece falls apart there.": "{0}: die Kontur kreuzt sich selbst ({1}×). Das Teil zerfällt dort.",
+  "{0} lies on {1}: they cut each other apart.": "{0} liegt auf {1}: sie zerschneiden sich gegenseitig.",
+  "{0} and {1} are only {2} mm apart: the film between them may tear while weeding.": "{0} und {1} sind nur {2} mm voneinander entfernt: die Folie dazwischen kann beim Entgittern reißen.",
+  "{0} reaches past the edge of the sheet: that part is not cut.": "{0} ragt über den Rand des Bogens: dieser Teil wird nicht geschnitten.",
+  "{0} is on a registration mark: the cutter may read the piece as the mark.": "{0} liegt auf einer Passermarke: der Plotter liest das Teil vielleicht als Marke.",
+  "No room for the test square on the sheet: check the scale by measuring a piece instead.": "Kein Platz für das Testquadrat auf dem Bogen: prüfe den Maßstab stattdessen, indem du ein Teil misst.",
+  "{0} is hidden, so it is not on the sheet.": "{0} ist ausgeblendet und deshalb nicht auf dem Bogen.",
+  "{0} is not closed, so it is not on the sheet.": "{0} ist nicht geschlossen und deshalb nicht auf dem Bogen.",
+  "{0} could not be unwrapped, so it is not on the sheet: {1}": "{0} ließ sich nicht abwickeln und ist deshalb nicht auf dem Bogen: {1}",
+  "The mirror of {0} could not be unwrapped, so it is not on the sheet.": "Die Spiegelung von {0} ließ sich nicht abwickeln und ist deshalb nicht auf dem Bogen.",
+  "{0} and {1} have the same size and shape: is one a copy you meant to delete?": "{0} und {1} haben dieselbe Größe und Form: ist eines eine Kopie, die weg sollte?",
+  "{0}: {1} strip(s) narrower than {2} mm, the narrowest {3} mm. Thin strips tear while weeding and lift ({4}).": "{0}: {1} Streifen schmaler als {2} mm, der schmalste {3} mm. Dünne Streifen reißen beim Entgittern und heben sich ab ({4}).",
+  "{0}: {1} inside corner(s) tighter than {2} mm, the tightest {3} mm. Film tears from tight inside corners: round them ({4}).": "{0}: {1} Innenecke(n) enger als {2} mm, die engste {3} mm. Von engen Innenecken reißt die Folie ein: runde sie ab ({4}).",
+  "{0}: a hole only {1} mm across: hard to weed.": "{0}: ein Loch mit nur {1} mm Durchmesser: schwer zu entgittern.",
+  "{0}: the film is stretched {1}% at its edge (edge limit {2}%). Stretched edges shrink back and lift: add a relief cut there or move the edge.": "{0}: die Folie ist an der Kante um {1} % gedehnt (Kantengrenze {2} %). Gedehnte Kanten schrumpfen zurück und heben sich: setze dort einen Entlastungsschnitt oder verlege die Kante.",
+  "a roll {0} mm wide, {1} mm long": "einer Rolle, {0} mm breit, {1} mm lang",
+  "{0} problem(s) the cutter would get wrong.": "{0} Problem(e), die der Plotter falsch schneiden würde.",
+  "Nothing the cutter would get wrong, but {0} thing(s) to look at.": "Nichts, was der Plotter falsch schneiden würde, aber {0} Punkt(e) zum Ansehen.",
+  "Nothing the cutter would get wrong.": "Nichts, was der Plotter falsch schneiden würde.",
+  "{0} piece on {1}, {2} m of cut line, {3}% of the film used.": "{0} Teil auf {1}, {2} m Schnittlinie, {3} % der Folie genutzt.",
+  "{0} pieces on {1}, {2} m of cut line, {3}% of the film used.": "{0} Teile auf {1}, {2} m Schnittlinie, {3} % der Folie genutzt.",
+  "No double lines, overlaps or pieces off the sheet; every decal is on it.": "Keine doppelten Linien, Überlappungen oder Teile außerhalb des Bogens; jedes Decal ist drauf.",
+  "The file is in millimetres: 1 unit is 1 mm. In your cutter software the sheet must measure exactly {0}.": "Die Datei ist in Millimetern: 1 Einheit ist 1 mm. In deiner Plottersoftware muss der Bogen genau {0} messen.",
+  "After cutting, measure the test square: it must be {0} × {0} mm.": "Miss nach dem Schneiden das Testquadrat: es muss {0} × {0} mm groß sein.",
+  "Measures": "Misst",
+  "What happened": "Was passiert ist",
+  "What to do": "Was zu tun ist",
+  "Read at 72 dpi where the file means 96 (as Illustrator does).": "Mit 72 dpi gelesen, wo die Datei 96 meint (wie Illustrator).",
+  "Set the SVG import to 96 dpi, or use the DXF.": "Stelle den SVG-Import auf 96 dpi oder nimm die DXF.",
+  "Read at 96 dpi where it expected 72.": "Mit 96 dpi gelesen, wo 72 erwartet wurde.",
+  "Set the SVG import to 72 dpi, or use the DXF.": "Stelle den SVG-Import auf 72 dpi oder nimm die DXF.",
+  "Read at 90 dpi (an older Inkscape setting).": "Mit 90 dpi gelesen (eine ältere Inkscape-Einstellung).",
+  "Set the SVG import to 96 dpi.": "Stelle den SVG-Import auf 96 dpi.",
+  "The millimetres were ignored: 1 unit was taken as 1 pixel.": "Die Millimeter wurden ignoriert: 1 Einheit wurde als 1 Pixel gelesen.",
+  "Use the DXF, or scale by 378%.": "Nimm die DXF oder skaliere um 378 %.",
+  "The DXF was read as centimetres or inches.": "Die DXF wurde als Zentimeter oder Zoll gelesen.",
+  "Set the DXF import unit to millimetres.": "Stelle die DXF-Importeinheit auf Millimeter.",
+  "The cutter’s own feed is off a little.": "Der Vorschub des Plotters weicht etwas ab.",
+  "Calibrate its distance (see the cutter’s manual).": "Kalibriere die Strecke (siehe Handbuch des Plotters).",
+  "Arranged: the pieces are packed again. Check and download once more.": "Neu angeordnet: die Teile sind neu gepackt. Prüfe und lade noch einmal herunter.",
+  "Downloaded with {0} problem(s) the check found.": "Mit {0} gefundenen Problem(en) heruntergeladen.",
+  "Checked: no double lines, overlaps or missing pieces.": "Geprüft: keine doppelten Linien, Überlappungen oder fehlenden Teile.",
+  "Measure the {0} mm test square after cutting.": "Miss nach dem Schneiden das {0}-mm-Testquadrat.",
+  "{0} film hint(s): Check shows them.": "{0} Folienhinweis(e): Prüfen zeigt sie.",
+  "Take the previewed decal away (Esc)": "Das Vorschau-Decal wieder entfernen (Esc)",
+  "Keep the previewed decal (Enter)": "Das Vorschau-Decal behalten (Enter)",
+  "Preview: Apply keeps it, Cancel takes it away": "Vorschau: Anwenden behält es, Abbrechen entfernt es",
+  "Preview: Apply (Enter) keeps it, Cancel (Esc) takes it away. Change Edge, Gap or Seam to see it again.": "Vorschau: Anwenden (Enter) behält es, Abbrechen (Esc) entfernt es. Ändere Kante, Abstand oder Naht, um es neu zu sehen.",
+  "Preview taken away.": "Vorschau entfernt.",
+  "Added.": "Hinzugefügt.",
   "Custom": "Eigene",
   "Sizes": "Größen",
   "The decals are drawn once on this size and moved onto the others along each tube, then unwrapped for each size.": "Die Decals werden einmal auf dieser Größe gezeichnet, entlang jedes Rohrs auf die anderen übertragen und für jede Größe abgewickelt.",
