@@ -19,6 +19,16 @@ def inline(m):
 
 html, n = re.subn(r'<script src="(lib/[^"]+)"></script>', inline, html)
 assert n == 12, f'expected 12 library files, found {n}'
+# the readers FitFlat loads only when a file needs them (FBX, 3MF, Collada, PLY, PCD): inside too, as text blocks that
+# loaders() runs on first use. Every name passed to loaders() in index.html must be here
+lazy = sorted(set(re.findall(r"'((?:libs|loaders|curves)/[^']+\.js)'", html)))
+blocks = []
+for f in lazy:
+    code = (root / 'lib/three/examples/js' / f).read_text(encoding='utf-8')
+    assert '</script' not in code.lower(), f
+    blocks.append(f'<script type="text/plain" id="lazy:{f}">{code}</script>')
+html = html.replace('</body>', '\n'.join(blocks) + '\n</body>', 1)
+assert all(f'id="lazy:{f}"' in html for f in lazy) and len(lazy) >= 8, lazy
 assert 'src="http' not in html and "src='http" not in html
 
 # no network at all: only what is inside this file, plus data and blob addresses made while working
@@ -31,4 +41,4 @@ html = html.replace('<title>', '<!-- FitFlat offline build: works without intern
 
 out = root / 'fitflat-offline.html'
 out.write_text(html, encoding='utf-8')
-print(f'{out.name}: {out.stat().st_size / 1e6:.2f} MB, {n} libraries inside')
+print(f'{out.name}: {out.stat().st_size / 1e6:.2f} MB, {n} libraries inside, {len(lazy)} readers loaded on use')
