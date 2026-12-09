@@ -4819,7 +4819,10 @@ function openFile(file) {
 const MODEL_EXT = ['glb', 'gltf', 'obj', 'stl', 'fbx', 'ply', '3mf', 'dae', 'pcd', 'xyz', 'pts', 'txt', 'csv', 'blend'];
 // three.js loaders for the less common formats come in only when needed
 const LOADED = new Map();
-function loaders(...files) { return Promise.all(files.map(f => { if (!LOADED.has(f)) LOADED.set(f, new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/three/examples/js/' + f; sc.onload = ok; sc.onerror = () => no(new Error('could not load ' + f)); document.head.append(sc); })); return LOADED.get(f); })); }
+// the offline single-file build carries these files inside it (as text blocks, run when first needed)
+function loaders(...files) { return Promise.all(files.map(f => { if (!LOADED.has(f)) LOADED.set(f, new Promise((ok, no) => { const sc = document.createElement('script'), emb = document.getElementById('lazy:' + f);
+    if (emb) { sc.textContent = emb.textContent; document.head.append(sc); ok(); return; }
+    sc.src = 'lib/three/examples/js/' + f; sc.onload = ok; sc.onerror = () => no(new Error('could not load ' + f)); document.head.append(sc); })); return LOADED.get(f); })); }
 // text point clouds (.xyz, .pts, .txt, .csv): x y z on each line, anything after is ignored (colours, intensity)
 function parsePointText(t) { const P = []; for (const line of t.split(/\r?\n/)) { const v = line.trim().split(/[\s,;]+/); if (v.length < 3) continue; const x = +v[0], y = +v[1], z = +v[2]; if (isFinite(x) && isFinite(y) && isFinite(z) && v[0] !== '') P.push(x, y, z); } return P; }
 // a point cloud becomes a surface first (pointsToMesh), then opens like any model
