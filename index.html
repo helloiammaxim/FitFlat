@@ -11453,7 +11453,7 @@ function drawSeamMarks() {
 function toggleRun(d, r) {
   if (!d) return;
   const runs = centreRuns(d), want = runs.map(x => x.a === r.a ? !x.joined : x.joined);
-  if (want.every(Boolean) && !r.ring) { askRuns(d, (() => { const ci = runs.findIndex(x => x.a === r.a), o = ci === runs.length - 1 ? runs.length - 2 : runs.length - 1; return runs.map((x, k) => k !== o); })(), 'would close into a ring if edge {0} joined too, and a ring can’t lie flat. Keep at least one edge open as a seam; all the others can stay joined.', r.no); return; }
+  if (want.every(Boolean) && !r.ring) { askRuns(d, (() => { const ci = runs.findIndex(x => x.a === r.a), o = ci === runs.length - 1 ? runs.length - 2 : runs.length - 1; return runs.map((x, k) => k !== o); })(), 'needs a seam somewhere else if edge {0} joins. Tick where to cut it open.', r.no); return; }
   setRuns(d, runs, want);
 }
 function setRuns(d, runs, want) {
@@ -11470,7 +11470,7 @@ function askRuns(d, want, why, no) {
   want = want || runs.map(r => r.joined);
   const dlg = $('#seamDlg'), box = $('#seamList');
   $('#seamTitle').textContent = tr('Where should the seam go?'); $('#seamName').textContent = d.name; dlg.classList.add('runsdlg');
-  $('#seamText').textContent = tr(why || 'wraps round the tube and meets the centre line at {0} edges, numbered on the model. Film can’t lie flat as a closed ring, so at least one edge has to be a seam: the film is cut there and its two sides meet. The other edges stay joined, as one piece.').replace('{0}', runs.length);
+  $('#seamText').textContent = tr(why || 'needs at least one seam to lie flat. Tick where to cut it open.').replace('{0}', no ?? runs.length);
   box.className = 'seamlist runs';
   box.innerHTML = runs.map((r, k) => `<label class="runrow" data-k="${k}"><input type="checkbox"${want[k] ? '' : ' checked'} aria-label="${esc(tr('Seam at edge {0}').replace('{0}', r.no))}"><i class="runno">${r.no}</i><b>${esc(tr(runWhere(d, r)).replace(/^\w/, c => c.toUpperCase()))}</b><span>${Math.round(runLen(d, r))} mm</span><span class="st"></span></label>`).join('') + '<p class="runwarn" id="runWarn"></p>'
     + runs.map(r => { const q = screenOf(runMid(d, r).p), cv = renderer.domElement.getBoundingClientRect(); return q.z > 1 ? '' : `<i class="runtag" data-a="${r.a}" style="left:${Math.round(cv.left + q.x)}px;top:${Math.round(cv.top + q.y)}px">${r.no}</i>`; }).join('');
@@ -13069,7 +13069,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Where should the seam go?": "Wo soll die Naht hin?",
-  "wraps round the tube and meets the centre line at {0} edges, numbered on the model. Film can’t lie flat as a closed ring, so at least one edge has to be a seam: the film is cut there and its two sides meet. The other edges stay joined, as one piece.": "läuft um das Rohr und trifft die Mittellinie an {0} Kanten, auf dem Modell nummeriert. Folie kann als geschlossener Ring nicht flach liegen, deshalb muss mindestens eine Kante eine Naht sein: Dort wird die Folie geschnitten, und ihre beiden Seiten treffen sich. Die anderen Kanten bleiben verbunden, als ein Stück.",
+  "needs at least one seam to lie flat. Tick where to cut it open.": "braucht mindestens eine Naht, um flach zu liegen. Hake an, wo geschnitten wird.",
   "at the front end": "am vorderen Ende",
   "at the rear end": "am hinteren Ende",
   "Seam at edge {0}": "Naht an Kante {0}",
@@ -13315,7 +13315,7 @@ const DE = {
   "Moved seam": "Naht verlegt",
   "Which edges open?": "Welche Kanten bleiben offen?",
   "goes round the tube and meets the centre line along more than one edge. Joined at all of them it would close into a ring, and a ring can’t lie flat. Tick at least one edge to stay open as a seam (dashed on the model); the others can stay joined, and any opening between them is cut out like a hole.": "geht ums Rohr und trifft die Mittellinie an mehr als einer Kante. Überall verbunden würde es zum Ring, und ein Ring liegt nie flach. Hak mindestens eine Kante an, die als Naht offen bleibt (gestrichelt am Modell); die anderen können verbunden bleiben, und Öffnungen dazwischen werden wie ein Loch ausgeschnitten.",
-  "would close into a ring if edge {0} joined too, and a ring can’t lie flat. Keep at least one edge open as a seam; all the others can stay joined.": "würde zum Ring, wenn Kante {0} auch verbunden wäre, und ein Ring liegt nie flach. Lass mindestens eine Kante als Naht offen; alle anderen können verbunden bleiben.",
+  "needs a seam somewhere else if edge {0} joins. Tick where to cut it open.": "braucht woanders eine Naht, wenn Kante {0} verbunden wird. Hake an, wo geschnitten wird.",
   "Edge": "Kante",
   "on top": "oben",
   "underneath": "unten",
