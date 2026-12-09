@@ -400,6 +400,11 @@ details.sec.fold > summary:focus-visible{ outline:2px solid var(--accent); }
 .runrow input{ width:18px; height:18px; accent-color:var(--accent); margin:0; }
 .runrow span{ color:var(--muted); }
 .runrow .st{ margin-left:auto; font-size:12px; }
+.runrow .runno, .runtag{ font-style:normal; display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:10px; font-size:12px; font-weight:650; background:#2F8FFF; color:#fff; }
+.runrow:has(input:checked) .runno, .runtag.cut{ background:#1C1C1E; color:#fff; }
+.runtag{ position:fixed; transform:translate(-50%, calc(-100% - 10px)); pointer-events:none; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); z-index:2; }
+dialog.runsdlg{ margin:auto 24px 24px auto; max-width:min(520px, calc(100vw - 48px)); }
+dialog.geo.runsdlg::backdrop{ background:rgba(0,0,0,.1); backdrop-filter:none; }
 .stalenote{ margin:0 0 10px; padding:8px 10px; border-radius:10px; background:var(--fill); font-size:12.5px; display:flex; align-items:center; gap:8px; justify-content:space-between; }
 .badge.stale{ background:var(--fill2); color:var(--muted); }
 .runwarn{ margin:6px 2px 0; min-height:1.2em; font-size:12.5px; color:var(--muted); }
@@ -21591,16 +21596,19 @@ function runWhere(d, r) {
   const P = (d.mergedMap || d.ctrl).map(c => c.p), cen = [0, 1, 2].map(k => P.reduce((a, p) => a + p[k], 0) / P.length), m = runMid(d, r).p;
   const pl = mirrorPlane(), h = [0, 2].find(k => k !== pl.k) ?? 0, up = m[1] - cen[1], along = m[h] - cen[h];
   if (pl.k === 1 || Math.abs(up) >= Math.abs(along)) return up > 0 ? 'on top' : 'underneath';
+  if (h === 0) return along > 0 ? 'at the front end' : 'at the rear end'; // models open with the front of the bike towards +X
   const a = screenOf(m), c = cen.slice(); c[h] = m[h] - along; c[1] = m[1]; const b = screenOf(c);
   return a.x > b.x ? 'at the right end' : 'at the left end';
 }
+const runLen = (d, r) => { const P = runPts(d, r); let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].p[0] - P[i-1].p[0], P[i].p[1] - P[i-1].p[1], P[i].p[2] - P[i-1].p[2]); return L; };
 let runObj = null;
 const seamMarkTarget = () => { const d = S.active; return d && S.decals.includes(d) && !S.drawing && !d.locked && !d.partOf && d.liveOf == null && isShown(d) && (S.mode === 'edit' || S.mode === 'draw') ? d : null; };
 function renderRuns() {
   if (runObj) { scene.remove(runObj); runObj.children.forEach(disposeObj); runObj = null; }
   const d = seamMarkTarget(), runs = centreRuns(d); if (!runs.length) return;
   const grp = new THREE.Group(), k = S.model.diag * 0.0006, hv = S.runHover && S.runHover.d === d ? S.runHover.a : null;
-  for (const r of runs) {
+  const pv = S.runPreview && S.runPreview.d === d ? S.runPreview.want : null; // the dialog's choice, shown before it is made
+  for (const [ri, r0] of runs.entries()) { const r = pv ? { ...r0, joined: pv[ri] } : r0;
     const pts = runPts(d, r).map(q => offsetPt(q.p, q.face, k)), hot = r.a === hv;
     const mat = lineMat(hot ? '#E5007E' : r.joined ? '#2F8FFF' : '#111111', hot ? 5 : r.joined ? 2 : 2.5, hot ? 1 : r.joined ? 0.55 : 0.9, !hot);
     if (!r.joined && !hot) { mat.dashed = true; mat.dashSize = 3; mat.gapSize = 2.5; mat.needsUpdate = true; }
@@ -21650,14 +21658,16 @@ function askRuns(d, want, why, no) {
   const runs = centreRuns(d); if (!runs.length || !S.decals.includes(d) || document.querySelector('dialog[open]')) return;
   want = want || runs.map(r => r.joined);
   const dlg = $('#seamDlg'), box = $('#seamList');
-  $('#seamTitle').textContent = tr('Which edges open?'); $('#seamName').textContent = d.name;
-  $('#seamText').textContent = tr(why || 'goes round the tube and meets the centre line along more than one edge. Joined at all of them it would close into a ring, and a ring can’t lie flat. Tick at least one edge to stay open as a seam (dashed on the model); the others can stay joined, and any opening between them is cut out like a hole.').replace('{0}', no);
+  $('#seamTitle').textContent = tr('Where should the seam go?'); $('#seamName').textContent = d.name; dlg.classList.add('runsdlg');
+  $('#seamText').textContent = tr(why || 'wraps round the tube and meets the centre line at {0} edges, numbered on the model. Film can’t lie flat as a closed ring, so at least one edge has to be a seam: the film is cut there and its two sides meet. The other edges stay joined, as one piece.').replace('{0}', runs.length);
   box.className = 'seamlist runs';
-  box.innerHTML = runs.map((r, k) => `<label class="runrow" data-k="${k}"><input type="checkbox"${want[k] ? '' : ' checked'}><b>${esc(tr('Edge'))} ${r.no}</b><span>${esc(tr(runWhere(d, r)))}</span><span class="st"></span></label>`).join('') + '<p class="runwarn" id="runWarn"></p>';
+  box.innerHTML = runs.map((r, k) => `<label class="runrow" data-k="${k}"><input type="checkbox"${want[k] ? '' : ' checked'} aria-label="${esc(tr('Seam at edge {0}').replace('{0}', r.no))}"><i class="runno">${r.no}</i><b>${esc(tr(runWhere(d, r)).replace(/^\w/, c => c.toUpperCase()))}</b><span>${Math.round(runLen(d, r))} mm</span><span class="st"></span></label>`).join('') + '<p class="runwarn" id="runWarn"></p>'
+    + runs.map(r => { const q = screenOf(runMid(d, r).p), cv = renderer.domElement.getBoundingClientRect(); return q.z > 1 ? '' : `<i class="runtag" data-a="${r.a}" style="left:${Math.round(cv.left + q.x)}px;top:${Math.round(cv.top + q.y)}px">${r.no}</i>`; }).join('');
   const boxes = [...box.querySelectorAll('input')];
   const check = () => {
     const j = boxes.filter(b => !b.checked).length, w = $('#runWarn');
-    boxes.forEach(b => b.closest('.runrow').querySelector('.st').textContent = tr(b.checked ? 'seam' : 'joined'));
+    boxes.forEach((b, k) => { b.closest('.runrow').querySelector('.st').textContent = tr(b.checked ? 'seam' : 'joined'); box.querySelector(`.runtag[data-a="${runs[k].a}"]`)?.classList.toggle('cut', b.checked); });
+    S.runPreview = { d, want: boxes.map(b => !b.checked) }; renderHandles(); wake();
     const ring = j === boxes.length && !runs[0].ring;
     w.textContent = ring ? tr('Keep at least one edge open, or the piece closes into a ring.') : j === 0 ? tr('All open: you get two separate pieces.') : '';
     w.classList.toggle('bad', ring); $('#seamOk').disabled = ring;
@@ -21670,7 +21680,7 @@ function askRuns(d, want, why, no) {
   $('#seamOk').hidden = false; $('#seamKeep').textContent = tr('Cancel');
   $('#seamOk').onclick = () => { const w = boxes.map(b => !b.checked); if (w.every(Boolean) && !runs[0].ring) return; dlg.close(); setRuns(d, runs, w); };
   $('#seamKeep').onclick = () => dlg.close();
-  dlg.onclose = () => { S.runHover = null; dlg.onclose = null; renderHandles(); wake(); };
+  dlg.onclose = () => { S.runHover = null; S.runPreview = null; dlg.classList.remove('runsdlg'); dlg.onclose = null; renderHandles(); wake(); };
   check(); dlg.showModal();
 }
 function setSeam(d, c) {
@@ -23247,6 +23257,11 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Where should the seam go?": "Wo soll die Naht hin?",
+  "wraps round the tube and meets the centre line at {0} edges, numbered on the model. Film can’t lie flat as a closed ring, so at least one edge has to be a seam: the film is cut there and its two sides meet. The other edges stay joined, as one piece.": "läuft um das Rohr und trifft die Mittellinie an {0} Kanten, auf dem Modell nummeriert. Folie kann als geschlossener Ring nicht flach liegen, deshalb muss mindestens eine Kante eine Naht sein: Dort wird die Folie geschnitten, und ihre beiden Seiten treffen sich. Die anderen Kanten bleiben verbunden, als ein Stück.",
+  "at the front end": "am vorderen Ende",
+  "at the rear end": "am hinteren Ende",
+  "Seam at edge {0}": "Naht an Kante {0}",
   "General": "Allgemein",
   "Look": "Aussehen",
   "Mouse and keys": "Maus und Tasten",
