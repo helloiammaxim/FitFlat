@@ -763,6 +763,12 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .tmenu .trow{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 6px; font-size:13px; }
 .tmenu .trow > span{ color:var(--muted); }
 .tmenu .trow + .trow{ border-top:1px solid var(--line); }
+#settingsPop{ width:340px; max-height:calc(100vh - 90px); overflow:auto; gap:0; }
+#settingsPop .tsec{ padding:2px 0 4px; } #settingsPop .tsec + .tsec, #settingsPop .trow:not([hidden]) + .tsec{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; }
+#settingsPop .tsec h3{ margin:4px 6px 0; font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--muted); }
+#settingsPop .tsec .trow + .trow{ border-top:0; } #settingsPop .tsec .trow{ padding:5px 6px; }
+#settingsPop .tsec .trow > span{ color:var(--ink); }
+#settingsPop > .trow > span{ color:var(--ink); } #settingsPop > .trow{ border-top:0 !important; } #settingsPop .trow > span{ min-width:0; } #settingsPop select.btn{ flex:none; }
 .tsw{ position:relative; display:inline-block; width:38px; height:22px; cursor:pointer; } .tsw input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
 .tsw i{ position:absolute; inset:0; border-radius:11px; background:var(--fill2); transition:background .15s; pointer-events:none; } .tsw i::after{ content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s; }
 .tsw input:checked + i{ background:#34C759; } .tsw input:checked + i::after{ transform:translateX(16px); } .tsw input:focus-visible + i{ outline:2px solid var(--accent); outline-offset:2px; }
@@ -1048,24 +1054,33 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       <div class="trow" id="buyRow" hidden><span>Licence</span><span class="trbtns"><button type="button" class="btn" id="licOpenWeb" hidden title="Open your licence file to unlock exporting in this browser">Open file…</button><a class="btn primary" id="buyBtn" href="https://fitflat.app/buy.html" target="_blank" rel="noopener" title="Exporting cut files needs a licence">Buy</a></span></div>
       <div class="trow" id="licWebOk" hidden><span>Licence</span><span class="trbtns"><span class="note" id="licWebTxt">Exporting unlocked</span><button type="button" class="btn" id="licWebForget" title="Lock exporting again in this browser">Forget</button></span></div>
       <div class="trow webonly" id="dlRow" hidden><span>Desktop app</span><a class="btn" id="getApp" href="https://fitflat.app/download.html" target="_blank" rel="noopener" title="FitFlat for Mac and Windows, with your licence">Download</a></div>
+      <section class="tsec" aria-label="General"><h3>General</h3>
       <div class="trow"><span>Language</span><div class="seg" id="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true" title="English">EN</button><button data-lang="de" aria-pressed="false" title="Deutsch">DE</button></div></div>
-      <div class="trow"><span>Appearance</span><div class="seg" id="theme" role="group" aria-label="Colours"><button data-theme="auto" aria-pressed="true" title="Colours: same as your system" aria-label="Same as your system"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button><button data-theme="light" aria-pressed="false" title="Light" aria-label="Light"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></g></svg></button><button data-theme="dark" aria-pressed="false" title="Dark" aria-label="Dark"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
+      <div class="trow"><span>Hints</span><label class="tsw" title="Show explanations in the panels and tips at the bottom of the view"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
+      <div class="trow" id="storeRow"><span>Projects</span><button type="button" class="btn" id="storeBtn" title="Where your projects, starting points and decal templates are kept">This browser</button></div>
+      </section>
+      <section class="tsec" aria-label="Look"><h3>Look</h3>
       <div class="trow"><span>Style</span><div class="seg" id="uiStyle" role="group" aria-label="Style"><button data-style="glass" aria-pressed="true" title="Glass: frosted panels floating over the whole 3D view, one panel at a time">Glass</button><button data-style="classic" aria-pressed="false" title="The classic FitFlat look: sidebar on the right">Classic</button></div></div>
+      <div class="trow"><span>Appearance</span><div class="seg" id="theme" role="group" aria-label="Colours"><button data-theme="auto" aria-pressed="true" title="Colours: same as your system" aria-label="Same as your system"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button><button data-theme="light" aria-pressed="false" title="Light" aria-label="Light"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></g></svg></button><button data-theme="dark" aria-pressed="false" title="Dark" aria-label="Dark"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
       <div class="trow"><span>Accent</span><div class="accents" id="accents" role="radiogroup" aria-label="Accent colour"></div></div>
       <div class="trow"><span>Panel layout</span><select class="btn" id="layoutSel" aria-label="Panel layout" title="Where the panels sit and which are folded. Keep current saves your own">
         <option value="draw">Drawing</option><option value="edit">Editing</option><option value="clean">Clean</option>
         <option disabled>──────</option><option value="keep" title="Keep the current arrangement as the layout shown">Keep current…</option>
       </select></div>
-      <div class="trow" id="storeRow"><span>Projects</span><button type="button" class="btn" id="storeBtn" title="Where your projects, starting points and decal templates are kept">This browser</button></div>
+      </section>
+      <section class="tsec" aria-label="Mouse and keys"><h3>Mouse and keys</h3>
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, scroll zooms; Alt + left = middle">Blender</button></div></div>
       <div class="trow"><span>Trackpad</span><label class="tsw" title="Trackpad: two fingers turn, Shift + two fingers slide, pinch zooms. Off: two fingers zoom"><input type="checkbox" id="padSw" role="switch" aria-label="Two-finger swipe turns the view"><i></i></label></div>
-      <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="After Union, Subtract or Intersect: ask, keep the originals editable, or apply"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
-      <div class="trow"><span>Frame builder</span><label class="tsw" title="Shows the Frame builder: a frame from geometry numbers, when you have no model"><input type="checkbox" id="fbSw" role="switch" aria-label="Show the Frame builder"><i></i></label></div>
       <div class="trow"><span>Shortcuts</span><button type="button" class="btn" id="keysSet" title="See every keyboard shortcut and set your own">Change…</button></div>
-      <div class="trow"><span>Hints</span><label class="tsw" title="Show explanations in the panels and tips at the bottom of the view"><input type="checkbox" id="tipsSw" role="switch" aria-label="Show hints in the panels and tips in the view"><i></i></label></div>
+      </section>
+      <section class="tsec" aria-label="Modelling"><h3>Modelling</h3>
       <div class="trow"><span>Model units</span><select class="btn" id="units" aria-label="Model units" title="Model units">
         <option value="auto" id="unitsAuto">Auto</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">inch</option>
       </select></div>
+
+      <div class="trow"><span>After a boolean</span><select class="btn" id="boolPref" aria-label="After a boolean" title="After Union, Subtract or Intersect: ask, keep the originals editable, or apply"><option value="">Ask every time</option><option value="keep">Keep editable</option><option value="apply">Apply</option></select></div>
+      <div class="trow"><span>Frame builder</span><label class="tsw" title="Shows the Frame builder: a frame from geometry numbers, when you have no model"><input type="checkbox" id="fbSw" role="switch" aria-label="Show the Frame builder"><i></i></label></div>
+      </section>
     </div>
   </header>
   <main class="layout">
@@ -13043,6 +13058,10 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "General": "Allgemein",
+  "Look": "Aussehen",
+  "Mouse and keys": "Maus und Tasten",
+  "Modelling": "Modellieren",
   "Preview": "Vorschau",
   "Take it away (Esc)": "Wieder entfernen (Esc)",
   "Keep it (Enter)": "Behalten (Enter)",
@@ -13332,9 +13351,9 @@ const DE = {
   "Show where a notch would ease the stretch. Click one to place it (H)": "Zeigt, wo eine Kerbe die Dehnung lindern würde. Eine anklicken, um sie zu setzen (H)",
   "Suggested notch: click to place one here": "Vorgeschlagene Kerbe: anklicken, um hier eine zu setzen",
   "No room for a notch there.": "Dort ist kein Platz für eine Kerbe.",
-  "After a boolean": "Nach einer Boolean-Operation",
+  "After a boolean": "Nach dem Kombinieren",
   "After Union, Subtract or Intersect: ask, keep the originals editable, or apply": "Nach Vereinigen, Abziehen oder Schnittmenge: fragen, Originale bearbeitbar lassen oder anwenden",
-  "Ask every time": "Jedes Mal fragen",
+  "Ask every time": "Immer fragen",
   "Apply": "Anwenden",
   "(Settings › After a boolean changes this.)": "(Einstellungen › Nach einer Boolean-Operation ändert das.)",
   "You can change this later in Settings › After a boolean": "Das kannst du später unter Einstellungen › Nach einer Boolean-Operation ändern",
