@@ -43,8 +43,12 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 #sheet.nonames .pname{ display:none; }
 #matBox.big #shIn, #matBox.big #shOut, body.sheetbig #notchBig{ display:none !important; }
 #sheet.measuring{ cursor:crosshair; }
-.areaprev{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:30; display:flex; align-items:center; gap:14px; max-width:min(720px, calc(100% - 40px)); padding:10px 10px 10px 16px; border-radius:16px; background:var(--panel, #fff); border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.16); font-size:13px; }
+.areaprev{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:30; display:flex; align-items:center; gap:14px; max-width:min(720px, calc(100% - 40px)); padding:10px 10px 10px 16px; border-radius:16px; background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow, 0 10px 30px rgba(0,0,0,.16)); font-size:13px; }
+:root[data-style="glass"] .areaprev{ background:var(--glass, var(--surface)); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+.areaprev #apName{ color:var(--ink); }
 .areaprev[hidden]{ display:none; }
+.boolseg button{ display:inline-grid; place-items:center; min-width:40px; padding:4px 10px; } .boolseg svg{ display:block; }
+#bumpBar.paint .bumponly{ display:none !important; } #bumpBar:not(.paint) .paintonly{ display:none !important; }
 :root[data-style="glass"] .areaprev{ left:calc((100% - 380px) / 2); bottom:60px; } :root[data-style="glass"].gpcollapsed .areaprev{ left:50%; }
 .areaprev .apt{ flex:1; min-width:0; line-height:1.4; } .areaprev .apt span:last-child{ color:var(--muted); margin-left:6px; } .areaprev .apt .bad{ color:var(--bad); }
 .areaprev .apk{ display:inline-block; font-size:11px; font-weight:650; padding:1px 7px; border-radius:6px; background:var(--accent, #0A84FF); color:#fff; margin-right:4px; }
@@ -475,7 +479,12 @@ button.swatch:hover{ box-shadow:0 0 0 2px var(--ink); }
 .notchbar .ib2{ padding:3px 6px; line-height:0; } .notchbar .ib2[aria-pressed="true"]{ color:var(--accent, #0A84FF); }
 #artGiz .agbox{ fill:transparent; cursor:move; } #artGiz .agh{ fill:#fff; stroke:#0A84FF; } #artGiz .agrot{ cursor:grab; } #artGiz .agline{ stroke:#0A84FF; fill:none; pointer-events:none; }
 #artOverlay{ position:absolute; left:0; top:0; overflow:visible; pointer-events:none; z-index:3; } #artOverlay *{ pointer-events:auto; } #artOverlay .agline{ pointer-events:none; } .artbox .pcang, .printbox .pcang{ display:inline-flex; align-items:center; gap:4px; width:auto; }
-.printbox{ margin:8px 0; display:grid; gap:6px; } .printbox .nrow, .layrow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .layrow{ margin-top:8px; }
+.printbox{ margin:8px 0; display:grid; gap:6px; } .printbox .nrow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+/* Sheet panel: a label column, then the choice, then what goes with it (Arrange, the custom colour) */
+.layrow, .bgrow{ display:grid; grid-template-columns:88px auto 1fr; gap:8px 12px; align-items:center; margin-top:10px; }
+.layrow > .count, .bgrow > .count{ white-space:nowrap; }
+.layrow > .btn, .bgrow > input[type=color]{ justify-self:start; }
+.bgrow:has(#bgCol){ grid-template-columns:88px 1fr; } .bgrow #bgCol{ justify-self:start; } .bgrow > #bgCustom{ grid-column:2; }
 .exprow{ display:flex; gap:8px; } .exprow .btn{ flex:1 1 0; } .exprow #exportDxf{ background:var(--fill); } .exprow #exportDxf:hover:not(:disabled){ background:color-mix(in srgb, var(--fill) 80%, var(--ink)); } .exprow .btn:focus:not(:focus-visible){ outline:none; box-shadow:none; }
 .export .btn{ justify-content:center; padding:11px; border-radius:12px; font-weight:600; }
 .note{ font-size:12px; color:var(--muted); margin:0; }
@@ -916,11 +925,11 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .top .tbtn.wide, :root[data-style="glass"] .top .split{ border-radius:999px; corner-shape:round; } /* top bar 22, pills 7px in: 15 = capsule */
 :root[data-style="glass"] .top .savebtn{ border-radius:999px 0 0 999px; corner-shape:round; } :root[data-style="glass"] .top .savemore{ border-radius:0 999px 999px 0; corner-shape:round; }
 :root[data-style="glass"] .railgrp button{ border-radius:11px; }      /* rail 16 − 5 */
-:root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="flip"], [data-a="undart"], [data-a="dup"], [data-a="del"]){ display:none; }
+:root[data-style="glass"] .panel .row .acts :is([data-a="applymir"], [data-a="join"], [data-a="seam"], [data-a="undart"], [data-a="dup"], [data-a="del"], .combine){ display:none; } /* two decals selected bring up Combine in the toolbar */
 :root[data-style="glass"] .panel .row .acts{ order:2; opacity:1; align-items:center; margin-top:2px; }
 :root[data-style="glass"] .panel .row .info, :root[data-style="glass"] .panel .row .err{ order:1; }
-:root[data-style="glass"] .panel .row .acts [data-a="mir"], :root[data-style="glass"] .panel .row .acts .combine{ border-radius:999px; padding:3px 10px; background:var(--fill); }
-:root[data-style="glass"] .panel .row .acts [data-a="mir"][aria-pressed="true"]{ background:var(--accent-soft, rgba(0,122,255,.14)); }
+:root[data-style="glass"] .panel .row .acts :is([data-a="mir"], [data-a="flip"], [data-a="petals"]){ border-radius:999px; padding:3px 10px; background:var(--fill); }
+:root[data-style="glass"] .panel .row .acts :is([data-a="mir"], [data-a="flip"])[aria-pressed="true"]{ background:var(--accent-soft, rgba(0,122,255,.14)); }
 :root[data-style="glass"] .panel .row .info .both{ color:var(--muted); font-size:11px; }
 .combmenu hr{ border:0; height:1px; margin:4px 8px; background:var(--line); }
 .combmenu button.danger{ color:#FF3B30; }
@@ -1152,24 +1161,28 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <label class="clip" title="Edges sharper than this are the border of the area. Lower: smaller areas; higher: the area runs over softer edges">Edge <input type="number" id="areaAng" style="width:4.2em" min="5" max="85" step="5" value="30"> °</label>
               <label class="clip" title="How far the film stays in from the edges">Gap <input type="number" id="areaGap" style="width:4.2em" min="0" max="20" step="0.5" value="1"> mm</label>
               <label class="clip" title="On a round tube: where the seam goes (the orange line). Auto: on the centre line for a tube in the middle of the frame, on the inside for stays and fork legs">Seam <select class="btn" id="areaSeam"><option value="auto">Auto</option><option value="centre">Centre line</option><option value="inside">Inside</option><option value="down">Underneath</option><option value="up">On top</option><option value="rear">Back</option><option value="front">Front</option></select></label><span id="areaSeamWhy" hidden></span>
-              <label class="clip" title="On a round tube: the gap between the two edges at the seam">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0.1" max="5" step="0.1" value="0.5"> mm</label>
+              <label class="clip" title="On a round tube: the gap between the two edges at the seam. 0: they meet">Seam gap <input type="number" id="areaSgap" style="width:4.2em" min="0" max="5" step="0.1" value="0"> mm</label>
               <button class="btn" id="areaCancel" title="Take the previewed decal away (Esc)" hidden>Cancel</button><button class="btn primary" id="areaApply" title="Keep the previewed decal (Enter)" hidden>Apply</button>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
-              <label class="clip" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
-              <label class="clip" id="bumpArmsWrap" title="Number of slits in the star">Slits <input type="number" id="bumpArms" style="width:4.4em" min="3" max="16" step="1" value="6"></label>
-              <label class="clip" title="The bump's width, across the tube: the filled area and the length of the slits">Ø <input type="number" id="bumpD" style="width:4.4em" min="1" step="0.5"> mm</label>
-              <label class="clip" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
-              <label class="clip" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
-              <span id="bumpAreaNote" hidden>Filled area, drawn by hand</span>
-              <button class="btn tog" id="bumpGhost" aria-pressed="false" title="Show the original surface (orange) over the filled one, to see what the unwrap now ignores">Original</button>
-              <button class="btn" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
+              <div class="seg" role="group" aria-label="How"><button type="button" id="bumpModeClick" aria-pressed="true" title="Click a bump to fill it and cut the film over it">Bumps</button><button type="button" id="bumpModePaint" aria-pressed="false" title="Paint over a bump on a decal: that decal's unwrap ignores the surface under the paint and follows the curve round it">Paint</button></div>
+              <label class="clip paintonly" title="The brush's radius">Brush <input type="number" id="brushR" style="width:4.4em" min="1" max="100" step="1"> mm</label>
+              <button class="btn tog paintonly" id="brushErase" aria-pressed="false" title="Take paint away (or hold Alt while painting)">Erase</button>
+              <button class="btn paintonly" id="brushClear" title="Take all smooth paint off the selected decal">Clear</button>
+              <label class="clip bumponly" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
+              <label class="clip bumponly" id="bumpArmsWrap" title="Number of slits in the star">Slits <input type="number" id="bumpArms" style="width:4.4em" min="3" max="16" step="1" value="6"></label>
+              <label class="clip bumponly" title="The bump's width, across the tube: the filled area and the length of the slits">Ø <input type="number" id="bumpD" style="width:4.4em" min="1" step="0.5"> mm</label>
+              <label class="clip bumponly" title="The bump's length, along the tube (the same as Ø for a round bump)">L <input type="number" id="bumpLen" style="width:4.4em" min="1" step="0.5"> mm</label>
+              <label class="clip bumponly" title="Turns the bump's outline and its slits">Turn <input type="number" id="bumpTurn" style="width:4.4em" step="5"> °</label>
+              <span id="bumpAreaNote" class="bumponly" hidden>Filled area, drawn by hand</span>
+              <button class="btn tog bumponly" id="bumpGhost" aria-pressed="false" title="Show the original surface (orange) over the filled one, to see what the unwrap now ignores">Original</button>
+              <button class="btn bumponly" id="bumpDel" title="Remove the bump: the surface is back as it was there (Delete)">Remove</button>
             </div>
             <button class="btn accent" id="finish" title="Close the open line into a decal (Enter)">Close shape</button>
           </div>
           <div class="grp combo" id="combineBar" aria-label="Combine" hidden>
             <span class="cbl"><b id="cbA"></b> + <b id="cbB" class="blue"></b></span>
-            <div class="seg"><button id="cbUnion" title="Join both shapes into one">Union</button><button id="cbSub" title="Cut the blue shape out of the first one">Subtract</button><button id="cbInt" title="Keep only where they overlap">Intersect</button></div>
+            <div class="seg boolseg"><button id="cbUnion" title="Union: join both shapes into one" aria-label="Union"><svg width="22" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M9.5 3.5a6.5 6.5 0 0 1 3.5 1.02A6.5 6.5 0 1 1 13 15.48 6.5 6.5 0 1 1 9.5 3.5z" fill="currentColor"/></svg></button><button id="cbSub" title="Subtract: cut the blue shape out of the first one" aria-label="Subtract"><svg width="22" height="18" viewBox="0 0 26 20" aria-hidden="true"><defs><mask id="bmSub"><rect width="26" height="20" fill="#fff"/><circle cx="16.5" cy="10" r="6.5" fill="#000"/></mask></defs><circle cx="9.5" cy="10" r="6.5" fill="currentColor" mask="url(#bmSub)"/><circle cx="16.5" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/></svg></button><button id="cbInt" title="Intersect: keep only where they overlap" aria-label="Intersect"><svg width="22" height="18" viewBox="0 0 26 20" aria-hidden="true"><defs><clipPath id="bcInt"><circle cx="9.5" cy="10" r="6.5"/></clipPath></defs><circle cx="9.5" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/><circle cx="16.5" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/><circle cx="16.5" cy="10" r="6.5" fill="currentColor" clip-path="url(#bcInt)"/></svg></button></div>
             <button class="ib" id="cbSwap" title="Swap which shape is cut out of which" aria-label="Swap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l-3 3 3 3"/><path d="M4 7h13"/><path d="M17 20l3-3-3-3"/><path d="M20 17H7"/></svg></button>
           </div>
           <div class="grp" aria-label="Symmetry">
@@ -1280,6 +1293,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <div class="seg" id="moveAxis" role="group" aria-label="Move along"><button data-mx="" aria-pressed="true" title="Move freely over the surface">Free</button><button data-mx="x" class="axx" aria-pressed="false" title="Move only along the X axis (front to back). X while dragging">X</button><button data-mx="y" class="axy" aria-pressed="false" title="Move only along the Y axis (side to side). Y while dragging">Y</button><button data-mx="z" class="axz" aria-pressed="false" title="Move only along the Z axis (up and down). Z while dragging">Z</button></div></div>
           <div class="axrow"><span class="count">Turn around</span>
           <div class="seg" id="turnAxis" role="group" aria-label="Turn around"><button data-ax="view" aria-pressed="true" title="Turn the decal as you see it, around the line of sight, and lay it back on the surface">View</button><button data-ax="surface" aria-pressed="false" title="Turn the decal on the surface, around the surface normal at its centre">Surface</button><button data-ax="x" class="axx" aria-pressed="false" title="Turn around the X axis (front to back), through the middle of the tube">X</button><button data-ax="y" class="axy" aria-pressed="false" title="Turn around the Y axis (side to side), through the middle of the tube">Y</button><button data-ax="z" class="axz" aria-pressed="false" title="Turn around the Z axis (vertical), through the middle of the tube">Z</button></div></div>
+          <div class="axrow"><span class="count">Size along</span>
+          <div class="seg" id="sizeAxis" role="group" aria-label="Size along"><button data-sx="all" aria-pressed="true" title="Grow or shrink in every direction">All</button><button data-sx="tube" aria-pressed="false" title="Only along the tube: a band round it keeps going once round">Tube</button><button data-sx="around" aria-pressed="false" title="Only around the tube">Around</button><button data-sx="len" aria-pressed="false" title="Only along the decal's own long side">Length</button><button data-sx="wid" aria-pressed="false" title="Only across the decal's own long side">Width</button><button data-sx="x" class="axx" aria-pressed="false" title="Only along the X axis (front to back)">X</button><button data-sx="y" class="axy" aria-pressed="false" title="Only along the Y axis (side to side)">Y</button><button data-sx="z" class="axz" aria-pressed="false" title="Only along the Z axis (vertical)">Z</button></div></div>
         </div>
         <div class="pointbar decalbar" id="decalPanel" hidden aria-label="Decal">
           <span class="count"><b id="dpName" translate="no"></b></span>
@@ -12953,7 +12968,10 @@ const Core = (() => {
     };
     const pair = new Uint8Array(samples.length);
     let hint = null;
-    const fl = flatten(mesh, reg.faces, () => (hint = slit()), seamDir, darts, shrink || 0, new Set(samples.map(q => q.face)));
+    // a smooth mask painted on the decal: the unwrap measures a surface filled in under it (see maskFill)
+    let meshF = mesh, maskRes = null;
+    if (ctrl.mask?.length) { const mk = maskFill(mesh, topo, grid, ctrl.mask); if (mk) { if (mk.pos) meshF = { pos: mk.pos, tri: mesh.tri, _topo: mesh._topo }; const inR = new Set(reg.faces); maskRes = mk.masked.filter(f => inR.has(f)); } }
+    const fl = flatten(meshF, reg.faces, () => (hint = slit()), seamDir, darts, shrink || 0, new Set(samples.map(q => q.face)));
     if (fl.error) return { error: fl.error, samples };
     const uvFace = (f, b) => { const t = fl.lf[fl.localFace.get(f)]; return [b[0]*fl.u[t[0]] + b[1]*fl.u[t[1]] + b[2]*fl.u[t[2]], b[0]*fl.v[t[0]] + b[1]*fl.v[t[1]] + b[2]*fl.v[t[2]]]; };
     let outline = samples.map(s => uvFace(s.face, s.bary));
@@ -13078,7 +13096,7 @@ const Core = (() => {
     const faceStretch = new Map(), faceSig = new Map(); for (const f of set) { const l = fl.localFace.get(f); faceStretch.set(f, fl.stretch[l]); faceSig.set(f, [fl.sv[2*l], fl.sv[2*l+1]]); }
     let area = 0; for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i+1)%outline.length]; area += a[0]*b[1]-b[0]*a[1]; }
     const uvOf = (f, b) => { const lfi = fl.localFace.get(f); if (lfi === undefined) return null; const t = fl.lf[lfi]; return [b[0]*fl.u[t[0]] + b[1]*fl.u[t[1]] + b[2]*fl.u[t[2]], b[0]*fl.v[t[0]] + b[1]*fl.v[t[1]] + b[2]*fl.v[t[2]]]; };
-    return { samples, outline, stretchMax: mx, stretchMean: asum ? wsum/asum : 0, insideFaces: [...set], faceStretch, faceSig, area: Math.abs(area)/2, flips: fl.flips, uvOf, coreFaces: reg.insideFaces, seamEdges: fl.seam?.edges || null, slitSeam: !!hint, darts: dartInfo, flat: { localFace: fl.localFace, lf: fl.lf, u: fl.u, v: fl.v } };
+    return { samples, outline, stretchMax: mx, stretchMean: asum ? wsum/asum : 0, insideFaces: [...set], faceStretch, faceSig, area: Math.abs(area)/2, flips: fl.flips, uvOf, coreFaces: reg.insideFaces, maskFaces: maskRes, seamEdges: fl.seam?.edges || null, slitSeam: !!hint, darts: dartInfo, flat: { localFace: fl.localFace, lf: fl.lf, u: fl.u, v: fl.v } };
   }
 
   // ---------- clean curves for export ----------
@@ -13915,6 +13933,48 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
   function bumpAxes(b) { const a = (b.a || 0) * Math.PI / 180, n = b.n, e = b.e, s = [n[1]*e[2]-n[2]*e[1], n[2]*e[0]-n[0]*e[2], n[0]*e[1]-n[1]*e[0]];
     const e1 = e.map((x, i) => Math.cos(a) * x + Math.sin(a) * s[i]), e2 = [n[1]*e1[2]-n[2]*e1[1], n[2]*e1[0]-n[0]*e1[2], n[0]*e1[1]-n[1]*e1[0]]; return { e1, e2, l: b.l || b.r, r: b.r }; }
   // bumps filled: what is inside each footprint is rebuilt as a smooth continuation of the surface around it (bi-Laplace)
+  // A smooth mask painted on a decal (ctrl.mask: brush dabs [x, y, z, r] in mm). The faces under it are left out of the
+  // surface the unwrap measures: their points are filled in from the surface round the mask (smooth first, then carried
+  // on as that surface curves, as fillBumps does), so the film's shape follows the tube over a bump as if it weren't
+  // there. The model itself is not changed: only this decal's unwrap sees the filled points
+  function maskFaces(mesh, topo, grid, mask) {
+    const T = mesh.tri, P = mesh.pos, mf = new Set();
+    const cen = f => { const a = 3*T[3*f], b = 3*T[3*f+1], c = 3*T[3*f+2]; return [(P[a]+P[b]+P[c])/3, (P[a+1]+P[b+1]+P[c+1])/3, (P[a+2]+P[b+2]+P[c+2])/3]; };
+    for (const m of mask) { if (!Array.isArray(m) || m.length < 4 || !m.every(Number.isFinite)) continue; const q = [m[0], m[1], m[2]], r = m[3];
+      const h = closestPoint(mesh, grid, q, r + 2 * topo.medianEdge); if (!h) continue; mf.add(h.face);
+      const seen = new Set([h.face]), st = [h.face];
+      while (st.length) { const f = st.pop(), c = cen(f); if (f !== h.face && Math.hypot(c[0]-q[0], c[1]-q[1], c[2]-q[2]) > r) continue; mf.add(f);
+        for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g >= 0 && !seen.has(g)) { seen.add(g); st.push(g); } } } }
+    return mf;
+  }
+  function maskFill(mesh, topo, grid, mask) {
+    const T = mesh.tri, P = mesh.pos, mf = maskFaces(mesh, topo, grid, mask); if (!mf.size) return null;
+    const cen = f => { const a = 3*T[3*f], b = 3*T[3*f+1], c = 3*T[3*f+2]; return [(P[a]+P[b]+P[c])/3, (P[a+1]+P[b+1]+P[c+1])/3, (P[a+2]+P[b+2]+P[c+2])/3]; };
+    // points with only masked faces round them move; the others hold the fill in place
+    const vs = new Set(); for (const f of mf) for (let k = 0; k < 3; k++) vs.add(T[3*f+k]);
+    const freeG = [...vs].filter(v => { for (let z = topo.vfStart[v]; z < topo.vfStart[v+1]; z++) if (!mf.has(topo.vf[z])) return false; return true; });
+    if (!freeG.length) return { pos: null, masked: [...mf] };
+    // a patch of the surface round the mask, wide enough for the fit of its curvature
+    let lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30], rMax = 0; for (const v of freeG) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[3*v+k]); hi[k] = Math.max(hi[k], P[3*v+k]); }
+    for (const m of mask) if (m?.[3] > rMax) rMax = m[3];
+    const ext = Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2, M = Math.max(rMax * 1.5, ext * 0.8, 6 * topo.medianEdge);
+    const ctr = lo.map((v, k) => (v + hi[k]) / 2), sub = new Set(mf), st = [...mf];
+    while (st.length) { const f = st.pop(); for (let k = 0; k < 3; k++) { const g = topo.fnb[3*f+k]; if (g < 0 || sub.has(g)) continue; const c = cen(g);
+      // near the mask: within M of its box
+      const dx = Math.max(lo[0] - c[0], 0, c[0] - hi[0]), dy = Math.max(lo[1] - c[1], 0, c[1] - hi[1]), dz = Math.max(lo[2] - c[2], 0, c[2] - hi[2]); if (Math.hypot(dx, dy, dz) > M) continue;
+      sub.add(g); st.push(g); if (sub.size > 200000) break; } }
+    void ctr;
+    const lid = new Map(), gid = [], lt = [];
+    for (const f of sub) for (let k = 0; k < 3; k++) { const v = T[3*f+k]; let l = lid.get(v); if (l === undefined) { l = gid.length; lid.set(v, l); gid.push(v); } lt.push(l); }
+    const LP = new Float64Array(gid.length * 3); gid.forEach((v, i) => { LP[3*i] = P[3*v]; LP[3*i+1] = P[3*v+1]; LP[3*i+2] = P[3*v+2]; });
+    const N = vertNbrs({ pos: LP, tri: lt }), free = new Uint8Array(gid.length), list = freeG.map(v => lid.get(v)); for (const i of list) free[i] = 1;
+    const ring = [], inRing = new Uint8Array(gid.length); for (const i of list) for (let j = N.deg[i]; j < N.deg[i + 1]; j++) { const v = N.nb[j]; if (!free[v] && !inRing[v]) { inRing[v] = 1; ring.push(v); } }
+    for (let it = 0; it < 300; it++) for (const i of list) { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += LP[3*v]; y += LP[3*v+1]; z += LP[3*v+2]; } const k = b - a || 1; LP[3*i] = x / k; LP[3*i+1] = y / k; LP[3*i+2] = z / k; }
+    biLaplace(LP, N, list, ring, free);
+    { const seen = new Uint8Array(gid.length); for (const i of list) { if (seen[i]) continue; const g = grow(N, i, v => free[v] && !seen[v]); for (const v of g) seen[v] = 1; quadricFill(LP, N, g, free); } }
+    const out = Float64Array.from(P); for (const i of list) { const v = gid[i]; out[3*v] = LP[3*i]; out[3*v+1] = LP[3*i+1]; out[3*v+2] = LP[3*i+2]; }
+    return { pos: out, masked: [...mf] };
+  }
   function fillBumps(mesh, bumps) {
     const P = Float64Array.from(mesh.pos), nv = P.length / 3, N = vertNbrs({ pos: P, tri: mesh.tri }), free = new Uint8Array(nv), list = [];
     for (const b of bumps) { const { e1, e2, l, r } = bumpAxes(b), c = b.c, n = b.n, big = Math.max(l, r);
@@ -13936,7 +13996,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     return { pos: P, tri: mesh.tri, moved: mv, filled: list.length };
   }
 
-  return { remesh, smoothKeep, findHoles, fillHoles, bumpAt, bumpAxes, fillBumps, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, weedLines, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
+  return { remesh, smoothKeep, findHoles, fillHoles, bumpAt, bumpAxes, fillBumps, maskFaces, maskFill, sdfFrame, fitCurves, handlesFor, splitAt, computeRegion, flatten, weld, taubin, subdivide, topology, buildGrid, closestPoint, catmull, sampleOutline, solveDecal, pack, buildSVG, weedLines, closestOnTri, buildBVH, rayBVH, alignScan, symmetrize };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -14113,7 +14173,10 @@ new MutationObserver(() => wake(600)).observe(document.body, { subtree: true, ch
   if (S.model && !camera.isOrthographicCamera) { const dd = camera.position.distanceTo(controls.target); const nn = Math.max(0.05, dd * 0.01); if (Math.abs(camera.near - nn) > nn * 0.2) { camera.near = nn; camera.updateProjectionMatrix(); } } renderer.render(scene, camera); requestAnimationFrame(loop); })();
 
 // ---------- model ----------
-function setBusy(msg) { S.busy = !!msg; $('#busy').classList.toggle('on', !!msg); if (msg) $('#busy span').textContent = msg; }
+function setBusy(msg) { S.busy = !!msg; $('#busy').classList.toggle('on', !!msg); if (msg) $('#busy span').textContent = msg + (S.unwrapping ? ' ' + tr('(Esc stops)') : ''); }
+// Esc while decals are being unwrapped stops after the one in hand: the rest stay waiting (Unwrap does them later)
+S.unwrapping = false; S.stopUnwrap = false;
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.unwrapping && !S.stopUnwrap) { S.stopUnwrap = true; POOL.stop(); $('#busy span').textContent = tr('Stopping…'); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 function collect(object) {
   object.updateMatrixWorld(true);
@@ -14295,6 +14358,7 @@ function fillArea(sm, done) {
 }
 // Bumps: a click finds the bump under it; a drag draws round an area to fill by hand (any shape, nothing is detected)
 function bumpPress(e, x0, y0) {
+  if (S.bumpPaint) { paintPress(e, x0, y0); return; }
   if (!S.model || !S.source?.raw?.pos) { bumpClick(x0, y0); return; }
   const h0 = pickAt(x0, y0), bi = h0 ? S.model.bumps.findIndex(b => inBump(b, h0.p, 1.1)) : -1;
   if (bi >= 0) { // pick it, and a drag moves it over the surface
@@ -14318,6 +14382,63 @@ function bumpPress(e, x0, y0) {
     fillArea(pts, () => { renderBumps(); updateUI(); flash('Area filled: the unwrap treats the surface inside as smooth, as if the bump were not there. Click it and Remove to undo.'); }); };
   addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
 }
+// ---------- smooth paint: a mask painted on a decal ----------
+// In the Bumps tool, Paint lays a mask on the decal under the brush. Under it the unwrap ignores the surface (a bump, a
+// cable stop, scan noise) and measures one filled in from the decal round it, which follows the tube's curve
+// (Core.maskFill). The model is not changed and nothing is drawn twice: the paint belongs to the decal (d.mask: brush
+// dabs [x, y, z, r] in mm; on a mirrored decal the other side gets them mirrored)
+S.brushR = 8; try { const v = +localStorage.getItem('decal-studio-brush'); if (v > 0) S.brushR = v; } catch (e) {}
+S.bumpPaint = false; S.brushErase = false;
+const maskOf = (d, tw) => !d.mask?.length ? null : tw && mirrorPlane() ? d.mask.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : d.mask;
+function decalAt(face) { for (const d of S.decals) { if (d.hidden || !d.closed || d.holeOf) continue; if (d.res?.insideSet?.has(face)) return { d, tw: false }; if (d.twin?.res?.insideSet?.has(face)) return { d, tw: true }; } return null; }
+let maskObj = null, brushRingObj = null;
+function maskVis(d, tw) { // the painted faces inside the decal, kept until the paint or the unwrap changes
+  const r = tw ? d.twin?.res : d.res, key = JSON.stringify(d.mask) + '|' + (r?._v ?? '') + '|' + tw; d._maskVis ||= {};
+  if (d._maskVis[tw]?.key === key) return d._maskVis[tw].faces;
+  const M = S.model, all = Core.maskFaces(M.mesh, M.topo, M.grid, maskOf(d, tw)), inside = r && !r.error ? r.insideSet : null, faces = inside ? [...all].filter(f => inside.has(f)) : [...all];
+  d._maskVis[tw] = { key, faces }; return faces;
+}
+function renderMasks(extra) {
+  if (maskObj) { scene.remove(maskObj); maskObj.children.forEach(disposeObj); maskObj = null; }
+  const M = S.model; if (!M || S.mode !== 'bump') { wake?.(); return; }
+  const grp = new THREE.Group(), k = hOff() * 1.2, T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal;
+  const add = (faces, color, op) => { if (!faces || !(faces.size || faces.length)) return; const arr = [];
+    for (const f of faces) for (let j = 0; j < 3; j++) { const v = T[3*f+j]; arr.push(P[3*v] + N[3*f]*k, P[3*v+1] + N[3*f+1]*k, P[3*v+2] + N[3*f+2]*k); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 8; grp.add(m); };
+  for (const d of S.decals) { if (!d.mask?.length || d.hidden) continue; for (const tw of d.mirror && d.twin?.res ? [false, true] : [false]) add(maskVis(d, tw), '#FF453A', 0.42); }
+  if (extra) add(extra.faces, extra.erase ? '#8E8E93' : '#FF453A', extra.erase ? 0.55 : 0.42);
+  scene.add(grp); maskObj = grp; wake?.();
+}
+function showBrush(h) {
+  if (brushRingObj) { scene.remove(brushRingObj); disposeObj(brushRingObj); brushRingObj = null; }
+  if (h && S.model) { const n = fnorm(h.face), a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], c1 = [n[1]*a[2] - n[2]*a[1], n[2]*a[0] - n[0]*a[2], n[0]*a[1] - n[1]*a[0]], l1 = Math.hypot(...c1) || 1, e1 = c1.map(v => v / l1), e2 = [n[1]*e1[2] - n[2]*e1[1], n[2]*e1[0] - n[0]*e1[2], n[0]*e1[1] - n[1]*e1[0]], r = S.brushR, k = hOff() * 2, pts = [];
+    for (let i = 0; i < 48; i++) { const t = i / 48 * 2 * Math.PI; pts.push([0, 1, 2].map(j => h.p[j] + r * (Math.cos(t) * e1[j] + Math.sin(t) * e2[j]) + n[j] * k)); }
+    brushRingObj = fatLine(pts, true, lineMat(S.brushErase ? '#8E8E93' : '#FF453A', 2, 1, false)); brushRingObj.renderOrder = 13; scene.add(brushRingObj); }
+  wake?.();
+}
+function paintPress(e, x0, y0) {
+  const h0 = pickAt(x0, y0), hit = h0 && decalAt(h0.face);
+  if (!hit) { flash(tr('Paint on a decal: the smooth paint belongs to the decal under the brush.')); return; }
+  const { d, tw } = hit, erase = S.brushErase || e.altKey, r = S.brushR, dabs = [], vis = new Set(), M = S.model, inside = (tw ? d.twin.res : d.res)?.insideSet;
+  if (d.locked) { flash(tr('{0} is locked.').replace('{0}', d.name)); return; }
+  const dab = h => { const L = dabs[dabs.length - 1]; if (L && Math.hypot(h.p[0] - L[0], h.p[1] - L[1], h.p[2] - L[2]) < r / 3) return false; dabs.push([h.p[0], h.p[1], h.p[2], r]);
+    for (const f of Core.maskFaces(M.mesh, M.topo, M.grid, [[h.p[0], h.p[1], h.p[2], r]])) if (!inside || inside.has(f)) vis.add(f); return true; };
+  dab(h0); renderMasks({ faces: vis, erase }); showBrush(h0); let lx = x0, ly = y0;
+  const mv = ev => { const { x, y } = rel(ev), n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / 5)); let any = false;
+    for (let i = 1; i <= n; i++) { const h = pickAt(lx + (x - lx) * i / n, ly + (y - ly) * i / n); if (h && dab(h)) any = true; } lx = x; ly = y;
+    const h = pickAt(x, y); if (h) showBrush(h); if (any) renderMasks({ faces: vis, erase }); };
+  const up = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
+    const own = tw && mirrorPlane() ? dabs.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : dabs, rd = v => Math.round(v * 1000) / 1000;
+    if (erase) { const before = d.mask?.length || 0, keep = (d.mask || []).filter(m => !own.some(q => Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2]) < q[3] + m[3] * 0.5));
+      if (keep.length === before) { renderMasks(); return; } pushHistory('Erase smooth paint'); if (keep.length) d.mask = keep; else delete d.mask; }
+    else { pushHistory('Smooth paint'); d.mask = [...(d.mask || []), ...own.map(m => m.map(rd))]; }
+    d._maskVis = null; renderMasks(); solve(d); updateUI(); };
+  addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
+}
+function paintClear() { const d = S.active; if (!d?.mask?.length) { flash(tr('Select a painted decal first.')); return; } pushHistory('Clear smooth paint'); delete d.mask; d._maskVis = null; renderMasks(); solve(d); updateUI(); }
+function setBumpPaint(on) { S.bumpPaint = !!on; $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
+  if (!S.bumpPaint) showBrush(null); updateUI(); flash(tr(S.bumpPaint ? 'Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.' : 'Bumps: click one to fill it and cut the film over it.')); }
 const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
   const src = S.source; $('#smoothSel').value = String(src.raw.smooth || 0);
@@ -14393,6 +14514,7 @@ function loadSource(raw, fmt, name, after) {
   setBusy('Preparing model…');
   setTimeout(() => {
     try {
+      if (raw.pos && !(raw.pos instanceof Float32Array)) { const f = Float32Array.from(raw.pos); for (let i = 0; i < f.length; i++) raw.pos[i] = f[i]; } // as a project file keeps it: a reopened project then builds the very same mesh (and its kept unwraps fit)
       S.source = { raw, fmt, name };
       S.units = $('#units').value === 'auto' ? guessUnits(raw, fmt) : $('#units').value;
       $('#unitsAuto').textContent = $('#units').value === 'auto' ? `Auto (${S.units})` : 'Auto';
@@ -15132,6 +15254,46 @@ $('#newBtn').addEventListener('click', newProject);
 function b64(arr) { const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(str, Type) { const bin = atob(str), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Type(u8.buffer); }
 const r3 = p => p && p.map(v => Math.round(v * 1000) / 1000);
+// ---------- unwraps kept in the project file ----------
+// Opening a project then needs no unwrapping: each decal's unwrap (as kept in the solve cache) goes into the file, packed
+// small (typed arrays as base64), with the model it belongs to. A changed model, or a result the app can't read, is simply
+// unwrapped again
+const RES_FMT = 1;
+function encRes(v) {
+  if (v == null || typeof v !== 'object') return v;
+  if (v instanceof Float64Array || v instanceof Float32Array) return { $f: b64(Float32Array.from(v)) };
+  if (v instanceof Int32Array || v instanceof Uint32Array || v instanceof Uint8Array || v instanceof Int8Array) return { $i: b64(Int32Array.from(v)) };
+  if (v instanceof Map) { const ks = [...v.keys()], vs = [...v.values()];
+    if (ks.every(Number.isInteger)) { if (vs.every(Number.isFinite)) return { $mk: b64(Int32Array.from(ks)), $mv: b64(Float32Array.from(vs)), $int: vs.every(Number.isInteger) || undefined };
+      if (vs.every(x => Array.isArray(x) && x.length === vs[0].length && x.every(Number.isFinite))) return { $mk: b64(Int32Array.from(ks)), $mw: vs[0]?.length || 0, $mv: b64(Float32Array.from(vs.flat())) }; }
+    return { $m: [...v.entries()].map(([k, x]) => [encRes(k), encRes(x)]) }; }
+  if (Array.isArray(v)) { if (v.length > 32 && v.every(Number.isInteger)) return { $i: b64(Int32Array.from(v)), $a: 1 };
+    if (v.length > 32 && v.every(x => Array.isArray(x) && x.length === 3 && x.every(Number.isInteger))) return { $t3: b64(Int32Array.from(v.flat())) };
+    return v.map(encRes); }
+  const o = {}; for (const [k, x] of Object.entries(v)) o[k] = encRes(x); return o;
+}
+function decRes(v) {
+  if (v == null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(decRes);
+  if (v.$f) return Float64Array.from(unb64(v.$f, Float32Array));
+  if (v.$i) { const a = unb64(v.$i, Int32Array); return v.$a ? Array.from(a) : a; }
+  if (v.$t3) { const a = unb64(v.$t3, Int32Array), out = []; for (let i = 0; i < a.length; i += 3) out.push([a[i], a[i+1], a[i+2]]); return out; }
+  if (v.$mk) { const ks = unb64(v.$mk, Int32Array), vs = unb64(v.$mv, Float32Array), m = new Map();
+    if (v.$mw) { const w = v.$mw; for (let i = 0; i < ks.length; i++) m.set(ks[i], Array.from(vs.subarray(i * w, i * w + w))); } else for (let i = 0; i < ks.length; i++) m.set(ks[i], v.$int ? Math.round(vs[i]) : vs[i]); return m; }
+  if (v.$m) return new Map(v.$m.map(([k, x]) => [decRes(k), decRes(x)]));
+  const o = {}; for (const [k, x] of Object.entries(v)) o[k] = decRes(x); return o;
+}
+function unwrapsForProject() {
+  if (!S.model) return undefined; const want = new Set();
+  for (const d of S.decals) { if (d.res && !d.res.error) want.add(d.res); if (d.twin?.res && !d.twin.res.error) want.add(d.twin.res); for (const h of d.ringHoles || []) if (h.res && !h.res.error) want.add(h.res); }
+  const items = {}; for (const [k, hit] of SOLVES) if (hit.model === S.model && want.has(hit.r) && hit.r.flat) { try { items[k] = hit.r._enc || (hit.r._enc = encRes(UNWRAPS.pack(hit.r))); } catch (e) {} }
+  return Object.keys(items).length ? { fmt: RES_FMT, model: UNWRAPS.modelKey(S.model), items } : undefined;
+}
+function unwrapsFromProject(u) {
+  if (!u || u.fmt !== RES_FMT || !S.model || u.model !== UNWRAPS.modelKey(S.model) || !u.items) return 0; let n = 0;
+  for (const [k, o] of Object.entries(u.items)) { if (SOLVES.get(k)?.model === S.model) { n++; continue; } try { const r = UNWRAPS.unpack(decRes(o)); delete r._kept; SOLVES.set(k, { model: S.model, r }); n++; } catch (e) {} }
+  return n;
+}
 function projectJSON() {
   const src = S.source;
   return JSON.stringify({
@@ -15139,12 +15301,12 @@ function projectJSON() {
     model: { pos: b64(new Float32Array(src.raw.pos)), idx: b64(new Uint32Array(src.raw.idx)), sym: src.raw.sym ?? undefined, smooth: src.raw.smooth || undefined, bumps: src.raw.bumps?.length ? src.raw.bumps : undefined },
     sheet: S.sheet, film: S.film, ref: S.ref, mirrorAxis: S.mirrorAxis, mirrorDefault: S.mirrorDefault, clipDist: S.clipDist, modelOpacity: S.modelOpacity, grid: S.grid, views: S.views,
     frame: src.tubes ? { tubes: src.tubes, geo: src.geo, tubeSizes: src.tubeSizes, presetName: src.presetName, sizeIndex: src.sizeIndex } : null,
-    presets: userPresets,
+    presets: userPresets, unwraps: unwrapsForProject(),
     images: (() => { const o = {}; for (const d of S.decals) { const e = d.art && IMAGES.get(d.art.img); if (e) o[d.art.img] = e.src; } return Object.keys(o).length ? o : undefined; })(),
     decals: S.decals.filter(d => d.ctrl.length).map(d => ({
       art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt || undefined,
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => d.dartV?.[i] === 'free' ? 'free' : typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
-      ctrl: d.ctrl.map(c => ({ p: r3(c.p), type: c.type || 'auto', hin: r3(c.hin), hout: r3(c.hout), plane: !!c.plane, seam: c.seam })),
+      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => d.dartV?.[i] === 'free' ? 'free' : typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
+      ctrl: d.ctrl.map(c => ({ p: r3(c.p), f: c.face, type: c.type || 'auto', hin: r3(c.hin), hout: r3(c.hout), plane: !!c.plane, seam: c.seam })),
     })),
   });
 }
@@ -15877,12 +16039,13 @@ function restoreDecals(list, msg, fname) {
   setBusy('Restoring decals…');
   const kept = Promise.race([UNWRAPS.preload(S.model).catch(() => 0), new Promise(r => setTimeout(() => r(0), 4000))]); // unwraps kept from before, if any
   setTimeout(async () => { await kept;
+    let sameMesh = false; if (S._pjUnwraps) { sameMesh = unwrapsFromProject(S._pjUnwraps) > 0; S._pjUnwraps = null; } // the unwraps kept in the project: nothing to unwrap again
     const { mesh, grid } = S.model, idMap = new Map(), made = [];
     for (const dd of list) {
       const id = S.nextId++; if (dd.id != null) idMap.set(dd.id, id);
-      const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120); return h && { p: h.point, face: h.face, type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
+      const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120), keep = sameMesh && Number.isInteger(c.f) && c.f >= 0 && c.f * 3 < mesh.tri.length && h && Math.hypot(h.point[0] - c.p[0], h.point[1] - c.p[1], h.point[2] - c.p[2]) < 0.01; return h && { p: keep ? c.p.slice() : h.point, face: keep ? c.f : h.face, /* a point on an edge keeps the face it had, so its kept unwrap fits */ type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
       if (!ctrl.length) continue;
-      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined,
+      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
@@ -15899,9 +16062,9 @@ function restoreDecals(list, msg, fname) {
       if (Number.isFinite(d._live)) d.liveOf = cid(d._live);
       delete d._hole; delete d._part; delete d._live;
     }
-    unwrapEach(made, d => { S.restoring = true; try { if (d.closed && d.ctrl.length >= 3) solveNow(d); else updateDecalVisual(d, true); } finally { S.restoring = false; } }, () => {
+    unwrapEach(made, d => { S.restoring = true; try { if (d.closed && d.ctrl.length >= 3) solveNow(d); else updateDecalVisual(d, true); } finally { S.restoring = false; } }, Object.assign(() => {
       S.active = null; S.dirty = !!msg; resetHistory(); renderHandles(); updateUI();
-      flash(msg || `Opened ${fname} with ${S.decals.length} decal${S.decals.length === 1 ? '' : 's'}.`); });
+      flash(msg || `Opened ${fname} with ${S.decals.length} decal${S.decals.length === 1 ? '' : 's'}.`); }, { onStop: true })); // stopped with Esc: the project still opens, the rest wait
   }, 30);
 }
 function loadProject(text, fname) {
@@ -15926,7 +16089,7 @@ function loadProject(text, fname) {
     // images on decals: data URLs of images only, each by its own id
     const imgIds = new Map(); if (pj.images && typeof pj.images === 'object') for (const [k, v] of Object.entries(pj.images)) if (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v)) { const id = registerImage(v); if (id) imgIds.set(k, id); }
     for (const dd of pj.decals || []) dd._art = cleanArt(dd.art, imgIds);
-    restoreDecals(pj.decals || [], null, fname);
+    S._pjUnwraps = pj.unwraps || null; restoreDecals(pj.decals || [], null, fname);
   };
   if (pj.model?.pos) {
     const raw = { pos: Array.from(unb64(pj.model.pos, Float32Array)), idx: Array.from(unb64(pj.model.idx, Uint32Array)) }; if (pj.model.sym >= 0 && pj.model.sym <= 2) raw.sym = pj.model.sym; if (SMOOTH_R[pj.model.smooth]) raw.smooth = pj.model.smooth; if (Array.isArray(pj.model.bumps)) { const ok3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), okP = v => Array.isArray(v) && v.length >= 3 && v.length <= 2000 && v.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)), B = pj.model.bumps.filter(b => b && ok3(b.c) && ok3(b.n) && ok3(b.e) && b.r > 0).map(b => ({ c: b.c, n: b.n, e: b.e, r: +b.r, l: +b.l > 0 ? +b.l : +b.r, a: Number.isFinite(+b.a) ? +b.a : 0, cut: BUMP_CUTS[b.cut] ? b.cut : 'none', k: Math.max(3, Math.min(16, Math.round(+b.k || 6))), ...(okP(b.poly) ? { poly: b.poly } : {}) })); if (B.length) raw.bumps = B; }
@@ -16053,7 +16216,7 @@ function hitLine(x, y) {
 
 // ---------- history ----------
 const HIST = { undo: [], redo: [] };
-const decalState = d => ({ art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt ? JSON.parse(JSON.stringify(d.sheetAt)) : undefined, id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null) : undefined,
+const decalState = d => ({ art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt ? JSON.parse(JSON.stringify(d.sheetAt)) : undefined, id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null) : undefined,
   ctrl: d.ctrl.map(c => ({ p: c.p, face: c.face, type: c.type || 'auto', hin: c.hin, hout: c.hout, plane: !!c.plane, broken: !!c.broken, seam: c.seam })) });
 const snapshot = () => JSON.stringify({ decals: S.decals.map(decalState), drawing: S.drawing?.id ?? null });
 // each entry is the state before a step, with the step's name and time
@@ -16070,7 +16233,7 @@ function applySnapshot(str) { S.areaPend = null; // an area preview ends with an
     const shape = x => { const o = decalState(x); o.notches = o.notches?.filter(n => n.relief); if (!o.notches?.length) delete o.notches; delete o.sheetRot; delete o.art; delete o.sheetAt; return JSON.stringify(o); }; // sheet turns and plain notches only change the sheet; notches that count in stretch need a new unwrap
     const before = d ? shape(d) : null;
     if (!d) { d = { ...a, res: null, twin: null, obj: [] }; S.decals.push(d); }
-    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden', 'art', 'sheetAt']) delete d[k]; Object.assign(d, a); }
+    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'mask', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden', 'art', 'sheetAt']) delete d[k]; d._maskVis = null; Object.assign(d, a); }
     if (before !== shape(d)) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else { d.res = null; d.twin = null; updateDecalVisual(d, true); } }
     order.push(d);
   }
@@ -16619,6 +16782,7 @@ canvas.addEventListener('pointermove', e => {
 function hoverCursor(x, y, e) {
   if (!S.model || S.busy) return;
   if (S.mode === 'bump' && e.buttons) return; // dragging: the drag sets the cursor
+  if (S.mode === 'bump' && S.bumpPaint) { const h = pickAt(x, y); showBrush(h); canvas.style.cursor = h ? 'none' : ''; return; }
   if (S.mode === 'bump' && !e.buttons) { const h = S.model?.bumps?.length ? pickAt(x, y) : null, i = h ? S.model.bumps.findIndex(b => inBump(b, h.p, 1.1)) : -1;
     if (i !== (S.bumpHover ?? -1)) { S.bumpHover = i; renderBumps(); } canvas.style.cursor = i >= 0 ? 'move' : 'crosshair'; return; }
   if (S.mode === 'area' && !e.buttons) areaHover(x, y);
@@ -17079,6 +17243,7 @@ const UNWRAPS = (() => {
     cq.onsuccess = () => { let extra = cq.result - 300; if (extra <= 0) return; st.index('t').openCursor().onsuccess = e => { const c = e.target.result; if (!c || extra-- <= 0) return; c.delete(); c.continue(); }; }; } catch (e) {} };
   return {
     restore(o) { const r = unpack(o); delete r._kept; return r; }, // a result that came from a worker
+    modelKey, pack, unpack,
     save(m, key, r) { if (!m || !r || r.error || !r.flat) return; const k = full(m, key); queue.set(k, { k, t: Date.now(), r: pack(r) }); if (!timer) timer = setTimeout(flush, 800); },
     // everything kept for this model, into the solve cache, before a project's decals are unwrapped
     async preload(m) { if (!m) return 0; const db = await open(); if (!db) return 0; const pre = modelKey(m) + '|' + solverTag() + '|';
@@ -17087,7 +17252,7 @@ const UNWRAPS = (() => {
         q.onerror = () => res(0); } catch (e) { res(0); } }); },
   };
 })();
-const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(5)).join(',') : v ?? '').join(';')).join('|') + (ctrl.holes?.length ? 'H' + (ctrl.fold || 0).toFixed(4) + ctrl.holes.map(H => H.map(c => c.p.map(x => x.toFixed(3)).join(',')).join(';')).join('/') : '');
+const solveKey = (ctrl, flip, dir, darts) => (darts?.length ? 'D' + darts.map(p => p.map(q => q.map(x => x.toFixed(3)).join(',')).join(';') + (typeof p.v === 'number' ? 'v' + p.v.toFixed(2) : '')).join('/') + '#' : '') + (flip ? 'f' : '') + (dir ? dir.map(v => v.toFixed(3)).join(',') + '#' : '') + ctrl.map(c => [c.p, c.face, c.type || 'auto', c.hin, c.hout, c.broken ? 1 : 0, c.plane ? 1 : 0].map(v => Array.isArray(v) ? v.map(x => +x.toFixed(3)).join(',') : v ?? '').join(';')).join('|') + (ctrl.holes?.length ? 'H' + (ctrl.fold || 0).toFixed(4) + ctrl.holes.map(H => H.map(c => c.p.map(x => x.toFixed(3)).join(',')).join(';')).join('/') : '') + (ctrl.mask?.length ? 'K' + ctrl.mask.map(m => m.map(x => x.toFixed(2)).join(',')).join(';') : '');
 function solveOne(ctrl, flip, dir, darts) {
   const sh = filmShrink(), key = (sh ? 'T' + sh.toFixed(4) : '') + solveKey(ctrl, flip, dir, darts), hit = SOLVES.get(key);
   if (hit && hit.model === S.model) { SOLVES.delete(key); SOLVES.set(key, hit); return hit.r; }
@@ -17139,8 +17304,14 @@ self.onmessage = e => { const m = e.data;
         SOLVES.set(key, { model: m, r }); if (SOLVES.size > 300) SOLVES.delete(SOLVES.keys().next().value); UNWRAPS.save(m, key, r); }));
       return todo.size; },
     get size() { return N; },
+    // Esc: the parts still unwrapping on the other cores are dropped at once (the finished ones stay in the cache)
+    stop() { if (!W) return; for (const w of W) { try { w.terminate(); } catch (e) {} } W = null; sent = null; busy.clear();
+      const fs = [...wait.values()]; wait.clear(); for (const f of fs) f({ err: 'stopped' }); },
   };
 })();
+// all of this decal's unwraps are already in the cache (so unwrapping it now is instant)
+function unwrapCached(d) { const J = solveJobs(d); if (!J.length) return false; const sh = filmShrink();
+  return J.every(([ctrl, flip, dir, darts]) => { const hit = SOLVES.get((sh ? 'T' + sh.toFixed(4) : '') + solveKey(ctrl, flip, dir, darts)); return hit && hit.model === S.model; }); }
 // the unwraps solveNow(d) will ask for first (darts without chosen angles are worked out by trying several: left to solveNow)
 function solveJobs(d) {
   if (!S.model || !d.closed || d.ctrl.length < 3 || (d.darts?.length && d.darts.some((_, i) => !dartVSet(d.dartV?.[i])))) return [];
@@ -17198,7 +17369,8 @@ function solveNow(d) {
   if (d.darts?.length && !S.model?.noAuto) autoDartV(d);
   let nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null;
   // the openings drawn inside it (a window in a door, vents in a bonnet) are left out of the unwrap: the film has holes there
-  const kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.map(h => tw ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  let kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.map(h => tw ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  { const wh = withHoles; withHoles = (c, tw) => { const c1 = wh(c, tw), mk = maskOf(d, tw); return mk ? Object.assign(c1 === c ? Object.assign(c.slice(), c) : c1, { mask: mk }) : c1; }; } // the smooth paint goes with it
   d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
     const dts0 = d.darts?.length ? dartList(d) : null, r0 = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts0);
@@ -17210,6 +17382,7 @@ function solveNow(d) {
   else if (d.mirror) { const tc = twinCtrl(d), pl = mirrorPlane(), td = dir && pl ? dir.map((v, k) => k === pl.k ? -v : v) : dir; d.twin = { ctrl: tc, res: solveOne(withHoles(tc, true), d.flip, td, dts && pl ? dts.map(p => Object.assign(p.map(reflect), { v: p.v })) : null) }; } else d.twin = null;
   if (!mc && d.twin?.res) d.twin.res.ndx = ndx;
   updateDecalVisual(d, false);
+  if ((d.mask?.length || d._maskVis) && S.mode === 'bump') renderMasks(); // the paint shown inside the new outline
   if (d.partOf && !S.recomputing && !S.restoring) queueCombo(d.partOf.cid); // one of its parts changed
   // it closed around a tube: ask once where the seam should go (a live combination's pieces are asked when they are applied)
   const band = !!d.mergedMap?.band;
@@ -17235,10 +17408,15 @@ function flushStale() { const L = staleDecals(); if (!L.length) return false; fo
 // unwrap a list of decals one at a time, with the page drawn in between: one long run makes the browser offer "Wait / Exit page"
 function unwrapEach(list, each, done, ready) {
   const L = list.slice(), n = L.length; let i = 0;
-  if (!ready && n) { setBusy(n > 1 ? tr('Unwrapping {0} decals…').replace('{0}', n) : tr('Unwrapping…')); // first the parts on all cores, then each decal (from the cache)
-    prepareUnwraps(L, (k, m) => { if (m > 1) setBusy(tr('Unwrapping… {0} of {1} parts').replace('{0}', k).replace('{1}', m)); }).then(() => unwrapEach(L, each, done, true)); return; }
+  if (!ready && n) { S.unwrapping = true; S.stopUnwrap = false; setBusy(n > 1 ? tr('Unwrapping {0} decals…').replace('{0}', n) : tr('Unwrapping…')); // first the parts on all cores, then each decal (from the cache)
+    prepareUnwraps(L, (k, m) => { if (m > 1 && !S.stopUnwrap) setBusy(tr('Unwrapping… {0} of {1} parts').replace('{0}', k).replace('{1}', m)); }).then(() => unwrapEach(L, each, done, true)); return; }
+  S.unwrapping = true;
   const step = () => {
-    if (i >= n) { setBusy(false); done && done(); return; }
+    if (S.stopUnwrap && i < n) { // Esc: the rest wait, marked as not unwrapped yet
+      let left = L.slice(i).filter(d => S.decals.includes(d)); for (const d of left) if (unwrapCached(d)) { try { each(d); } catch (e) { console.error(e); } } // the ones already done still show
+      left = left.filter(d => !d.res || d.stale); for (const d of left) { d.stale = true; updateDecalVisual(d, true); }
+      S.unwrapping = false; S.stopUnwrap = false; setBusy(false); if (done?.onStop) done(); updateUI(); flash(tr('Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.').replace('{0}', left.length)); return; }
+    if (i >= n) { S.unwrapping = false; setBusy(false); done && done(); return; }
     setBusy(n > 1 ? tr('Unwrapping {0} of {1}…').replace('{0}', i + 1).replace('{1}', n) : tr('Unwrapping…'));
     requestAnimationFrame(() => setTimeout(() => { const d = L[i++]; try { if (S.decals.includes(d)) each(d); } catch (e) { console.error(e); } step(); }, 0));
   };
@@ -17633,7 +17811,7 @@ function setMode(m) {
   for (const [id, k] of [['#modeDraw', 'draw'], ['#modeEdit', 'edit'], ['#modeCut', 'cut'], ['#modeKnife', 'knife'], ['#modeBump', 'bump'], ['#modePetal', 'petal'], ['#modeArea', 'area']]) $(id).setAttribute('aria-pressed', m === k);
   if (m !== 'area') { areaLast = null; renderArea(null); }
   if (m !== 'petal' && S.petal) { S.petal = null; renderPetals(); }
-  if ((m === 'bump') !== (S.bumpOn || false)) { S.bumpOn = m === 'bump'; renderBumps(); if (m === 'bump') flash(S.model?.bumps?.length ? 'Bumps: click one to change it, or click another cable stop or boss to add it.' : 'Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it.'); }
+  if ((m === 'bump') !== (S.bumpOn || false)) { S.bumpOn = m === 'bump'; renderBumps(); renderMasks(); if (m !== 'bump') showBrush(null); if (m === 'bump') flash(S.model?.bumps?.length ? 'Bumps: click one to change it, or click another cable stop or boss to add it.' : 'Bumps: click a cable stop or boss to fill it for the unwrap and cut the film over it.'); }
   renderHandles(); updateUI();
 }
 $('#modeDraw').addEventListener('click', () => setMode('draw'));
@@ -17644,7 +17822,7 @@ $('#modeBump').addEventListener('click', () => setMode('bump'));
 $('#modePetal').addEventListener('click', () => setMode('petal'));
 $('#modeArea').addEventListener('click', () => setMode('area'));
 for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', 'sgap']]) $(id).addEventListener('change', e => { const v = +e.target.value; if (!Number.isFinite(v)) { updateUI(); return; }
-  areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0.1, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
+  areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaApply').addEventListener('click', () => areaKeep());
 $('#apApply').addEventListener('click', () => areaKeep()); $('#apCancel').addEventListener('click', () => areaDiscard());
@@ -17660,7 +17838,7 @@ $('#bumpDel').addEventListener('click', bumpDelete);
 $('#knifeApply').addEventListener('click', applyKnife);
 $('#knifeClear').addEventListener('click', clearKnife);
 $('#simpBtn').addEventListener('click', simplifyCurve);
-S.turnAxis = 'view'; S.moveAxis = '';
+S.turnAxis = 'view'; S.moveAxis = ''; S.sizeAxis = 'all';
 function setMoveAxis(a) { S.moveAxis = a || ''; document.querySelectorAll('#moveAxis [data-mx]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mx === S.moveAxis)); gizmoKey = ''; flash(S.moveAxis ? `Moving along the ${S.moveAxis.toUpperCase()} axis only.` : 'Moving freely over the surface.'); }
 document.querySelectorAll('#moveAxis [data-mx]').forEach(b => b.addEventListener('click', () => setMoveAxis(b.dataset.mx)));
 // X, Y, Z while dragging a decal lock the move to that axis; the same key again frees it
@@ -17670,6 +17848,8 @@ window.addEventListener('keydown', e => {
   const moving = (press && (press.type === 'move' || (press.type === 'drag' && press.kind === 'p'))) || (gzDrag && gzDrag.g === 'move'); if (!moving) return;
   setMoveAxis(S.moveAxis === k ? '' : k); e.preventDefault(); e.stopImmediatePropagation();
 }, true);
+document.querySelectorAll('#sizeAxis [data-sx]').forEach(b => b.addEventListener('click', () => { S.sizeAxis = b.dataset.sx; xform = null; document.querySelectorAll('#sizeAxis [data-sx]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sx === S.sizeAxis));
+  flash({ all: 'Sizing in every direction.', tube: 'Sizing only along the tube: a band round it stays once round.', around: 'Sizing only around the tube.', len: 'Sizing only along the decal’s own long side.', wid: 'Sizing only across the decal’s own long side.', x: 'Sizing only along X.', y: 'Sizing only along Y.', z: 'Sizing only along Z.' }[S.sizeAxis]); }));
 document.querySelectorAll('#turnAxis [data-ax]').forEach(b => b.addEventListener('click', () => { S.turnAxis = b.dataset.ax; document.querySelectorAll('#turnAxis [data-ax]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ax === S.turnAxis)); flash(S.turnAxis === 'view' ? 'Turning around the view: the decal turns as you see it.' : S.turnAxis === 'surface' ? 'Turning around the surface normal at the decal\'s centre.' : `Turning around the ${S.turnAxis.toUpperCase()} axis through the middle of the tube.`); }));
 $('#shapeAlign').addEventListener('change', e => { shapeLay.align = e.target.value; saveShapeLay(); updateUI(); });
 $('#shapeTurn').addEventListener('input', e => { const v = +e.target.value; if (Number.isFinite(v)) { shapeLay.turn = v; saveShapeLay(); } });
@@ -17780,6 +17960,7 @@ function hintText() {
   if (S.mode === 'draw' && S.vline) return S.vline.pts.length < 3 ? 'Outline in the view: click on or off the model to add points, or drag to draw freehand. Where the line runs off the model, the decal follows the edge of the surface. Space + drag turns the view. Backspace removes the last point, Esc cancels.' : 'Keep clicking on or off the model. Click the first point, press Enter or Close shape to finish; the outline is projected onto the visible surface. Backspace removes the last point, Esc cancels.';
   if (S.mode === 'area') return areaLast?.plan.kind === 'tube' ? 'Area: the blue line wraps this tube between its joints, with one seam. Click to make it a decal; Seam in the bar above says where the seam goes.' : areaLast?.plan.kind === 'surface' ? 'Area: the blue outline follows the edges of this surface, the set gap in from them. Click to make it a decal. Edge in the bar above sets how sharp an edge has to be.' : 'Area: move over the model to see the area under the pointer, then click to make it a decal. With Mirror on, the other side gets it too.';
   if (S.mode === 'petal') return S.petal ? 'Petals: the yellow lines show the cuts. Set the number, turn and centre size above; click inside the piece to move the centre. Enter cuts, Esc lets go.' : 'Petals: click a closed piece over a domed area. FitFlat plans cuts from its edge towards the middle, so each petal lies nearly flat.';
+  if (S.mode === 'bump' && S.bumpPaint) return 'Paint over a bump on a decal: there its unwrap follows the surface round it. Alt or Erase takes paint away; Clear takes it all off the selected decal.';
   if (S.mode === 'bump') return S.bumpSel != null ? 'Bump selected: set its cut, size and turn in the bar above. Delete removes it; Esc lets go of it.' : 'Click on top of a cable stop or boss to mark it, or drag round any area to fill it by hand. FitFlat fills it for the unwrap; for a clicked bump, the cut you pick (star, cross, slit or hole) appears on the flat pieces.';
   if (S.mode === 'knife' && S.knifeClosed) return knifeThru() ? 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal under it, front and back, leaving a hole if it sits inside. Esc clears it.' : 'Closed cut loop: Apply cut (Enter) cuts this area out of every decal it overlaps on the visible side, leaving a hole if it sits inside. Esc clears it.';
   if (S.mode === 'knife') return S.knife.length < 2 ? (knifeThru() ? 'Click to draw a knife line in the view, on or off the model; it cuts through every surface under it, front and back (T: visible side only). A line across a decal splits it; click the first point again to close a loop that cuts its area out.' : 'Click to draw a knife line in the view, on or off the model; it is projected onto the visible surface only (T: cut through). A line across a decal splits it; click the first point again to close a loop that cuts its area out.') : 'Keep clicking to bend the cut line. Apply cut (Enter) splits every decal it crosses; Backspace removes the last knife point, Esc clears it.';
@@ -18123,8 +18304,8 @@ function petalApply() {
 // sharper than the set angle (or the end of the model). Its border, held the set gap in from those edges, is the outline.
 // A round tube has no such edges (its joints are rounded), so there the area is the tube itself: the stretch between its
 // joints, all the way round, with one straight seam on the side where it shows least.
-const AREA_DEF = { ang: 30, gap: 1, seam: 'auto', sgap: 0.5 };
-const areaOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-area') || 'null'); if (o && typeof o === 'object') return { ...AREA_DEF, ...o }; } catch (e) {} return { ...AREA_DEF }; })();
+const AREA_DEF = { ang: 30, gap: 1, seam: 'auto', sgap: 0, v: 2 }; // seam gap 0: the two edges meet at the seam
+const areaOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-area') || 'null'); if (o && typeof o === 'object') { if (o.v !== 2) { o.sgap = 0; o.v = 2; } return { ...AREA_DEF, ...o }; } } catch (e) {} return { ...AREA_DEF }; })();
 const saveAreaOpt = () => { try { localStorage.setItem('fitflat-area', JSON.stringify(areaOpt)); } catch (e) {} };
 let areaObj = null, areaHoverT = 0;
 // faces joined across edges no sharper than the angle get the same label
@@ -18311,7 +18492,7 @@ function tubePlan(tb) {
   const at = (q, a) => { const e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
     if (M_.bvh) { const hr = Core.rayBVH(M_.bvh, M_.mesh, q.c, dir); if (hr && pieceOf(hr.face) && hr.t < q.m * 3) return { p: v3.add(q.c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }; }
     const h = Core.closestPoint(M_.mesh, M_.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m * 0.6, pieceOf); return h ? { p: h.point, face: h.face, r: v3.len(v3.sub(h.point, q.c)) } : null; };
-  const a0 = Math.atan2(sy, sx), g2 = Math.max(0.1, areaOpt.sgap) / 2;
+  const a0 = Math.atan2(sy, sx), g2 = Math.max(0.02, areaOpt.sgap) / 2; // 0: the edges meet (a hair apart, so the outline stays one clean line)
   // the two seam edges sit sgap apart on the surface: the angle that takes depends on the wall's distance there
   const hw = q => { const h = at(q, a0); return g2 / Math.max(1, h ? h.r : tb.R); };
   const A1 = a0, A2 = a0 + 2 * Math.PI; // offsets added per slice below
@@ -18722,7 +18903,7 @@ function openCombineMenu(btn) {
 
 // Glass: the actions a decal needs less often open with a right-click on its row or on the decal; each item clicks the row's own button
 const rowOf = d => $(`#list li.row[data-id="${d.id}"]`);
-const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['flip', 'Invert'], ['combine', 'Combine with…'], ['petals', 'Split into petals…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
+const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
 function openMoreMenu(btn, li) {
   document.querySelector('.combmenu')?.remove(); if (!li) return;
   const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
@@ -21410,7 +21591,62 @@ const ringArea = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.lengt
 // joined across the centre, even one that goes all the way round a tube, is just a disk on one side). The result is a half
 // again, with its points on the centre line marked, so it joins up exactly as the originals did. A one-sided decal combined
 // with a mirrored one therefore counts on both sides.
+// Bands round the same tube (from the Area tool, or drawn all the way round) can't be laid flat together: together they
+// close a ring. They are combined in tube coordinates instead: across = the angle round the tube's middle line (times its
+// radius, so in mm), along = the place along that line. The first decal's seam stays where it is: the others are cut open
+// there, the outlines combined, and the result laid back onto the wall straight out from the middle line
+function tubeFrameAt(C, fc) {
+  if (!modelMesh) return null; const td = tubeDirAt(C, fc); if (!td) return null;
+  const n = fnorm(fc), rc = new THREE.Raycaster(new THREE.Vector3(...v3.sub(C, v3.mul(n, 0.05))), new THREE.Vector3(-n[0], -n[1], -n[2])), sd0 = modelMesh.material.side; modelMesh.material.side = THREE.DoubleSide;
+  const hit = rc.intersectObject(modelMesh, false).find(h => h.distance > 0.2); modelMesh.material.side = sd0; if (!hit || hit.distance > S.model.diag * 0.25) return null;
+  const O = v3.sub(C, v3.mul(n, (hit.distance + 0.05) / 2)), u = td, r0 = v3.sub(C, O), e1r = v3.sub(r0, v3.mul(u, v3.dot(r0, u))), l = v3.len(e1r); if (l < 1e-6) return null;
+  const e1 = v3.mul(e1r, 1 / l), e2 = v3cross(u, e1);
+  return { O, u, e1, e2, R: l, co: p => { const v = v3.sub(p, O), x = v3.dot(v, e1), y = v3.dot(v, e2); return [v3.dot(v, u), Math.atan2(y, x), Math.hypot(x, y)]; } };
+}
+function bandBoolean(op, A, Bs) {
+  const all = [A, ...Bs], M = S.model;
+  if (!all.every(d => d.res && !d.res.error && !d.mirror && !d.mergedMap && d.res.samples?.length > 8 && (d.res.seamEdges?.length || d.res.slitSeam))) return null;
+  if (all.some(d => holesOf(d).length)) return null;
+  const sm = A.res.samples, mid = [0, 1, 2].map(k => sm.reduce((a, q) => a + q.point[k], 0) / sm.length), piece = M.topo.piece[sm[0].face];
+  const hC = Core.closestPoint(M.mesh, M.grid, mid, 300, f => M.topo.piece[f] === piece); if (!hC) return null;
+  const F = tubeFrameAt(hC.point, hC.face); if (!F) return null;
+  // each outline in the chart, its angle unwound along the loop; it has to go once round and lie on this tube
+  const chart = d => { const out = []; let prev = null, acc = 0;
+    for (const q of d.res.samples) { if (M.topo.piece[q.face] !== piece) return null; const [t, a, r] = F.co(q.point); if (!(r > F.R * 0.3 && r < F.R * 3)) return null;
+      if (prev != null) { let da = a - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; acc += da; } else acc = a; prev = a; out.push([acc * F.R, t]); }
+    const xs = out.map(p => p[0]), span = (Math.max(...xs) - Math.min(...xs)) / F.R; if (span < 1.6 * Math.PI || span > 2.05 * Math.PI) return null; out.push(out[0].slice()); return out; };
+  const cA = chart(A); if (!cA) return null; const cBs = Bs.map(chart); if (cBs.some(c => !c)) return null;
+  const xa = cA.map(p => p[0]), x0 = Math.min(...xa), x1 = Math.max(...xa), ys = [cA, ...cBs].flat().map(p => p[1]), y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 10;
+  const win = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]], P = 2 * Math.PI * F.R;
+  // another band: cut open where the first one's seam is (copies one turn either way cover the whole window)
+  const inWin = c => { let mp = []; for (const k of [-2, -1, 0, 1, 2]) { const sh = [c.map(([x, y]) => [x + k * P, y])]; const part = polygonClipping.intersection(sh, win); if (part.length) mp = mp.length ? polygonClipping.union(mp, part) : part; } return mp; };
+  // the seams often lie exactly on each other (bands made the same way): the clipper can trip over edges on top of each
+  // other, so the others are nudged by a hair (far below anything a cutter can see) until it goes through
+  let res = null;
+  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { res = polygonClipping[op]([cA], ...cBs.map(c => inWin(e ? c.map(([x, y], i) => [x + e * Math.cos(i * 2.399), y + e * Math.sin(i * 2.399)]) : c))); break; } catch (err) { res = null; } }
+  if (!res) return null;
+  const tiny = Math.max(1, (M.L || 1) ** 2 * 0.2); res = res.map(pg => [pg[0], ...pg.slice(1).filter(h => ringArea(h) > tiny)]).filter(pg => ringArea(pg[0]) > tiny);
+  if (!res.length) return { error: op === 'intersection' ? 'These shapes do not overlap.' : 'Nothing would be left.', empty: true };
+  // back onto the wall: straight out from the middle line, points about every 6 mm
+  const onWall = (x, y) => { const a = x / F.R, dir = v3.add(v3.mul(F.e1, Math.cos(a)), v3.mul(F.e2, Math.sin(a))), Q = v3.add(F.O, v3.mul(F.u, y)), h = M.bvh && Core.rayBVH(M.bvh, M.mesh, Q, dir);
+    if (h && M.topo.piece[h.face] === piece && h.t < F.R * 4) return { p: v3.add(Q, v3.mul(dir, h.t)), face: h.face, type: 'corner' };
+    const h2 = Core.closestPoint(M.mesh, M.grid, v3.add(Q, v3.mul(dir, F.R)), F.R * 2, f => M.topo.piece[f] === piece); return h2 ? { p: h2.point, face: h2.face, type: 'corner' } : null; };
+  const rdp = (pts, tol) => { if (pts.length < 3) return pts; const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+    while (st.length) { const [i, j] = st.pop(), [ax, ay] = pts[i], [bx, by] = pts[j], L = Math.hypot(bx - ax, by - ay) || 1e-9; let k = -1, dm = tol;
+      for (let m = i + 1; m < j; m++) { const d = Math.abs((bx - ax) * (pts[m][1] - ay) - (by - ay) * (pts[m][0] - ax)) / L; if (d > dm) { dm = d; k = m; } } if (k > 0) { keep[k] = 1; st.push([i, k], [k, j]); } }
+    return pts.filter((_, i) => keep[i]); };
+  const rdpClosed = (r, tol) => { let k = 1, dm = -1; for (let i = 1; i < r.length - 1; i++) { const d = Math.hypot(r[i][0] - r[0][0], r[i][1] - r[0][1]); if (d > dm) { dm = d; k = i; } } // a closed ring: split at its far point first
+    return [...rdp(r.slice(0, k + 1), tol).slice(0, -1), ...rdp(r.slice(k), tol)]; };
+  const toCtrl = ring0 => { const ring = rdpClosed(ring0, 0.15), out = []; for (let i = 0; i < ring.length - 1; i++) { const [ax, ay] = ring[i], [bx, by] = ring[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 8));
+      for (let j = 0; j < n; j++) { const c = onWall(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); if (!c) return null; out.push(c); } } return out.length >= 3 ? out : null; };
+  const made = [];
+  res.forEach((pg, pi) => { const ctrl = toCtrl(pg[0]); if (!ctrl) return; const id = S.nextId++;
+    made.push({ id, name: res.length > 1 ? `${A.name} ${pi + 1}` : A.name, color: A.color, ctrl, closed: true, flip: false, mirror: false, side: A.side || 0, res: null, twin: null, obj: [] });
+    for (const hr of pg.slice(1)) { const hc = toCtrl(hr); if (hc) made.push({ id: S.nextId++, name: `${A.name} hole`, color: A.color, ctrl: hc, closed: true, flip: false, mirror: false, side: A.side || 0, holeOf: id, res: null, twin: null, obj: [] }); } });
+  return made.length ? { made } : null;
+}
 function booleanCoreN(op, A, Bs, noTwins) {
+  { const bb = bandBoolean(op, A, Bs); if (bb) return bb; } // bands round the same tube: in tube coordinates
   const { mesh } = S.model, half = !!A.mirror && !!mirrorPlane(), side = A.side || 1;
   const twinOf = B => !half && !noTwins && B.mirror && !B.mergedMap && B.twin?.res && !B.twin.res.error ? B.twin : null;
   const third = (a, b) => a.map((v, k) => v + (b[k] - v) / 3);
@@ -22521,6 +22757,22 @@ function startXform(d, idx) {
   const items = [];
   for (const i of idx || d.ctrl.map((_, k) => k)) { const c = d.ctrl[i], uv = uvAt(res, c.p, c.face); if (!uv) return null; items.push({ i, w: [uv[0] - uvC[0], uv[1] - uvC[1]], o: cloneC(c) }); }
   const n0 = fnorm(fc), sgn = Math.sign(v3.dot(v3cross(J([1, 0]), J([0, 1])), n0)) || 1; // which way the layout turns relative to the surface
+  // Size along one direction only (S.sizeAxis): the direction in the layout. Along or around a tube the points are walked
+  // along the tube first and then around it, so a band stays once round and nothing winds into a spiral
+  const E1_ = J([1, 0]), E2_ = J([0, 1]), sizeAx = S.sizeAxis || 'all'; let sdir = null, walk2 = false;
+  const to2 = v => { const a11 = v3.dot(E1_, E1_), a12 = v3.dot(E1_, E2_), a22 = v3.dot(E2_, E2_), b1 = v3.dot(v, E1_), b2 = v3.dot(v, E2_), det = a11*a22 - a12*a12 || 1e-12, x = (a22*b1 - a12*b2) / det, y = (a11*b2 - a12*b1) / det, l = Math.hypot(x, y); return l > 1e-9 ? [x / l, y / l] : null; };
+  let cyl = null;
+  if (sizeAx === 'tube' || sizeAx === 'around') { const td = tubeDirAt(C, fc), a = td && to2(td); if (a) { sdir = sizeAx === 'tube' ? a : [-a[1], a[0]]; walk2 = true; }
+    // tube coordinates: the tube's middle line under the decal (halfway to the far wall), then each point's place along it,
+    // its angle round it and its distance from it. Sizing changes only the place along it, or only the angle
+    if (td && modelMesh) { const n = fnorm(fc), rc = new THREE.Raycaster(new THREE.Vector3(...v3.sub(C, v3.mul(n, 0.05))), new THREE.Vector3(-n[0], -n[1], -n[2])), sd0 = modelMesh.material.side; modelMesh.material.side = THREE.DoubleSide;
+      const hit = rc.intersectObject(modelMesh, false).find(h => h.distance > 0.2); modelMesh.material.side = sd0;
+      if (hit && hit.distance < S.model.diag * 0.25) { const O = v3.sub(C, v3.mul(n, (hit.distance + 0.05) / 2)), u = td, r0 = v3.sub(C, O), e1r = v3.sub(r0, v3.mul(u, v3.dot(r0, u))), l = v3.len(e1r);
+        if (l > 1e-6) { const e1 = v3.mul(e1r, 1 / l), e2 = v3cross(u, e1), co = p => { const v = v3.sub(p, O), t = v3.dot(v, u), x = v3.dot(v, e1), y = v3.dot(v, e2); return [t, Math.atan2(y, x), Math.hypot(x, y)]; };
+          cyl = { O, u, e1, e2, co, tc: v3.dot(v3.sub(C, O), u) }; } } } }
+  else if (sizeAx === 'len' || sizeAx === 'wid') { let xx = 0, xy = 0, yy = 0; for (const it of items) { xx += it.w[0]*it.w[0]; xy += it.w[0]*it.w[1]; yy += it.w[1]*it.w[1]; }
+    const th2 = 0.5 * Math.atan2(2 * xy, xx - yy), a = [Math.cos(th2), Math.sin(th2)]; sdir = sizeAx === 'len' ? a : [-a[1], a[0]]; }
+  else if (/^[xyz]$/.test(sizeAx)) { const wa = { x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }[sizeAx], t = v3.sub(wa, v3.mul(n0, v3.dot(wa, n0))); if (v3.len(t) > 0.2) sdir = to2(t); }
   const vf = camFwd(), axis = S.turnAxis || 'view';
   // world axes as shown (Z up): X = x, Y = -z, Z = y inside the tool
   const worldAxis = { x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }[axis] || null;
@@ -22529,7 +22781,7 @@ function startXform(d, idx) {
   if (worldAxis && modelMesh) { const n = fnorm(fc), rc = new THREE.Raycaster(new THREE.Vector3(...v3.sub(C, v3.mul(n, 0.05))), new THREE.Vector3(-n[0], -n[1], -n[2]));
     const side = modelMesh.material.side; modelMesh.material.side = THREE.DoubleSide; // the far wall is seen from inside
     const hit = rc.intersectObject(modelMesh, false).find(h => h.distance > 0.2); modelMesh.material.side = side; if (hit && hit.distance < S.model.diag * 0.25) pivot = v3.sub(C, v3.mul(n, (hit.distance + 0.05) / 2)); }
-  return { d, idxKey: idx ? idx.join(',') : 'all', piece, sym, C, fc, E1: J([1, 0]), E2: J([0, 1]), sgn, items, du: 0, dv: 0, ang: 0, sc: 1, axis, worldAxis, pivot, viewAxis: [vf.x, vf.y, vf.z], before: snapshot(), t: performance.now() };
+  return { d, idxKey: idx ? idx.join(',') : 'all', piece, sym, C, fc, E1: J([1, 0]), E2: J([0, 1]), sgn, items, sizeAx, sdir, walk2, cyl, sdir3: sdir ? v3.add(v3.mul(E1_, sdir[0]), v3.mul(E2_, sdir[1])) : null, du: 0, dv: 0, ang: 0, sc: 1, axis, worldAxis, pivot, viewAxis: [vf.x, vf.y, vf.z], before: snapshot(), t: performance.now() };
 }
 const rodr = (v, ax, th) => { const cr = v3cross(ax, v), dt = v3.dot(ax, v); return v3.add(v3.add(v3.mul(v, Math.cos(th)), v3.mul(cr, Math.sin(th))), v3.mul(ax, dt * (1 - Math.cos(th)))); };
 function applyXform() {
@@ -22540,9 +22792,26 @@ function applyXform() {
   const axisV = worldTurn ? X.worldAxis : X.viewAxis;
   const mv = surfWalk(X.C, X.fc, v3.add(v3.mul(X.E1, X.du), v3.mul(X.E2, X.dv)), X.piece, [X.E1, X.E2]), [E1, E2] = mv.carry;
   const nC = fnorm(mv.face);
+  if (X.cyl && !X.ang && !X.du && !X.dv) { // sizing along or round a tube: in tube coordinates, laid back onto the wall straight out from the middle line
+    const Y = X.cyl, M = S.model, along = X.sizeAx === 'tube', map = p => { const [t, a, r] = Y.co(p), t2 = along ? Y.tc + X.sc * (t - Y.tc) : t, a2 = along ? a : X.sc * a;
+      const dir = v3.add(v3.mul(Y.e1, Math.cos(a2)), v3.mul(Y.e2, Math.sin(a2))), Q = v3.add(Y.O, v3.mul(Y.u, t2)); return { Q, dir, r, p: v3.add(Q, v3.mul(dir, r)) }; };
+    X.items.forEach(it => { const c = d.ctrl[it.i], o = it.o, m = map(o.p);
+      let h = M.bvh && Core.rayBVH(M.bvh, M.mesh, m.Q, m.dir), q, face;
+      if (h && M.topo.piece[h.face] === X.piece && h.t < m.r * 3 + 5) { q = v3.add(m.Q, v3.mul(m.dir, h.t)); face = h.face; }
+      else { const h2 = Core.closestPoint(M.mesh, M.grid, m.p, 120, f => M.topo.piece[f] === X.piece); if (!h2) return; q = h2.point; face = h2.face; }
+      if (c.plane) { const s2 = snapToPlane(q, face); if (s2) { q = s2.p; face = s2.face; } }
+      c.p = q; c.face = face; const hv = hh => hh && v3.add(q, v3.sub(map(hh).p, m.p)); if (o.hin) c.hin = hv(o.hin); if (o.hout) c.hout = hv(o.hout); });
+    X.sig = ctrlSig(d); updateDecalVisual(d, true); return;
+  }
   X.items.forEach(it => {
-    const c = d.ctrl[it.i], w = [X.sc * (it.w[0]*cs - it.w[1]*sn), X.sc * (it.w[0]*sn + it.w[1]*cs)];
-    const r = surfWalk(mv.p, mv.face, v3.add(v3.mul(E1, w[0]), v3.mul(E2, w[1])), X.piece);
+    const c = d.ctrl[it.i], w0 = [it.w[0]*cs - it.w[1]*sn, it.w[0]*sn + it.w[1]*cs], sd = X.sdir;
+    const w = sd ? (k => [w0[0] + k * sd[0], w0[1] + k * sd[1]])((X.sc - 1) * (w0[0]*sd[0] + w0[1]*sd[1])) : [X.sc * w0[0], X.sc * w0[1]];
+    let r;
+    if (X.walk2 && sd) { // along the tube first, then around it from there
+      const ta = X.sizeAx === 'tube' ? sd : [sd[1], -sd[0]], tb = [-ta[1], ta[0]], a = w[0]*ta[0] + w[1]*ta[1], b = w[0]*tb[0] + w[1]*tb[1];
+      const A3 = v3.add(v3.mul(E1, ta[0]), v3.mul(E2, ta[1])), B3 = v3.add(v3.mul(E1, tb[0]), v3.mul(E2, tb[1])), r1 = surfWalk(mv.p, mv.face, v3.mul(A3, a), X.piece, [B3]);
+      r = surfWalk(r1.p, r1.face, v3.mul(r1.carry[0], b), X.piece); }
+    else r = surfWalk(mv.p, mv.face, v3.add(v3.mul(E1, w[0]), v3.mul(E2, w[1])), X.piece);
     let q = r.p, face = r.face;
     if (vth && viewTurn) { // turn about the line of sight through the centre, then lay the point back onto the surface as seen from the view
       const q0 = v3.add(mv.p, rodr(v3.sub(q, mv.p), axisV, vth)), sc0 = screenOf(q0), h = pickAt(sc0.x, sc0.y);
@@ -22555,7 +22824,8 @@ function applyXform() {
     if (c.plane) { const s2 = snapToPlane(q, face); if (s2) { q = s2.p; face = s2.face; } }
     c.p = q; c.face = face;
     // handles turn and grow with the decal, lying in the surface at the new spot
-    const n = fnorm(face), o = it.o, hv = hh => { if (!hh) return hh; let v = v3.mul(v3.sub(hh, o.p), X.sc);
+    const n = fnorm(face), o = it.o, hv = hh => { if (!hh) return hh; let v = v3.sub(hh, o.p);
+      if (X.sdir3) { const no = fnorm(o.face), t = v3.sub(X.sdir3, v3.mul(no, v3.dot(X.sdir3, no))), tl = v3.len(t); if (tl > 1e-9) { const u = v3.mul(t, 1 / tl); v = v3.add(v, v3.mul(u, (X.sc - 1) * v3.dot(v, u))); } } else v = v3.mul(v, X.sc);
       v = vth ? rodr(v, axisV, vth) : rodr(v, fnorm(o.face), th);
       const l = v3.len(v), t = v3.sub(v, v3.mul(n, v3.dot(v, n))), tl = v3.len(t); return v3.add(q, tl > 1e-9 ? v3.mul(t, l / tl) : v); };
     if (o.hin) c.hin = hv(o.hin); if (o.hout) c.hout = hv(o.hout);
@@ -22653,6 +22923,10 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
+$('#bumpModeClick').addEventListener('click', () => setBumpPaint(false)); $('#bumpModePaint').addEventListener('click', () => setBumpPaint(true));
+$('#brushR').value = S.brushR; $('#brushR').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v >= 1 && v <= 100)) { e.target.value = S.brushR; return; } S.brushR = v; try { localStorage.setItem('decal-studio-brush', String(v)); } catch (er) {} });
+$('#brushErase').addEventListener('click', e => { S.brushErase = !S.brushErase; e.currentTarget.setAttribute('aria-pressed', String(S.brushErase)); });
+$('#brushClear').addEventListener('click', paintClear);
 $('#bumpGhost').addEventListener('click', e => { S.bumpGhost = S.bumpGhost !== true; e.currentTarget.setAttribute('aria-pressed', String(S.bumpGhost === true)); renderBumps(); });
 $('#dpFill').addEventListener('click', () => { const d = dpTarget(); if (d) fillUnder(d); });
 $('#dpLib').addEventListener('click', () => { const d = dpTarget(); if (d) saveTemplate(d); });
@@ -22792,7 +23066,7 @@ $('#gizmo').addEventListener('pointerup', endGizmo); $('#gizmo').addEventListene
 // idx: only these points (a selection), or the whole decal
 function ensureXform(d, idx) {
   const key = idx && idx.length ? idx.join(',') : 'all';
-  if (xform && xform.d === d && xform.sig === ctrlSig(d) && xform.axis === (S.turnAxis || 'view') && xform.idxKey === key) return xform; // the same gesture goes on while nothing else changed the decal
+  if (xform && xform.d === d && xform.sig === ctrlSig(d) && xform.axis === (S.turnAxis || 'view') && xform.sizeAx === (S.sizeAxis || 'all') && xform.idxKey === key) return xform; // the same gesture goes on while nothing else changed the decal
   if (xformT) { clearTimeout(xformT); xformT = null; if (S.decals.includes(d)) solveNow(d); } // start from a fresh layout
   xform = startXform(d, idx && idx.length ? idx : null); if (!xform) return null; xform.sig = ctrlSig(d);
   histPush(xform.before); return xform;
@@ -23257,6 +23531,53 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "(Esc stops)": "(Esc hält an)",
+  "Stopping after this decal…": "Halte nach diesem Dekor an…",
+  "Stopping…": "Wird angehalten…", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
+  "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
+  "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",
+  "Size along": "Größe entlang",
+  "All": "Alle",
+  "Tube": "Rohr",
+  "Around": "Rundum",
+  "Length": "Länge",
+  "Width": "Breite",
+  "Grow or shrink in every direction": "In alle Richtungen vergrößern oder verkleinern",
+  "Only along the tube: a band round it keeps going once round": "Nur entlang des Rohrs: Ein Band darum bleibt einmal rundum",
+  "Only around the tube": "Nur rund um das Rohr",
+  "Only along the decal's own long side": "Nur entlang der langen Seite des Dekors",
+  "Only across the decal's own long side": "Nur quer zur langen Seite des Dekors",
+  "Only along the X axis (front to back)": "Nur entlang der X-Achse (vorne nach hinten)",
+  "Only along the Y axis (side to side)": "Nur entlang der Y-Achse (seitlich)",
+  "Only along the Z axis (vertical)": "Nur entlang der Z-Achse (senkrecht)",
+  "Sizing in every direction.": "Größe in alle Richtungen.",
+  "Sizing only along the tube: a band round it stays once round.": "Größe nur entlang des Rohrs: Ein Band darum bleibt einmal rundum.",
+  "Sizing only around the tube.": "Größe nur rund um das Rohr.",
+  "Sizing only along the decal’s own long side.": "Größe nur entlang der langen Seite des Dekors.",
+  "Sizing only across the decal’s own long side.": "Größe nur quer zur langen Seite des Dekors.",
+  "Sizing only along X.": "Größe nur entlang X.",
+  "Sizing only along Y.": "Größe nur entlang Y.",
+  "Sizing only along Z.": "Größe nur entlang Z.",
+  "How": "Wie",
+  "Paint": "Malen",
+  "Brush": "Pinsel",
+  "Erase": "Radieren",
+  "Clear": "Leeren",
+  "The brush's radius": "Der Radius des Pinsels",
+  "Take paint away (or hold Alt while painting)": "Farbe wegnehmen (oder beim Malen Alt halten)",
+  "Take all smooth paint off the selected decal": "Die ganze Glättungsfarbe vom ausgewählten Dekor nehmen",
+  "Click a bump to fill it and cut the film over it": "Einen Buckel anklicken, um ihn zu füllen und die Folie darüber einzuschneiden",
+  "Paint over a bump on a decal: that decal's unwrap ignores the surface under the paint and follows the curve round it": "Über einen Buckel auf einem Dekor malen: Seine Abwicklung übergeht die Fläche unter der Farbe und folgt der Wölbung drumherum",
+  "Paint on a decal: the smooth paint belongs to the decal under the brush.": "Auf ein Dekor malen: Die Glättungsfarbe gehört zum Dekor unter dem Pinsel.",
+  "{0} is locked.": "{0} ist gesperrt.",
+  "Select a painted decal first.": "Wähle zuerst ein bemaltes Dekor aus.",
+  "Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.": "Über einen Buckel auf einem Dekor malen: Seine Abwicklung folgt dort der Fläche drumherum, als gäbe es den Buckel nicht. Alt oder Radieren nimmt Farbe weg.",
+  "Bumps: click one to fill it and cut the film over it.": "Buckel: Klick einen an, um ihn zu füllen und die Folie darüber einzuschneiden.",
+  "Smooth paint": "Glättungsfarbe",
+  "Erase smooth paint": "Glättungsfarbe radieren",
+  "Clear smooth paint": "Glättungsfarbe leeren",
+  "Paint over a bump on a decal: there its unwrap follows the surface round it. Alt or Erase takes paint away; Clear takes it all off the selected decal.": "Über einen Buckel auf einem Dekor malen: Dort folgt seine Abwicklung der Fläche drumherum. Alt oder Radieren nimmt Farbe weg; Leeren nimmt alles vom ausgewählten Dekor.",
   "Where should the seam go?": "Wo soll die Naht hin?",
   "needs at least one seam to lie flat. Tick where to cut it open.": "braucht mindestens eine Naht, um flach zu liegen. Hake an, wo geschnitten wird.",
   "at the front end": "am vorderen Ende",
@@ -23451,7 +23772,7 @@ const DE = {
   "How far the film stays in from the edges": "Wie weit die Folie von den Kanten wegbleibt",
   "Gap": "Abstand",
   "On a round tube: where the seam goes. Auto: underneath, or at the back on an upright tube": "Auf einem runden Rohr: wo die Naht liegt. Auto: unten, bei einem stehenden Rohr hinten",
-  "On a round tube: the gap between the two edges at the seam": "Auf einem runden Rohr: der Spalt zwischen den beiden Kanten an der Naht",
+  "On a round tube: the gap between the two edges at the seam. 0: they meet": "Auf einem runden Rohr: der Spalt zwischen den beiden Kanten an der Naht. 0: Sie treffen sich",
   "Seam gap": "Nahtspalt",
   "Tube wrap": "Rohrwicklung",
   "Added area": "Fläche hinzugefügt",
