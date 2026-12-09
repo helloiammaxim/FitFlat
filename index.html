@@ -41,6 +41,13 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 #sheet.nonames .pname{ display:none; }
 #matBox.big #shIn, #matBox.big #shOut, body.sheetbig #notchBig{ display:none !important; }
 #sheet.measuring{ cursor:crosshair; }
+.areaprev{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:30; display:flex; align-items:center; gap:14px; max-width:min(720px, calc(100% - 40px)); padding:10px 10px 10px 16px; border-radius:16px; background:var(--panel, #fff); border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.16); font-size:13px; }
+.areaprev[hidden]{ display:none; }
+:root[data-style="glass"] .areaprev{ left:calc((100% - 380px) / 2); bottom:60px; } :root[data-style="glass"].gpcollapsed .areaprev{ left:50%; }
+.areaprev .apt{ flex:1; min-width:0; line-height:1.4; } .areaprev .apt span:last-child{ color:var(--muted); margin-left:6px; } .areaprev .apt .bad{ color:var(--bad); }
+.areaprev .apk{ display:inline-block; font-size:11px; font-weight:650; padding:1px 7px; border-radius:6px; background:var(--accent, #0A84FF); color:#fff; margin-right:4px; }
+.areaprev .apb{ display:flex; gap:6px; flex:none; } .areaprev kbd{ font:inherit; font-size:11px; opacity:.65; margin-left:4px; }
+li.preview{ opacity:.75; outline:1.5px dashed var(--accent, #0A84FF); outline-offset:-2px; }
 .bumpbar{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .bumpbar select{ font:inherit; }
 
@@ -476,6 +483,7 @@ dialog.chkdlg .body{ padding:4px 22px 8px; overflow:auto; max-height:calc(100vh 
 .chkscale{ font-size:12.5px; color:var(--muted); } .chkscale p{ margin:0 0 6px; color:var(--ink); }
 .chkscale table{ width:100%; border-collapse:collapse; } .chkscale th, .chkscale td{ text-align:left; padding:3px 6px; border-top:1px solid var(--line); vertical-align:top; } .chkscale th{ font-weight:600; }
 .chkscale td:first-child{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.fgrid{ grid-template-columns:repeat(3, 1fr); align-items:end; }
 .ffacts{ font-size:11.5px; color:var(--muted); margin:6px 0 8px; line-height:1.4; }
 .ffacts p{ margin:0 0 4px; }
 .ffacts .fex{ color:var(--ink); }
@@ -1062,6 +1070,10 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
   </header>
   <main class="layout">
     <section class="stage" id="stage" aria-label="3D view">
+      <div class="areaprev" id="areaPrev" role="status" aria-live="polite" hidden>
+        <div class="apt"><span class="apk">Preview</span> <b id="apName"></b><span id="apWhat"></span></div>
+        <div class="apb"><button type="button" class="btn" id="apCancel" title="Take it away (Esc)">Cancel <kbd>Esc</kbd></button><button type="button" class="btn primary" id="apApply" title="Keep it (Enter)">Apply <kbd>↵</kbd></button></div>
+      </div>
       <div class="hud">
         <nav class="rail" id="railPanel" aria-label="Tools">
           <div class="railgrp" role="group" aria-label="Tool">
@@ -1399,7 +1411,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
           <label class="field span2">Film<select id="filmPreset"></select></label>
         </div>
         <div class="ffacts" id="filmFacts"></div>
-        <div class="grid2">
+        <div class="grid2 fgrid">
           <label class="field" title="Stretch above this is shown red, gets a warning and a relief-cut suggestion. Along the cut edge half of it counts">Max stretch (%)<input id="filmMax" type="number" min="0.5" max="20" step="0.5"></label>
           <label class="field" title="The narrowest strip of film that still cuts, weeds and stays down. The check before downloading points out narrower ones">Narrowest strip (mm)<input id="filmWidth" type="number" min="0.2" max="20" step="0.25"></label>
           <label class="field" title="The tightest inside corner the film takes without tearing from it. The check before downloading points out tighter ones">Inside corner r (mm)<input id="filmRadius" type="number" min="0" max="10" step="0.1"></label>
@@ -7423,6 +7435,7 @@ for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', '
   areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0.1, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaApply').addEventListener('click', () => areaKeep());
+$('#apApply').addEventListener('click', () => areaKeep()); $('#apCancel').addEventListener('click', () => areaDiscard());
 $('#areaCancel').addEventListener('click', () => areaDiscard());
 for (const [id, k] of [['#petalN', 'n'], ['#petalTurn', 'turn'], ['#petalCap', 'cap']]) $(id).addEventListener('input', e => { const v = +e.target.value; if (!Number.isFinite(v)) return; petalOpt[k] = k === 'n' ? Math.max(3, Math.min(16, Math.round(v))) : k === 'cap' ? Math.max(5, Math.min(60, v)) : v; renderPetals(); });
 $('#petalCentre').addEventListener('click', () => { if (S.petal) { S.petal.c = null; renderPetals(); } });
@@ -8194,7 +8207,7 @@ const insideTubePlan = (plan, hit) => { const S0 = plan.tb?.slices; if (!S0) ret
   if (!b || bd > 4) return false; const r = v3.sub(hit.p, b.c), rr = v3.len(v3.sub(r, v3.mul(b.w, v3.dot(r, b.w)))); return Math.abs(rr - b.m) < 0.25 * b.m; };
 // A click previews: the decal is made and unwrapped as it would be (mirror, other side, seam, stretch colours), and stays a
 // preview until Apply (Enter). Cancel (Esc) takes it away again, leaving nothing in the history; changing Edge, Gap or Seam
-// makes it again from the same spot; clicking another spot keeps it and previews the next one
+// makes it again from the same spot; clicking another spot previews that one instead, and leaving the tool takes it away
 S.areaPend = null; // { entry, ids, hit }
 function areaPendIds() { return S.areaPend ? S.areaPend.ids : []; }
 function areaKeep() { const P = S.areaPend; if (!P) return; S.areaPend = null; updateUI(); flash(P.msg || tr('Added.')); }
@@ -8206,7 +8219,7 @@ function areaDiscard(quiet) { const P = S.areaPend; if (!P) return; S.areaPend =
 function areaRedo() { const P = S.areaPend; if (!P) return; const hit = P.hit; areaDiscard(true); areaLast = null; areaMake(hit); }
 function areaClick(x, y) {
   const hit = pickAt(x, y); if (!hit) return;
-  if (S.areaPend) areaKeep(); // clicking on: the preview is kept, the new spot previewed
+  if (S.areaPend) areaDiscard(true); // another spot: this one is previewed instead. Only Apply keeps a preview
   areaMake(hit);
 }
 function areaMake(hit) {
@@ -8257,7 +8270,9 @@ function areaMake(hit) {
       const bad = r => !r || r.error ? 99 : Math.abs(Math.log((core(r) || 1e-9) / want)), b1 = bad(d.res);
       if (b1 > Math.log(1.5)) { d.flip = !d.flip; solveNow(d); if (bad(d.res) > b1) { d.flip = !d.flip; solveNow(d); } } }
     S.areaPend = { entry, id0, hit: { face: hit.face, p: hit.p.slice ? hit.p.slice() : hit.p }, ids: S.decals.filter(x => !idsBefore.has(x.id)).map(x => x.id) };
-    setBusy(false); renderHandles(); renderSheet(); updateUI(); flash(tr('Preview: Apply (Enter) keeps it, Cancel (Esc) takes it away. Change Edge, Gap or Seam to see it again.'));
+    setBusy(false); renderHandles(); renderSheet(); renderList();
+    S.areaPend.what = plan.kind === 'tube' ? tr('Wrap {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side got its own wrap.') : d.mirror ? ' ' + tr('Mirrored to the other side.') : '') : tr('Surface up to its edges.') + (d.mirror ? ' ' + tr('Mirrored to the other side.') : '');
+    updateUI();
     S.areaPend.msg = (plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
 }
@@ -8368,7 +8383,12 @@ function updateUI() {
     const sw = kd === 'tube' && SEAM_WHY[areaLast?.plan?.seamWhy]; $('#areaSeamWhy').hidden = !sw; if (sw) $('#areaSeamWhy').textContent = tr(sw);
     const pend = !!S.areaPend; $('#areaApply').hidden = $('#areaCancel').hidden = !pend;
     if (pend && !kd) { $('#areaNote').hidden = false; $('#areaNote').textContent = tr('Preview: Apply keeps it, Cancel takes it away'); } else if (!pend) $('#areaNote').textContent = tr('Click a surface or a tube'); }
-  if (S.mode !== 'area' && S.areaPend) areaKeep(); // leaving the tool keeps what is shown
+  if (S.mode !== 'area' && S.areaPend) areaDiscard(); // leaving the tool: only Apply keeps a preview
+  { const P = S.areaPend, card = $('#areaPrev'); card.hidden = !P || S.mode !== 'area' || !!S.busy;
+    if (!card.hidden) { const ds = S.decals.filter(d => P.ids.includes(d.id) && !d.holeOf), d = ds[0];
+      const t = ds.reduce((m, x) => Math.max(m, x.res && !x.res.error ? tensionOf(x.res).max : 0, x.twin?.res && !x.twin.res.error ? tensionOf(x.twin.res).max : 0), 0), bad = ds.find(x => x.res?.error);
+      $('#apName').textContent = d ? d.name : ''; $('#apWhat').textContent = (P.what || '') + (bad ? ' ' + tr('Could not be unwrapped: {0}').replace('{0}', bad.res.error) : ' ' + tr('Peak stretch {0}%.').replace('{0}', (t * 100).toFixed(1)));
+      $('#apWhat').classList.toggle('bad', !!bad || t > filmMax()); } }
   $('#knifeBar').hidden = S.mode !== 'knife'; $('#knifeThrough').setAttribute('aria-pressed', knifeThru()); $('#knifeThrough').disabled = !!S.mirrorDefault; $('#knifeThrough').title = tr(S.mirrorDefault ? 'Mirror is on, so the cut is mirrored to the other side already. Turn Mirror off to cut every surface under the line' : 'On: cut every surface under the line, front and back. Off: cut only the visible side (T)'); $('#knifeApply').disabled = S.knife.length < 2; $('#knifeClear').disabled = !S.knife.length;
   $('#lsStraight').setAttribute('aria-pressed', S.lineStyle !== 'curved'); $('#lsCurved').setAttribute('aria-pressed', S.lineStyle === 'curved');
   for (const id of ['#modeDraw','#modeEdit','#stretch','#fit','#mirror','#mirrorAxis','#ortho','#gridBtn']) $(id).disabled = !has;
@@ -8518,7 +8538,7 @@ function renderList() {
   for (const d of S.decals) { if (d.partOf) continue; order.push(d);
     if (d.liveOf != null && comboPieces(d.liveOf)[0] === d && comboFocus() === d.liveOf) order.push(...S.decals.filter(x => x.partOf?.cid === d.liveOf)); }
   for (const d of order) {
-    const li = document.createElement('li'); li.className = 'row' + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !partShown(d) ? ' folded' : '') + (d.hidden ? ' off' : '');
+    const li = document.createElement('li'); li.className = 'row' + (areaPendIds().includes(d.id) ? ' preview' : '') + (S.active === d ? ' active' : '') + (isPicked(d) ? ' second' : '') + (d.partOf ? ' part' : '') + (d.partOf && !partShown(d) ? ' folded' : '') + (d.hidden ? ' off' : '');
     let info = '';
     if (d.liveOf != null && !d.holeOf) { const ps = comboParts(d.liveOf); info += `<div class="info"><span class="tw live">${esc(tr(BOOL_NAMES[ps[0]?.partOf.op] || 'Union'))}</span><span>${esc(tr('of {0}').replace('{0}', ps.map(x => x.name).join(', ')))}</span></div>`; }
     if (d.partOf && !d.holeOf) info += `<div class="info"><span class="tw">${esc(tr('Part'))}</span><span>${esc(tr('change it and the combined piece follows'))}</span></div>`;
@@ -8802,6 +8822,7 @@ function cutCheck() {
     if (off) add('err', 'outside', tr('{0} reaches past the edge of the sheet: that part is not cut.').replace('{0}', nm(p.id)), box(p.sheet, p.x, p.y, p.x + p.w, p.y + p.h, p.id));
     else if (sh.reg && [[8, 8], [W - 8, 8], [8, H - 8]].some(([mx, my]) => p.x < mx + 8 && p.x + p.w > mx - 8 && p.y < my + 8 && p.y + p.h > my - 8)) add('err', 'reg', tr('{0} is on a registration mark: the cutter may read the piece as the mark.').replace('{0}', nm(p.id)), box(p.sheet, p.x, p.y, p.x + p.w, p.y + p.h, p.id)); }
   if (sh.test !== false && !tp && pieces.length) add('warn', 'notest', tr('No room for the test square on the sheet: check the scale by measuring a piece instead.'), null);
+  if (S.areaPend) add('warn', 'preview', tr('{0} is still a preview from the Area tool: Apply keeps it, Cancel takes it away. As it is, it is cut too.').replace('{0}', S.decals.find(d => S.areaPend.ids.includes(d.id))?.name || ''), null);
   // left out without a word: hidden, open, or not unwrapped
   for (const d of S.decals) { if (d.partOf || d.holeOf) continue;
     if (d.hidden) add('warn', 'hidden', tr('{0} is hidden, so it is not on the sheet.').replace('{0}', d.name), null);
@@ -13019,6 +13040,16 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
+  "Preview": "Vorschau",
+  "Take it away (Esc)": "Wieder entfernen (Esc)",
+  "Keep it (Enter)": "Behalten (Enter)",
+  "Could not be unwrapped: {0}": "Konnte nicht abgewickelt werden: {0}",
+  "Mirrored to the other side.": "Auf die andere Seite gespiegelt.",
+  "Peak stretch {0}%.": "Höchste Dehnung {0} %.",
+  "Surface up to its edges.": "Fläche bis zu ihren Kanten.",
+  "The other side got its own wrap.": "Die andere Seite bekam eine eigene Ummantelung.",
+  "Wrap {0} mm long. {1}.": "Ummantelung {0} mm lang. {1}.",
+  "{0} is still a preview from the Area tool: Apply keeps it, Cancel takes it away. As it is, it is cut too.": "{0} ist noch eine Vorschau des Flächen-Werkzeugs: Anwenden behält sie, Abbrechen nimmt sie weg. So wie es ist, wird sie mitgeschnitten.",
   "Holes": "Löcher",
   "Looking for holes…": "Suche Löcher …",
   "Fill up to": "Füllen bis",
