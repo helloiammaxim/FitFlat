@@ -962,6 +962,8 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 .gpbar{ display:none; }
 :root[data-style="glass"] .gpbar{ position:absolute; z-index:7; top:74px; right:22px; width:336px; box-sizing:border-box; display:flex; gap:2px; padding:4px; border-radius:20px; background:var(--fill); }
 :root[data-style="glass"] .gpbar button{ flex:1; justify-content:center; }
+/* the list scrolls under the switch: a nearly solid face (and a soft shadow) so rows don't read through it */
+:root[data-style="glass"]:not(.gpcollapsed) .gpbar{ background:linear-gradient(var(--fill), var(--fill)), var(--surface); box-shadow:0 0 0 .5px var(--gedge), 0 6px 16px rgba(0,0,0,.16); }
 :root[data-style="glass"] aside.panel{ padding-top:52px; }
 :root[data-style="glass"].gpcollapsed .gpbar{ background:var(--glass); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px); border:1px solid var(--gedge); box-shadow:var(--shadow); }
 .gpbar button{ all:unset; position:relative; z-index:1; box-sizing:border-box; height:30px; padding:0 12px; border-radius:15px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:300; color:var(--muted); cursor:pointer; transition:color .2s; }
