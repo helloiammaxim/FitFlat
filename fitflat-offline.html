@@ -14173,7 +14173,7 @@ new MutationObserver(() => wake(600)).observe(document.body, { subtree: true, ch
   if (S.model && !camera.isOrthographicCamera) { const dd = camera.position.distanceTo(controls.target); const nn = Math.max(0.05, dd * 0.01); if (Math.abs(camera.near - nn) > nn * 0.2) { camera.near = nn; camera.updateProjectionMatrix(); } } renderer.render(scene, camera); requestAnimationFrame(loop); })();
 
 // ---------- model ----------
-function setBusy(msg) { S.busy = !!msg; $('#busy').classList.toggle('on', !!msg); if (msg) $('#busy span').textContent = msg + (S.unwrapping ? ' ' + tr('(Esc stops)') : ''); }
+function setBusy(msg) { S.busy = !!msg; $('#busy').classList.toggle('on', !!msg); if (msg) $('#busy span').textContent = msg; }
 // Esc while decals are being unwrapped stops after the one in hand: the rest stay waiting (Unwrap does them later)
 S.unwrapping = false; S.stopUnwrap = false;
 addEventListener('keydown', e => { if (e.key === 'Escape' && S.unwrapping && !S.stopUnwrap) { S.stopUnwrap = true; POOL.stop(); $('#busy span').textContent = tr('Stopping…'); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -23531,7 +23531,6 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // ---------- language: English / Deutsch ----------
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
-  "(Esc stops)": "(Esc hält an)",
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
   "Stopping…": "Wird angehalten…", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
