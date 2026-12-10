@@ -324,7 +324,7 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 - **Offset**: how far the hole's edge stays out from the detail (2 mm to start with).
 - **Orient**: **Auto** turns each hole to its detail's own long side; **X**, **Y** or **Z** lines the rectangle's sides, or the pill's length, up with that axis of the model (front to back, side to side, vertical), laid on the surface there. Where the axis points straight out of the surface, that hole stays on Auto.
 - **Steeper than**: a detail is where the surface turns more sharply than this angle (20° to start with). Lower finds gentler bumps. Steps under 0.5 mm high are left alone; the film lies over them.
-- Click a number on the model to leave that detail out, or to put it back.
+- Click a number on the model to set that hole on its own: it turns blue, and the card's Shape, Orient and Offset are for it alone; **Leave out** drops it (**Cut round it** brings it back). **All holes** (or Esc, or its number again) goes back to setting all of them; a setting changed for all holes replaces what single holes had for it.
 - On a mirrored decal, a detail found on one side only gets its hole on that side only. Details on both sides get one mirrored hole.
 - A red **!** marks a detail too close to the decal's edge for a hole: cut round it by hand.
 - **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, and take the shape you choose.
