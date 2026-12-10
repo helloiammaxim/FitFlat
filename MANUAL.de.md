@@ -322,6 +322,7 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 **Löcher um Details.** Nach **Übernehmen** sucht das Flächen-Werkzeug Details auf dem neuen Decal: Buckel, Buchsen, Vertiefungen und Schraubenlöcher. Jedes bekommt ein vorgeschlagenes Loch, orange auf dem Modell umrissen und nummeriert. In der Karte, die erscheint:
 - **Form**: **Auto** (ein Block bekommt ein Rechteck, ein rundes Detail einen Kreis, ein langes eine Pille) oder für alle **Rechteck** (Ecken leicht gerundet), **Pille** oder **Kreis**.
 - **Abstand**: wie weit der Rand des Lochs vom Detail entfernt bleibt (zu Beginn 2 mm).
+- **Ausrichten**: **Auto** dreht jedes Loch nach der eigenen Längsseite seines Details; **X**, **Y** oder **Z** richtet die Seiten des Rechtecks oder die Länge der Pille nach dieser Achse des Modells aus (vorn–hinten, seitlich, senkrecht), auf die Oberfläche dort gelegt. Wo die Achse gerade aus der Oberfläche zeigt, bleibt dieses Loch auf Auto.
 - **Steiler als**: Ein Detail ist, wo die Oberfläche schärfer abknickt als dieser Winkel (zu Beginn 20°). Niedriger findet sanftere Buckel. Stufen unter 0,5 mm Höhe bleiben unberührt; die Folie liegt darüber.
 - Klicke auf eine Nummer am Modell, um dieses Detail wegzulassen oder wieder aufzunehmen.
 - Auf einem gespiegelten Decal bekommt ein Detail, das nur auf einer Seite ist, sein Loch nur dort. Details auf beiden Seiten bekommen ein gespiegeltes Loch.

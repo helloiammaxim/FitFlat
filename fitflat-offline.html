@@ -50,6 +50,8 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 .holeprev .hprow{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:8px; color:var(--muted); font-size:13px; }
 .holeprev .hprow .seg button{ min-width:36px; display:inline-grid; place-items:center; }
 .holeprev .hprow input{ width:54px; margin:0 4px; }
+.holeprev .hpor{ display:inline-flex; align-items:center; gap:6px; }
+.holeprev .hpor.dim{ opacity:.45; } /* a circle has no sides to turn */
 .detpins{ position:fixed; inset:0; pointer-events:none; z-index:25; }
 .detpin{ all:unset; position:fixed; pointer-events:auto; cursor:pointer; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:11px; display:grid; place-items:center; font:650 12px/1 system-ui, sans-serif; background:#FF9F0A; color:#1C1C1E; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); }
 .detpin.off{ background:#8E8E93; color:#fff; }
@@ -1125,6 +1127,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <button type="button" data-sh="rect" title="Rectangle (corners rounded a little)" aria-label="Rectangle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="14" height="9" rx="1.5"/></svg></button>
             <button type="button" data-sh="pill" title="Pill" aria-label="Pill"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="15" height="9" rx="4.5"/></svg></button>
             <button type="button" data-sh="circle" title="Circle" aria-label="Circle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="7" r="5.2"/></svg></button></div>
+            <span class="hpor">Orient <span class="seg" id="hpDir" aria-label="Orient"><button type="button" data-dir="auto" title="Each hole follows its detail's own long side">Auto</button><button type="button" data-dir="x" class="axx" title="Sides along the X axis (front to back)">X</button><button type="button" data-dir="y" class="axy" title="Sides along the Y axis (side to side)">Y</button><button type="button" data-dir="z" class="axz" title="Sides along the Z axis (vertical)">Z</button></span></span>
             <label title="How far the hole's edge stays out from the detail">Offset <input type="number" id="hpOff" min="0" max="20" step="0.5"> mm</label>
             <label title="A detail is where the surface turns more sharply than this. Lower finds gentler bumps">Steeper than <input type="number" id="hpAng" min="8" max="70" step="1">°</label></div></div>
         <div class="apb"><button type="button" class="btn" id="hpSkip" title="No holes (Esc)">Skip <kbd>Esc</kbd></button><button type="button" class="btn primary" id="hpApply" title="Cut the holes shown (Enter)">Add holes <kbd>↵</kbd></button></div>
@@ -17881,6 +17884,7 @@ for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', '
 $('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaApply').addEventListener('click', () => areaKeep());
 $('#hpApply').addEventListener('click', () => holeSugApply()); $('#hpSkip').addEventListener('click', () => holeSugEnd());
+$('#hpDir').addEventListener('click', e => { const b = e.target.closest('[data-dir]'); if (!b) return; holeOpt.dir = b.dataset.dir; saveHoleOpt(); holeSugRefit(); });
 $('#hpShape').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; holeOpt.shape = b.dataset.sh; saveHoleOpt(); holeSugRefit(); });
 $('#hpOff').addEventListener('change', e => { const v = +e.target.value; if (!(v >= 0)) return; holeOpt.off = Math.min(20, v); saveHoleOpt(); holeSugRefit(); });
 $('#hpAng').addEventListener('change', e => { const v = +e.target.value; if (!(v >= 8)) return; holeOpt.ang = Math.min(70, v); saveHoleOpt(); holeSugRefit(true); });
@@ -18762,7 +18766,7 @@ function areaMake(hit) {
 // with whatever those turns close in (the top of a boss). Round each one a hole is suggested: a rectangle (its corners
 // rounded a little), a pill or a circle, the offset out from it, fitted on the decal's unwrap so the hole has that shape on
 // the film. On a mirrored decal a detail found on one side only gets its hole on that side only
-const HOLE_DEF = { shape: 'auto', off: 2, ang: 20, v: 1 };
+const HOLE_DEF = { shape: 'auto', off: 2, ang: 20, dir: 'auto', v: 1 };
 const holeOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-holes') || 'null'); if (o && o.v === 1) return { ...HOLE_DEF, ...o }; } catch (e) {} return { ...HOLE_DEF }; })();
 const saveHoleOpt = () => { try { localStorage.setItem('fitflat-holes', JSON.stringify(holeOpt)); } catch (e) {} };
 S.holeSug = null; // { dets, ids }
@@ -18847,17 +18851,17 @@ function gauss(A, b) { const n = b.length, M = A.map((r, i) => [...r, b[i]]);
 // the footprint of a detail on the unwrap: the flat positions of its faces' corners
 function detailFoot(res, faces) { const out = []; for (const f of faces) for (const b of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const uv = res.uvOf(f, b); if (uv) out.push(uv); } return out; }
 // a hole round flat points: rectangle (corners rounded a little), pill or circle, off mm out; auto picks by the footprint
-function fitHole(pts, shape, off, open) {
+function fitHole(pts, shape, off, open, dirUV) {
   const n = pts.length; if (n < 3) return null;
   const m = [0, 0]; for (const p of pts) { m[0] += p[0] / n; m[1] += p[1] / n; }
   let sxx = 0, sxy = 0, syy = 0; for (const p of pts) { const x = p[0] - m[0], y = p[1] - m[1]; sxx += x * x; sxy += x * y; syy += y * y; }
-  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), e = [Math.cos(th), Math.sin(th)], g = [-e[1], e[0]];
+  const th = dirUV ? Math.atan2(dirUV[1], dirUV[0]) : 0.5 * Math.atan2(2 * sxy, sxx - syy), e = [Math.cos(th), Math.sin(th)], g = [-e[1], e[0]]; // its long side: the axis chosen, else the footprint's own
   const loc = pts.map(p => { const x = p[0] - m[0], y = p[1] - m[1]; return [x * e[0] + y * e[1], x * g[0] + y * g[1]]; });
   let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (const [u, v] of loc) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, Lh = (u1 - u0) / 2, Wh = (v1 - v0) / 2;
   if (shape === 'auto') { // how much of its box the footprint fills: about all of it a block, about π/4 a round or long rounded one
     const hull = hull2(loc); let ha = 0; for (let i = 0, j = hull.length - 1; i < hull.length; j = i++) ha += (hull[j][0] + hull[i][0]) * (hull[j][1] - hull[i][1]); ha = Math.abs(ha) / 2;
-    const fill = ha / Math.max(1e-9, 4 * Lh * Wh), asp = Lh / Math.max(1e-9, Wh);
+    const fill = ha / Math.max(1e-9, 4 * Lh * Wh), asp = Math.max(Lh, Wh) / Math.max(1e-9, Math.min(Lh, Wh));
     shape = !open && fill > 0.88 ? 'rect' : asp < 1.3 ? 'circle' : 'pill'; }
   const ring = [], P = (u, v) => ring.push([m[0] + (cu + u) * e[0] + (cv + v) * g[0], m[1] + (cu + u) * e[1] + (cv + v) * g[1]]);
   const arc = (x, y, r, a0, a1, k) => { for (let i = 0; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; P(x + r * Math.cos(a), y + r * Math.sin(a)); } };
@@ -18900,8 +18904,23 @@ function holeSuggest(ids) {
   return out;
 }
 // each suggestion's outline on the frame, for the shape and offset set
+// the model axis X, Y or Z as a direction on the unwrap at a detail: the axis laid on the surface round it (the faces a
+// ring round the detail crosses, so the bump's own flanks don't tilt it), carried onto the flat. Null if the axis
+// stands about straight out of the surface there (no way along it)
+function holeDirUV(x, ax) {
+  const wa = AXIS_V[ax]; if (!wa) return null;
+  if (!x.baseFaces) { const f0 = fitHole(x.foot, 'circle', Math.max(2, holeOpt.off), x.open), tri = flatTris(x.res); x.baseFaces = f0 ? f0.ring.map(uv => flatTo3(tri, uv)?.face).filter(f => f != null) : []; }
+  const T = S.model.mesh.tri, P = S.model.mesh.pos, Nf = S.model.topo.normal, acc = [0, 0]; let used = 0;
+  for (const f of x.baseFaces) { const n = [Nf[3*f], Nf[3*f+1], Nf[3*f+2]], t = v3.sub(wa, v3.mul(n, v3.dot(wa, n))); if (v3.len(t) < 0.3) continue;
+    const p = [0, 1, 2].map(k => [P[3*T[3*f+k]], P[3*T[3*f+k]+1], P[3*T[3*f+k]+2]]), u = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(b => x.res.uvOf(f, b)); if (u.some(q => !q)) continue;
+    const E1 = v3.sub(p[1], p[0]), E2 = v3.sub(p[2], p[0]), a11 = v3.dot(E1, E1), a12 = v3.dot(E1, E2), a22 = v3.dot(E2, E2), b1 = v3.dot(t, E1), b2 = v3.dot(t, E2), det = a11 * a22 - a12 * a12; if (Math.abs(det) < 1e-12) continue;
+    const a = (b1 * a22 - b2 * a12) / det, b = (a11 * b2 - a12 * b1) / det, d = [a * (u[1][0] - u[0][0]) + b * (u[2][0] - u[0][0]), a * (u[1][1] - u[0][1]) + b * (u[2][1] - u[0][1])], l = Math.hypot(...d); if (!(l > 0)) continue;
+    acc[0] += d[0] / l; acc[1] += d[1] / l; used++; }
+  const l = Math.hypot(...acc); return used && l > 0.3 * used ? [acc[0] / l, acc[1] / l] : null;
+}
 function holeShape(x) {
-  const f = fitHole(x.foot, holeOpt.shape, holeOpt.off, x.open); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
+  const dir = holeOpt.dir !== 'auto' ? holeDirUV(x, holeOpt.dir) : null;
+  const f = fitHole(x.foot, holeOpt.shape, holeOpt.off, x.open, dir); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
   const tri = flatTris(x.res), r3 = f.ring.map(uv => flatTo3(tri, uv));
   if (r3.some(h => !h)) { x.why = 'edge'; return; } // the hole would reach past the decal's edge
   x.why = null; x.ring3 = r3.map(h => ({ p: h.point, face: h.face, type: 'corner' }));
@@ -19069,6 +19088,7 @@ function updateUI() {
         + (one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
         + (hand ? ' ' + tr(hand === 1 ? '1 is too close to the edge (red): cut round it by hand.' : '{0} are too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
       card.querySelectorAll('#hpShape [data-sh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === holeOpt.shape));
+      card.querySelectorAll('#hpDir [data-dir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dir === holeOpt.dir)); $('#hpDir').closest('.hpor').classList.toggle('dim', holeOpt.shape === 'circle');
       if (document.activeElement !== $('#hpOff')) $('#hpOff').value = holeOpt.off; if (document.activeElement !== $('#hpAng')) $('#hpAng').value = holeOpt.ang;
       $('#hpApply').disabled = !on; $('#hpApply').firstChild.textContent = tr(on === 1 ? 'Add 1 hole' : 'Add {0} holes').replace('{0}', on) + ' '; } }
   { const P = S.areaPend, card = $('#areaPrev'); card.hidden = !P || S.mode !== 'area' || !!S.busy || !!S.holeSug;
@@ -23826,7 +23846,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
-  "Stopping…": "Wird angehalten…", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Stopping…": "Wird angehalten…", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
   "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
   "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",
