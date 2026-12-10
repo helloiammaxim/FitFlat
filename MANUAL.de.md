@@ -219,6 +219,8 @@ Zieh die pinken Anfasser, um die Kurve zu biegen; Alt-Ziehen trennt sie.
 ### Live-Abwicklung
 **Live-Abwicklung** ist standardmäßig aus: Änderungen zeichnen nur die Kontur neu, das Decal zeigt **nicht abgewickelt** und fehlt auf dem Bogen, bis du **Abwickeln** (Taste **U**) drückst, wenn die Form fertig ist. Schalte **Live-Abwicklung** ein (Taste **L**), um nach jeder Änderung abzuwickeln, praktisch für kleine Korrekturen, aber langsamer bei großen Rahmen. Beim ersten Wechsel in Bearbeiten erklärt ein Hinweis das (*Nicht mehr anzeigen* anhaken, um ihn auszublenden). Der Bogen-Tab, Export, Kombinieren und Entlastungsschnitte wickeln Wartendes von selbst ab. Mit ausgewähltem Decal wickelt **Abwickeln** nur dieses ab; die anderen geänderten warten, bis du Abwickeln ohne Auswahl drückst (der Export wickelt sie sowieso ab). Viele Decals werden nacheinander mit Fortschrittsanzeige abgewickelt, damit der Browser nicht meint, die Seite sei hängen geblieben.
 
+**Esc** hält eine laufende Abwicklung an (zum Beispiel beim Öffnen eines Projekts). Fertige Decals behalten ihre Abwicklung; die übrigen zeigen *nicht abgewickelt*, bis du **Abwickeln** drückst.
+
 ---
 
 ## 6. Verschieben, Drehen, Skalieren
@@ -232,6 +234,8 @@ Beim Bearbeiten zeigt das ausgewählte Decal einen **Gizmo**:
 Du kannst auch innerhalb des ausgewählten Decals ziehen, um es zu verschieben, mit **Strg + Scrollen** drehen und mit **Alt + Scrollen** skalieren.
 
 Mit **zwei oder mehr ausgewählten Punkten** wirken Gizmo und Scroll-Kürzel nur auf diese Punkte.
+
+**Größe entlang** (im Decal-Bereich) legt fest, in welche Richtung die Eckquadrate und Alt + Scrollen skalieren: **Alle** (in jede Richtung), **Rohr** (nur entlang des Rohrs: ein Band rundherum bleibt einmal rundherum, statt sich um das Rohr zu wickeln), **Rundum** (nur um das Rohr herum), **Länge** und **Breite** (entlang oder quer zur eigenen langen Seite des Decals) oder **X**, **Y**, **Z** (vorn–hinten, seitlich, senkrecht).
 
 **Maße.** Beim Ziehen zeigt ein Etikett neben dem Zeiger die Werte: für ein Decal, wie weit es entlang der Fläche verschoben wurde, den Winkel, die Größe in % und seine flache Größe in mm; für einen Punkt, wie weit er verschoben wurde (mit den X-/Y-/Z-Anteilen) und den Abstand zu den Nachbarpunkten; für einen Anfasser seine Länge. Beim Zeichnen mit dem Stift zeigt das Etikett die Länge des nächsten Segments und der ganzen Linie.
 
@@ -299,6 +303,7 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 - **Ø** ist die Breite quer zum Rohr, **L** die Länge entlang des Rohrs (für einen langen Zuganschlag), **Drehen** dreht Umriss und Schlitze. Sie ändern die aufgefüllte Fläche und die Länge der Schlitze.
 - Klicke einen markierten Buckel an, um ihn auszuwählen; **Entfernen** (Entf) stellt die ursprüngliche Oberfläche dort wieder her. Ohne ausgewählten Buckel legt **Schnitte** fest, was neue Buckel bekommen.
 - Buckel werden mit dem Projekt gespeichert.
+- **Malen** (neben *Buckel* in der Leiste) wirkt auf ein Decal statt auf das Modell: Male über einen Buckel, ein Schraubenloch oder eine Schweißnaht auf dem ausgewählten Decal, und seine Abwicklung ignoriert die Oberfläche unter der Farbe; die Folie folgt der Krümmung der Oberfläche drumherum, nicht einer flachen Fläche. Die Zahl ist die Pinselgröße; **Radieren** (oder Alt gedrückt halten) nimmt Farbe weg, **Leeren** entfernt alles. Die Farbe gehört zu diesem Decal und wird mit ihm gespeichert; das Modell bleibt unverändert.
 
 **Darunter auffüllen** (im Feld *Ausgewähltes Decal*) macht dasselbe für jede Form: Zeichne mit einem beliebigen Werkzeug eine Kontur um einen Buckel, der nicht rund ist (ein langer Zuganschlag, zwei Ösen mit einem Steg dazwischen), und klicke **Darunter auffüllen**. Die Oberfläche innerhalb der Kontur wird für die Abwicklung aufgefüllt; geschnitten wird nichts. Behalte das Decal zum Schneiden (zum Beispiel mit Abziehen von einem größeren Decal) oder lösche es: Die Füllung bleibt. Zeichne die Kontur um den ganzen erhabenen Teil, mit etwas Abstand: Die Füllung schließt dort an die Oberfläche an, wo die Kontur verläuft. Zum Entfernen: **Buckel** wählen, in die Fläche klicken, **Entfernen**. Am besten auf Rohren und sanften Rundungen, nicht über eine Verbindung hinweg.
 
@@ -311,10 +316,22 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 - **Auf einem runden oder ovalen Rohr**, wo die Verbindungen abgerundet sind und es keine scharfen Kanten gibt: Der Aufkleber legt sich ganz um das Rohr, zwischen seinen Verbindungen, und hört kurz vor der Stelle auf, an der jede Verbindung sich zu runden beginnt. Er hat eine gerade Naht. **Naht** legt fest, wo sie liegt: *Auto* legt sie bei einem Rohr auf der Mittelebene auf die Mittellinie (unten, bei einem stehenden Rohr zum Rahmen hin) und bei einem Rohr daneben (Kettenstrebe, Sitzstrebe, Gabelscheide) nach innen, zum Rad hin; *Mittellinie* und *Innen* wählen eins davon, die anderen eine Seite. Beim Darüberfahren zeigt eine orange Linie, wo die Naht liegen wird, auch durch das Rohr hindurch, und ein Hinweis unter den Optionen sagt, warum. **Nahtspalt** ist der Spalt zwischen den beiden Kanten an der Naht.
 - **Mit Spiegeln** bekommt auch die andere Seite den Aufkleber. Eine Fläche, die über die Mittellinie läuft, etwa eine Motorhaube, wird als ein Stück angelegt, das in der Mitte verbunden ist. Ein Rohr auf der Mittellinie (Oberrohr, Unterrohr, Sitzrohr) wird ganz umwickelt, da gibt es nichts zu spiegeln. Eine Kettenstrebe oder Sitzstrebe bekommt ihren Zwilling auf der anderen Seite. Wo sich die beiden Seiten des Modells unterscheiden (eine Bremsaufnahme an einer Gabelscheide, ein gescannter Rahmen), bekommt die andere Seite eine eigene Umwicklung aus ihrer eigenen Oberfläche, genannt „… andere Seite“.
 - Danach ist es ein gewöhnlicher Aufkleber: Punkte bearbeiten, abwickeln, schneiden.
+- **Nahtspalt**: auf einem runden Rohr der Abstand der beiden Ränder an der Naht. 0 (Standard) lässt sie aneinanderstoßen.
+- Eine Rohrumwicklung geht über Details am Rohr hinweg (eine Gewindebuchse, eine Flaschenhalter-Aufnahme, ein Schraubenloch, eine Kabeldurchführung), statt dort zu enden; an einer Verbindung endet sie weiterhin. Die Vorschau sagt, über wie viele sie hinweggegangen ist.
+
+**Löcher um Details.** Nach **Übernehmen** sucht das Flächen-Werkzeug Details auf dem neuen Decal: Buckel, Buchsen, Vertiefungen und Schraubenlöcher. Jedes bekommt ein vorgeschlagenes Loch, orange auf dem Modell umrissen und nummeriert. In der Karte, die erscheint:
+- **Form**: **Auto** (ein Block bekommt ein Rechteck, ein rundes Detail einen Kreis, ein langes eine Pille) oder für alle **Rechteck** (Ecken leicht gerundet), **Pille** oder **Kreis**.
+- **Abstand**: wie weit der Rand des Lochs vom Detail entfernt bleibt (zu Beginn 2 mm).
+- **Ausrichten**: **Auto** dreht jedes Loch nach der eigenen Längsseite seines Details; **X**, **Y** oder **Z** richtet die Seiten des Rechtecks oder die Länge der Pille nach dieser Achse des Modells aus (vorn–hinten, seitlich, senkrecht), auf die Oberfläche dort gelegt. Wo die Achse gerade aus der Oberfläche zeigt, bleibt dieses Loch auf Auto.
+- **Steiler als**: Ein Detail ist, wo die Oberfläche schärfer abknickt als dieser Winkel (zu Beginn 20°). Niedriger findet sanftere Buckel. Stufen unter 0,5 mm Höhe bleiben unberührt; die Folie liegt darüber.
+- Klicke auf eine Nummer am Modell, um dieses Detail wegzulassen oder wieder aufzunehmen.
+- Auf einem gespiegelten Decal bekommt ein Detail, das nur auf einer Seite ist, sein Loch nur dort. Details auf beiden Seiten bekommen ein gespiegeltes Loch.
+- Ein rotes **!** markiert ein Detail, das zu nah am Rand des Decals für ein Loch liegt: Schneide von Hand darum herum.
+- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt und bekommen die gewählte Form.
 
 ### Blütenblätter (gewölbte Flächen)
 
-Ein Stück, das einen Teil einer Kuppel bedeckt (die Oberseite eines Helms, eine runde Muffe), lässt sich nicht in einem Stück flach legen: Die Folie müsste sich zu stark dehnen. **Blätter** (in der Werkzeugleiste oder *In Blütenblätter teilen…* im ⋯-Menü eines Stücks) schneidet es in Blätter, die in der Mitte verbunden bleiben:
+Ein Stück, das einen Teil einer Kuppel bedeckt (die Oberseite eines Helms, eine runde Muffe), lässt sich nicht in einem Stück flach legen: Die Folie müsste sich zu stark dehnen. **Blätter** (in der Werkzeugleiste oder **Blätter…** in der Zeile eines Stücks) schneidet es in Blätter, die in der Mitte verbunden bleiben:
 
 - Klicke ein Stück an: Gelbe Linien zeigen die Schnitte. Klicke erneut hinein, um die Mitte zu verschieben. **Blätter** legt die Anzahl fest (3–16), **Drehen** dreht sie, **Mitte** wie viel in der Mitte ungeschnitten bleibt. **Anwenden** (Enter) schneidet.
 - Die Schnitte öffnen sich so weit, wie die Fläche es braucht, mit gebogenen Seiten wie die Segmente eines Globus: an der Spitze geschlossen und zum Rand hin breiter, bei einer runderen Kuppel mehr. Die Schnittlinie auf dem Bogen folgt diesen gebogenen Seiten, mit einem kleinen runden Loch an jeder Spitze, damit die Folie nicht weiterreißt.
@@ -330,6 +347,8 @@ Wähl ein Decal und klick dann mit **Shift** weitere an (am Modell oder in der L
 - **Vereinigen** verbindet alle zu einer Form.
 - **Abziehen** schneidet alle blauen Formen aus der ersten aus (**Tauschen** wechselt, welche ausgeschnitten wird).
 - **Schnittmenge** behält nur die Fläche, die alle gemeinsam haben.
+
+Die drei Schaltflächen sind Symbole; beim Darüberfahren erscheint ihr Name. Auch Bänder, die ganz um ein Rohr laufen, lassen sich kombinieren: Ihre Vereinigung ist ein Band, und ein von einem anderen abgezogenes Band lässt den Rest übrig.
 
 Nach jeder Kombination fragt FitFlat:
 
@@ -368,6 +387,8 @@ Das Etikett Dehnungsspitze zählt nur, wo die Folie gedehnt werden muss (das Rot
 Beide Zahlen sind die **schlimmste Stelle** des Teils, kein Durchschnitt (beim Darüberfahren zeigt das Etikett den Durchschnitt). **Klick ein Etikett** an, um die Ansicht zu dieser Stelle zu bringen; mit **Hinweise** an markiert ein Ring sie kurz.
 
 **Dehnung** in der Ansichtsleiste färbt jedes Decal auf dem Modell und jedes Teil auf dem Bogen in zwei Skalen: grün → gelb → rot, wo sich die Folie **dehnen** muss, grün → hellblau → dunkelblau, wo sie zu viel Material hat und **Falten** werfen kann. Falten zählen ab der halben Dehnungsgrenze, weil Folie sie schlechter verträgt. Falten gehören zu Wölbungen: eine V-Kerbe oder **Folie auf Spannung** nimmt sie heraus.
+
+Im Stil **Glass** zeigt die Zeile **Spiegeln**, **Umkehren** und **Blätter…**; die übrigen Aktionen (Spiegelung übernehmen, Verbinden, Naht, Entlastungsschnitte entfernen, Duplizieren, Löschen) stehen in ihrem **⋯**-Menü. Zum Kombinieren wähle zwei oder mehr Decals aus: Die Kombinieren-Schaltflächen erscheinen von selbst.
 
 Schaltflächen in der Zeile: **Spiegeln**, **Anwenden** (Spiegelung), **Umkehren** (die Folie deckt die Fläche außerhalb der Kontur statt innerhalb, z. B. um ein Rohrende), **Lösen** (ein Loch zu einem eigenen Teil machen), **Duplizieren**, **👁 Ein-/Ausblenden**, **🔒 Sperren**, **Löschen**.
 
@@ -474,13 +495,14 @@ Bei Rahmen aus einer Geometrie-Voreinstellung oder Tabelle mit mehreren Größen
 
 Deine Arbeit wird **in diesem Browser** (auf diesem Computer) gespeichert. Der Projektname in der oberen Leiste zeigt einen Punkt, solange es ungespeicherte Änderungen gibt; ein Klick darauf öffnet **Projekte**.
 
-- **Speichern** (Strg+S) speichert das Projekt unter Projekte; beim ersten Mal fragt es nach einem Namen. **Aktuelles als neu speichern** in Projekte behält eine eigene Kopie.
+- **Speichern** (Strg+S): beim ersten Mal fragt es nach einem Namen und dann nach dem **Ordner** für das Projekt (das Ordnerfenster deines Computers). Es schreibt dort *Name*.fitflat.json, und jedes weitere Speichern aktualisiert diese Datei, ohne erneut zu fragen. **In anderem Ordner speichern…** (im Speichern-Menü) wählt einen neuen Ordner; **Als neues Projekt speichern** fragt erneut nach Name und Ordner. **Umbenennen…** benennt auch die Datei im Ordner um. Eine Kopie bleibt außerdem unter Projekte. (Firefox und Safari haben kein Ordnerfenster: Dort speichert Speichern das Projekt unter Projekte, und **Herunterladen** gibt dir die Datei.)
 - **Projekte** listet deine gespeicherten Projekte mit Bild, Rahmen und Anzahl der Decals. Suchen und sortieren; **Öffnen**, **Umbenennen**, **Duplizieren**, **Herunterladen** (eine `.json`-Datei) oder **Löschen**.
 - **Automatisch speichern**: eine Kopie wird als *Letzte Sitzung* etwa zwei Sekunden nach jeder Änderung gespeichert, beim Wechsel weg vom Tab oder beim Schließen und alle halbe Minute. Nach einem Neuladen oder Absturz bietet FitFlat sie sofort an: **Wiederherstellen** holt sie zurück (sie bleibt auch in Projekte). Neuladen oder Schließen mit ungespeicherten Änderungen lässt den Browser erst nachfragen (*Seite verlassen?*), und ein Rechtsklick in FitFlat öffnet nicht mehr das Browsermenü mit seinem *Neu laden*.
 - **Vorlagen** sind ein Rahmen mit den Decals, die du darauf immer verwendest (zum Beispiel für ein Radmodell). **Aktuelles als Vorlage speichern**, dann öffnet **Neu daraus** eine Kopie als neues Projekt; die Vorlage selbst bleibt unverändert.
 - **Decal-Vorlagen** sind einzelne Decals, gespeichert mit *In Bibliothek speichern* im Decal-Panel. **Platziere** eine auf jedem Rahmen wie SVG-Grafik: über das Modell fahren, klicken, anpassen, Anwenden. Lade alle Decal-Vorlagen als eine Datei herunter oder füge Vorlagen aus so einer Datei hinzu.
 - **Herunterladen** speichert eine Vorlage als SVG-Datei in mm, **Alle herunterladen** alle in einer Datei, **Aus Dateien hinzufügen…** lädt SVG-Dateien (je mit geschlossenen Umrissen, in mm) oder eine solche Datei.
 - **Vorlagenordner…** (im Tab Decal-Vorlagen) lädt und speichert Vorlagen in einem eigenen Ordner, z. B. einem gemeinsamen Ordner im Firmennetz, getrennt vom Ort deiner Projekte. Jede Vorlage dort ist eine SVG-Datei, und jede SVG, die du in den Ordner kopierst, erscheint als Vorlage. **Diesen Ordner nicht mehr nutzen** speichert Vorlagen wieder bei den Projekten.
+- **Abwicklungen bleiben im Projekt.** Ein geöffnetes Projekt (oder eine heruntergeladene `.json`) zeigt alle Decals sofort abgewickelt, ohne sie neu zu berechnen. Nur wenn sich der Rahmen oder die Abwicklung der App seitdem geändert hat, wird neu abgewickelt.
 - **Öffnen** in der oberen Leiste öffnet weiterhin Dateien: Modelle (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae, Punktwolken, .blend), Projekte (.json) und SVG-Grafik.
 
 Der Browserspeicher gehört zu diesem Browser auf diesem Computer. Um Arbeit auf einen anderen Computer zu bringen oder als Sicherung, nutze **Herunterladen** und öffne die Datei dort.
@@ -518,7 +540,7 @@ Standardmäßig bleibt alles im Browser. In **Projekte** speichert **Ordner verw
 | D / V / K / A | Zeichnen / Bearbeiten / Schneiden / Fläche |
 | Strg+Z / Strg+Umschalt+Z (Strg+Y) | Rückgängig / Wiederholen |
 | Enter | Form schließen · Schnitt anwenden · Platzierung anwenden |
-| Esc | Zeichnen beenden · Schnittlinie löschen · Abbrechen |
+| Esc | Zeichnen beenden · Schnittlinie löschen · Abwickeln anhalten · Abbrechen |
 | Rücktaste / Entf | Ausgewählte Punkte löschen · ohne ausgewählte Punkte das ausgewählte Decal · letzten Punkt der Schnittlinie oder Kontur entfernen |
 | Strg+A | Alle Punkte des Decals auswählen |
 | Strg+D | Ausgewähltes Decal duplizieren |

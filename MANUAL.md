@@ -219,6 +219,8 @@ Drag the pink handles to bend the curve; Alt-drag breaks them apart.
 ### Live unwrap
 **Live unwrap** is off by default: edits only redraw the outline, the decal shows **not unwrapped**, and it stays off the sheet until you press **Unwrap** (key **U**) once the shape is done. Turn **Live unwrap** on (key **L**) to unwrap after every change, handy for small tweaks but slower on big frames. The first time you switch to Edit, a note explains this (tick *Don't show again* to hide it). Opening the Sheet tab, exporting, combining decals and relief cuts unwrap anything still waiting on their own. With a decal selected, **Unwrap** does only that one; the other changed decals wait until you press Unwrap with nothing selected (exporting unwraps them anyway). Many decals are unwrapped one after another with a progress note, so the browser does not think the page has stopped.
 
+**Esc** stops an unwrap that is running (for example while a project opens). Decals that were finished keep their unwrap; the others show *not unwrapped* until you press **Unwrap**.
+
 ---
 
 ## 6. Moving, turning and sizing
@@ -232,6 +234,8 @@ In Edit mode the selected decal shows a **gizmo**:
 You can also drag inside the selected decal to move it, use **Ctrl + scroll** to turn and **Alt + scroll** to size.
 
 With **two or more points selected**, the gizmo and the scroll shortcuts act on just those points.
+
+**Size along** (in the Decal panel) sets which way the corner squares and Alt + scroll size: **All** (every direction), **Tube** (only along the tube: a band round it stays once round instead of winding round it), **Around** (only round the tube), **Length** and **Width** (along or across the decal's own long side), or **X**, **Y**, **Z** (front to back, side to side, vertical).
 
 **Measurements.** While you drag, a label next to the pointer shows the numbers: for a decal, how far it moved along the surface, the angle, the size in % and its flat size in mm; for a point, how far it moved (with the X / Y / Z parts) and the distance to its neighbouring points; for a handle, its length. While drawing with the Pen, the label shows the length of the next segment and of the whole line.
 
@@ -299,6 +303,7 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 - **Ø** is the width across the tube, **L** the length along it (for a long cable stop), **Turn** turns the outline and the slits. They change the filled area and the slit length.
 - Click a marked bump to select it; **Remove** (Delete) brings the original surface back there. With no bump selected, **Cuts** sets what new bumps get.
 - Bumps are saved with the project.
+- **Paint** (next to *Bumps* in the bar) works on a decal instead of on the model: paint over a bump, a screw hole or a weld on the selected decal and its unwrap ignores the surface under the paint; the film follows the curve of the surface round it, not a flat patch. The number sets the brush size; **Erase** (or hold Alt) takes paint away, **Clear** removes all of it. The paint belongs to that decal and is saved with it; the model is not changed.
 
 **Fill under** (in the *Selected decal* panel) does the same for any shape: draw an outline round a lump that isn't round (a long cable stop, two bosses with a strip between them) with any drawing tool, then click **Fill under**. The surface inside the outline is filled for the unwrap; nothing is cut. Keep the decal to cut with (for example Subtract it from a bigger decal), or delete it: the fill stays. Draw the outline round the whole raised part, with a little room: the fill joins the surface where the outline runs. To take a fill away, choose **Bumps**, click inside the area and **Remove**. It works best on tubes and gentle curves, not across a junction.
 
@@ -311,10 +316,22 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 - **On a round or oval tube**, where the joints are rounded and there are no sharp edges: the decal wraps all the way round the tube, between its joints, stopping short of where each joint starts to round out. It has one straight seam. **Seam** says where it goes: *Auto* puts it on the centre line for a tube on the centre plane (underneath, or facing into the frame on an upright tube), and on the inside, facing the wheel, for a tube beside it (chainstay, seatstay, fork leg); *Centre line* and *Inside* choose one of these, the others a side. While you hover, an orange line shows where the seam will be, also through the tube, and a note under the options says why. **Seam gap** is the gap between the two edges at the seam.
 - **With Mirror on**, the other side gets the decal too. An area that runs across the centre line, like a bonnet, is made as one piece joined at the centre. A tube that sits on the centre line (top tube, down tube, seat tube) wraps whole, with nothing to mirror. A chainstay or seatstay gets its twin on the other side. Where the two sides of the model differ (a brake mount on one fork leg, a scanned frame), the other side gets its own wrap, worked out from its own surface, named "… other side".
 - After that it is an ordinary decal: edit its points, unwrap it, cut it.
+- **Seam gap**: on a round tube, how far apart the two edges sit at the seam. 0 (the default) lets them meet.
+- A tube wrap goes on past details on the tube (a boss, a bottle-cage mount, a screw hole, a cable port) instead of stopping at them; it still stops at a joint. The preview says how many it went past.
+
+**Holes round details.** After **Apply**, the Area tool looks for details on the new decal: bumps, bosses, recesses and screw holes. Each one gets a suggested hole, outlined in orange on the model and numbered. In the card that appears:
+- **Shape**: **Auto** (a block gets a rectangle, a round detail a circle, a long one a pill), or **Rectangle** (corners rounded a little), **Pill** or **Circle** for all of them.
+- **Offset**: how far the hole's edge stays out from the detail (2 mm to start with).
+- **Orient**: **Auto** turns each hole to its detail's own long side; **X**, **Y** or **Z** lines the rectangle's sides, or the pill's length, up with that axis of the model (front to back, side to side, vertical), laid on the surface there. Where the axis points straight out of the surface, that hole stays on Auto.
+- **Steeper than**: a detail is where the surface turns more sharply than this angle (20° to start with). Lower finds gentler bumps. Steps under 0.5 mm high are left alone; the film lies over them.
+- Click a number on the model to leave that detail out, or to put it back.
+- On a mirrored decal, a detail found on one side only gets its hole on that side only. Details on both sides get one mirrored hole.
+- A red **!** marks a detail too close to the decal's edge for a hole: cut round it by hand.
+- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, and take the shape you choose.
 
 ### Petals (domed areas)
 
-A piece that covers part of a dome (the top of a helmet, a rounded lug) can't lie flat in one: the film would have to stretch too much. **Petals** (in the tool rail, or *Split into petals…* in a piece's ⋯ menu) cuts it into petals that stay joined in the middle:
+A piece that covers part of a dome (the top of a helmet, a rounded lug) can't lie flat in one: the film would have to stretch too much. **Petals** (in the tool rail, or **Petals…** on a piece's row) cuts it into petals that stay joined in the middle:
 
 - Click a piece: yellow lines show the cuts. Click inside it again to move the centre. **Petals** sets how many (3–16), **Turn** rotates them, **Centre** how much stays uncut in the middle. **Apply** (Enter) cuts.
 - The cuts open as far as the surface needs, with curved sides, like the gores of a globe: closed at the tip and widening towards the edge, more on a rounder dome. The cut line on the sheet follows those curved sides, with a small round hole at each tip so the film doesn't tear on.
@@ -330,6 +347,8 @@ Select a decal, then **Shift-click** more decals (on the model or in the list). 
 - **Union** joins all of them into one shape.
 - **Subtract** cuts all the blue shapes out of the first one (**Swap** switches which one is cut).
 - **Intersect** keeps only the area all of them share.
+
+The three buttons are shown as icons; hover one for its name. Bands that wrap all the way round a tube combine too: their union is one band, and a band subtracted from another leaves the rest.
 
 After each combination FitFlat asks:
 
@@ -368,6 +387,8 @@ The peak stretch badge counts only where the film has to stretch (the red in the
 Both numbers are the **worst spot** of the piece, not an average over it (hover the badge to see the average). **Click a badge** to fly the view to that spot; with **Hints** on, a ring marks it for a moment.
 
 **Stretch** in the view bar colours each decal on the model, and each piece on the sheet, in two scales: green → yellow → red where the film has to **stretch**, green → light blue → dark blue where it has too much material and may **fold**. Folds count from half the stretch limit, because film handles them worse. Folds belong to bulges: a V-notch or **Pull film tight** takes them out.
+
+In the **Glass** style the row shows **Mirror**, **Invert** and **Petals…**; the other actions (Apply mirror, Join, Seam, Remove relief cuts, Duplicate, Delete) are in its **⋯** menu. To combine decals, select two or more: the combine buttons appear by themselves.
 
 Row buttons: **Mirror**, **Apply** (mirror), **Invert** (the film covers the area outside the outline instead of inside, e.g. around a tube end), **Detach** (make a hole a separate piece), **Duplicate**, **👁 Show/Hide**, **🔒 Lock**, **Delete**.
 
@@ -474,12 +495,13 @@ For frames built from a geometry preset or chart with several sizes, **Sizes** l
 
 Your work is kept **in this browser** (on this computer). The project name in the top bar shows a dot while there are unsaved changes; click it to open **Projects**.
 
-- **Save** (Ctrl+S) saves the project under Projects; the first time it asks for a name. **Save current as new** in Projects keeps a separate copy.
+- **Save** (Ctrl+S): the first time it asks for a name, then for the **folder** to keep the project in (your computer's own folder window). It writes *name*.fitflat.json there, and every later Save updates that file, without asking again. **Save to another folder…** (in the Save menu) picks a new folder for it; **Save as a new project** asks for a name and a folder again. **Rename…** renames the file in its folder too. A copy also stays under Projects. (Firefox and Safari have no folder window: there Save keeps the project under Projects, and **Download** gives you the file.)
 - **Projects** lists your saved projects with a picture, the frame and the number of decals. Search and sort them; **Open**, **Rename**, **Duplicate**, **Download** (a `.json` file) or **Delete**.
 - **Autosave**: a copy is saved as *Last session* about two seconds after every change, when you switch away from the tab or close it, and every half minute. After a reload or a crash FitFlat offers it straight away: **Restore** brings it back (it also stays in Projects). Reloading or closing the tab with unsaved changes makes the browser ask first (*Leave site?*), and right-clicking in FitFlat no longer opens the browser menu with its *Reload*.
 - **Starting points** are a frame with the decals you always use on it (for example one bike model). **Save current as starting point**, then **New from it** opens a copy as a new project; the starting point itself never changes.
 - **Decal templates** are single decals saved with *Save to library* in the Decal panel. **Place** one on any frame like SVG artwork: move over the model, click, adjust, Apply. **Download** saves one template as an SVG file in mm, **Download all** saves them all in one file, and **Add from files…** loads SVG files (each with closed outlines, in mm) or such a file.
 - **Templates folder…** (in the Decal templates tab) loads and keeps templates in a folder of their own, for example a shared folder on the company network, separate from where your projects are. Every template there is one SVG file, and any SVG you copy into that folder shows up as a template. **Stop using this folder** goes back to keeping templates with your projects.
+- **Unwraps are kept in the project.** Opening a project (or a downloaded `.json`) shows every decal unwrapped at once, without working them out again. Only when the frame or the app's unwrapping has changed since are they unwrapped again.
 - **Open** in the top bar still opens files: models (.glb, .obj, .stl, .fbx, .ply, .3mf, .dae, point clouds, .blend), projects (.json) and SVG artwork.
 
 Browser storage belongs to this browser on this computer. To move work to another computer, or as a backup, use **Download** and open the file there.
@@ -517,7 +539,7 @@ By default everything stays in the browser. In **Projects**, **Use a folder…**
 | D / V / K / A | Draw / Edit / Cut / Area |
 | Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) | Undo / redo |
 | Enter | Close shape · apply cut · apply placement |
-| Esc | Stop drawing · clear cut line · cancel |
+| Esc | Stop drawing · clear cut line · stop unwrapping · cancel |
 | Backspace / Delete | Delete selected points · with no points selected, the selected decal · remove last cut-line or outline point |
 | Ctrl+A | Select all points of the decal |
 | Ctrl+D | Duplicate the selected decal |
