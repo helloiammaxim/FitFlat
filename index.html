@@ -45,6 +45,15 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 :root[data-style="glass"] .areaprev{ background:var(--glass, var(--surface)); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
 .areaprev #apName{ color:var(--ink); }
 .areaprev[hidden]{ display:none; }
+.holeprev .hprow{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:8px; color:var(--muted); font-size:13px; }
+.holeprev .hprow .seg button{ min-width:36px; display:inline-grid; place-items:center; }
+.holeprev .hprow input{ width:54px; margin:0 4px; }
+.detpins{ position:fixed; inset:0; pointer-events:none; z-index:25; }
+.detpin{ all:unset; position:fixed; pointer-events:auto; cursor:pointer; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:11px; display:grid; place-items:center; font:650 12px/1 system-ui, sans-serif; background:#FF9F0A; color:#1C1C1E; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); }
+.detpin.off{ background:#8E8E93; color:#fff; }
+.detpin.hand{ background:#FF453A; color:#fff; cursor:help; }
+.detpin[hidden]{ display:none; }
+.detpin:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .boolseg button{ display:inline-grid; place-items:center; min-width:40px; padding:4px 10px; } .boolseg svg{ display:block; }
 #bumpBar.paint .bumponly{ display:none !important; } #bumpBar:not(.paint) .paintonly{ display:none !important; }
 :root[data-style="glass"] .areaprev{ left:calc((100% - 380px) / 2); bottom:60px; } :root[data-style="glass"].gpcollapsed .areaprev{ left:50%; }
@@ -1106,6 +1115,17 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
       <div class="areaprev" id="areaPrev" role="status" aria-live="polite" hidden>
         <div class="apt"><span class="apk">Preview</span> <b id="apName"></b><span id="apWhat"></span></div>
         <div class="apb"><button type="button" class="btn" id="apCancel" title="Take it away (Esc)">Cancel <kbd>Esc</kbd></button><button type="button" class="btn primary" id="apApply" title="Keep it (Enter)">Apply <kbd>↵</kbd></button></div>
+      </div>
+      <div class="areaprev holeprev" id="holePrev" role="group" aria-label="Holes round details" hidden>
+        <div class="apt"><div><span class="apk">Holes</span> <b id="hpName"></b><span id="hpWhat"></span></div>
+          <div class="hprow"><div class="seg" id="hpShape" aria-label="Shape">
+            <button type="button" data-sh="auto" title="Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill">Auto</button>
+            <button type="button" data-sh="rect" title="Rectangle (corners rounded a little)" aria-label="Rectangle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="14" height="9" rx="1.5"/></svg></button>
+            <button type="button" data-sh="pill" title="Pill" aria-label="Pill"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="15" height="9" rx="4.5"/></svg></button>
+            <button type="button" data-sh="circle" title="Circle" aria-label="Circle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="7" r="5.2"/></svg></button></div>
+            <label title="How far the hole's edge stays out from the detail">Offset <input type="number" id="hpOff" min="0" max="20" step="0.5"> mm</label>
+            <label title="A detail is where the surface turns more sharply than this. Lower finds gentler bumps">Steeper than <input type="number" id="hpAng" min="8" max="70" step="1">°</label></div></div>
+        <div class="apb"><button type="button" class="btn" id="hpSkip" title="No holes (Esc)">Skip <kbd>Esc</kbd></button><button type="button" class="btn primary" id="hpApply" title="Cut the holes shown (Enter)">Add holes <kbd>↵</kbd></button></div>
       </div>
       <div class="hud">
         <nav class="rail" id="railPanel" aria-label="Tools">
@@ -3166,7 +3186,7 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
   }
   // the nearest triangle a ray (origin o, direction d) hits, either side; null if none
   function rayBVH(bvh, mesh, o, d) {
-    const { box, kid, rng, order } = bvh, P = mesh.pos, T = mesh.tri, inv = [1 / d[0], 1 / d[1], 1 / d[2]];
+    const { box, kid, rng, order } = bvh, P = mesh.pos, T = mesh.tri, inv = [1 / (d[0] || 1e-15), 1 / (d[1] || 1e-15), 1 / (d[2] || 1e-15)]; // never 1/0: a ray along an axis that starts on a box's side gave 0 × ∞ and missed
     let best = Infinity, face = -1; const st = [0];
     while (st.length) { const n = st.pop();
       let t0 = 0, t1 = best; for (let k = 0; k < 3; k++) { let a = (box[n*6+k] - o[k]) * inv[k], b = (box[n*6+3+k] - o[k]) * inv[k]; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) break; }
@@ -3977,7 +3997,7 @@ let tween = null;
 // draw only while something happens: input, camera moves, scene changes, work in progress; otherwise a slow heartbeat
 let awakeUntil = 0, lastDraw = 0;
 const wake = (ms = 1500) => { awakeUntil = Math.max(awakeUntil, performance.now() + ms); };
-controls.addEventListener('change', () => { wake(); if (typeof artFollowView === 'function') artFollowView(); });
+controls.addEventListener('change', () => { wake(); placeHolePins(); if (typeof artFollowView === 'function') artFollowView(); });
 for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'focus']) addEventListener(ev, () => wake(), { passive: true, capture: true });
 for (const g of [scene, decalGroup]) { const add = g.add.bind(g), rem = g.remove.bind(g); g.add = (...a) => { wake(); return add(...a); }; g.remove = (...a) => { wake(); return rem(...a); }; }
 new MutationObserver(() => wake(600)).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -4566,7 +4586,7 @@ function buildFromGeometry(geo, tubesIn, name, carryDecals, meta) {
   if (carryDecals && S.source?.tubes && S.decals.length) {
     const old = S.source.tubes;
     carry = S.decals.filter(d => d.ctrl.length).map(d => ({
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir,
+      id: d.id, holeOf: d.holeOf, only: d.only || undefined, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir,
       ctrl: d.ctrl.map(c => ({ p: toTube(c.p, old), hin: c.hin && toTube(c.hin, old), hout: c.hout && toTube(c.hout, old), type: c.type, plane: c.plane, seam: c.seam })),
     }));
   }
@@ -5120,7 +5140,7 @@ function projectJSON() {
     images: (() => { const o = {}; for (const d of S.decals) { const e = d.art && IMAGES.get(d.art.img); if (e) o[d.art.img] = e.src; } return Object.keys(o).length ? o : undefined; })(),
     decals: S.decals.filter(d => d.ctrl.length).map(d => ({
       art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt || undefined,
-      id: d.id, holeOf: d.holeOf, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => d.dartV?.[i] === 'free' ? 'free' : typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
+      id: d.id, holeOf: d.holeOf, only: d.only || undefined, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf, liveOf: d.liveOf, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ m: n.m.map(v => +v.toFixed(4)), t: n.t.map(v => +v.toFixed(4)), w: n.w, L: n.L, r: n.r, x: n.x > 0 ? n.x : undefined, a: n.a ? n.a : undefined, relief: n.relief && !n.hole ? true : undefined, hole: n.hole ? true : undefined })) : undefined, darts: d.darts?.length ? d.darts.map(p => p.map(q => q.map(v => +v.toFixed(4)))) : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => d.dartV?.[i] === 'free' ? 'free' : typeof d.dartV?.[i] === 'number' ? +d.dartV[i].toFixed(2) : null) : undefined,
       ctrl: d.ctrl.map(c => ({ p: r3(c.p), f: c.face, type: c.type || 'auto', hin: r3(c.hin), hout: r3(c.hout), plane: !!c.plane, seam: c.seam })),
     })),
   });
@@ -5890,7 +5910,7 @@ function restoreDecals(list, msg, fname) {
       const id = S.nextId++; if (dd.id != null) idMap.set(dd.id, id);
       const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120), keep = sameMesh && Number.isInteger(c.f) && c.f >= 0 && c.f * 3 < mesh.tri.length && h && Math.hypot(h.point[0] - c.p[0], h.point[1] - c.p[1], h.point[2] - c.p[2]) < 0.01; return h && { p: keep ? c.p.slice() : h.point, face: keep ? c.f : h.face, /* a point on an edge keeps the face it had, so its kept unwrap fits */ type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
       if (!ctrl.length) continue;
-      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
+      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], only: dd.only === 'main' || dd.only === 'twin' ? dd.only : undefined, _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
@@ -6061,7 +6081,7 @@ function hitLine(x, y) {
 
 // ---------- history ----------
 const HIST = { undo: [], redo: [] };
-const decalState = d => ({ art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt ? JSON.parse(JSON.stringify(d.sheetAt)) : undefined, id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null) : undefined,
+const decalState = d => ({ art: d.art ? JSON.parse(JSON.stringify(d.art)) : undefined, sheetAt: d.sheetAt ? JSON.parse(JSON.stringify(d.sheetAt)) : undefined, id: d.id, name: d.name, color: d.color, closed: d.closed, flip: d.flip, mirror: d.mirror, side: d.side || 0, holeOf: d.holeOf, only: d.only || undefined, locked: !!d.locked, hidden: !!d.hidden || undefined, seamOpen: !!d.seamOpen, seamFlip: !!d.seamFlip, partOf: d.partOf || undefined, liveOf: d.liveOf ?? undefined, seamDir: d.seamDir, mask: d.mask?.length ? d.mask.map(m => m.slice()) : undefined, sheetRot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, notches: d.notches?.length ? d.notches.map(n => ({ ...n })) : undefined, darts: d.darts?.length ? d.darts : undefined, dartV: d.darts?.length ? d.darts.map((_, i) => dartVSet(d.dartV?.[i]) ? d.dartV[i] : null) : undefined,
   ctrl: d.ctrl.map(c => ({ p: c.p, face: c.face, type: c.type || 'auto', hin: c.hin, hout: c.hout, plane: !!c.plane, broken: !!c.broken, seam: c.seam })) });
 const snapshot = () => JSON.stringify({ decals: S.decals.map(decalState), drawing: S.drawing?.id ?? null });
 // each entry is the state before a step, with the step's name and time
@@ -6078,7 +6098,7 @@ function applySnapshot(str) { S.areaPend = null; // an area preview ends with an
     const shape = x => { const o = decalState(x); o.notches = o.notches?.filter(n => n.relief); if (!o.notches?.length) delete o.notches; delete o.sheetRot; delete o.art; delete o.sheetAt; return JSON.stringify(o); }; // sheet turns and plain notches only change the sheet; notches that count in stretch need a new unwrap
     const before = d ? shape(d) : null;
     if (!d) { d = { ...a, res: null, twin: null, obj: [] }; S.decals.push(d); }
-    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'seamDir', 'mask', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden', 'art', 'sheetAt']) delete d[k]; d._maskVis = null; Object.assign(d, a); }
+    else { for (const k of ['partOf', 'liveOf', 'holeOf', 'only', 'seamDir', 'mask', 'darts', 'dartV', 'notches', 'sheetRot', 'hidden', 'art', 'sheetAt']) delete d[k]; d._maskVis = null; Object.assign(d, a); }
     if (before !== shape(d)) { if (d.closed && d.ctrl.length >= 3) solveNow(d); else { d.res = null; d.twin = null; updateDecalVisual(d, true); } }
     order.push(d);
   }
@@ -6814,6 +6834,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') { S.vline = null; updateUI(); flash('Outline cancelled.'); return; }
   }
   if (S.mode === 'bump' && S.bumpSel != null && (e.key === 'Backspace' || e.key === 'Delete')) { bumpDelete(); e.preventDefault(); return; }
+  if (S.holeSug && S.mode === 'area' && (e.key === 'Enter' || e.key === 'Escape') && !e.target.matches?.('select, textarea')) { if (e.key === 'Enter' && e.target.matches?.('input')) { e.target.blur(); e.preventDefault(); return; } if (e.key === 'Enter') holeSugApply(); else holeSugEnd(); e.preventDefault(); return; }
   if (S.areaPend && S.mode === 'area' && (e.key === 'Enter' || e.key === 'Escape') && !e.target.matches?.('input, select, textarea')) { if (e.key === 'Enter') areaKeep(); else areaDiscard(); e.preventDefault(); return; }
   if (S.mode === 'petal' && S.petal && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Enter') petalApply(); else { S.petal = null; renderPetals(); updateUI(); } e.preventDefault(); return; }
   if (S.mode === 'bump' && e.key === 'Escape' && S.bumpSel != null) { S.bumpSel = null; renderBumps(); updateUI(); return; }
@@ -7214,7 +7235,7 @@ function solveNow(d) {
   if (d.darts?.length && !S.model?.noAuto) autoDartV(d);
   let nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null;
   // the openings drawn inside it (a window in a door, vents in a bonnet) are left out of the unwrap: the film has holes there
-  let kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.map(h => tw ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  let kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.filter(h => !h.only || (tw ? h.only === 'twin' : h.only === 'main')).map(h => tw && h.only !== 'twin' ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
   { const wh = withHoles; withHoles = (c, tw) => { const c1 = wh(c, tw), mk = maskOf(d, tw); return mk ? Object.assign(c1 === c ? Object.assign(c.slice(), c) : c1, { mask: mk }) : c1; }; } // the smooth paint goes with it
   d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
@@ -7670,6 +7691,10 @@ for (const [id, k] of [['#areaAng', 'ang'], ['#areaGap', 'gap'], ['#areaSgap', '
   areaOpt[k] = k === 'ang' ? Math.max(5, Math.min(85, v)) : k === 'gap' ? Math.max(0, Math.min(20, v)) : Math.max(0, Math.min(5, v)); saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaSeam').addEventListener('change', e => { areaOpt.seam = e.target.value; saveAreaOpt(); areaLast = null; renderArea(null); if (S.areaPend) areaRedo(); else updateUI(); });
 $('#areaApply').addEventListener('click', () => areaKeep());
+$('#hpApply').addEventListener('click', () => holeSugApply()); $('#hpSkip').addEventListener('click', () => holeSugEnd());
+$('#hpShape').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; holeOpt.shape = b.dataset.sh; saveHoleOpt(); holeSugRefit(); });
+$('#hpOff').addEventListener('change', e => { const v = +e.target.value; if (!(v >= 0)) return; holeOpt.off = Math.min(20, v); saveHoleOpt(); holeSugRefit(); });
+$('#hpAng').addEventListener('change', e => { const v = +e.target.value; if (!(v >= 8)) return; holeOpt.ang = Math.min(70, v); saveHoleOpt(); holeSugRefit(true); });
 $('#apApply').addEventListener('click', () => areaKeep()); $('#apCancel').addEventListener('click', () => areaDiscard());
 $('#areaCancel').addEventListener('click', () => areaDiscard());
 for (const [id, k] of [['#petalN', 'n'], ['#petalTurn', 'turn'], ['#petalCap', 'cap']]) $(id).addEventListener('input', e => { const v = +e.target.value; if (!Number.isFinite(v)) return; petalOpt[k] = k === 'n' ? Math.max(3, Math.min(16, Math.round(v))) : k === 'cap' ? Math.max(5, Math.min(60, v)) : v; renderPetals(); });
@@ -8210,6 +8235,7 @@ function thinLoop(L, tol) {
 }
 // a round (or oval) tube under the point: its axis followed slice by slice both ways until the cross-section changes
 // (a joint, a flare, the end). Returns the slices, each a ring of points round the tube, or null
+const areaDetails = () => true; // the walk goes on past details (holes round them come after Apply)
 function tubeAt(hit) {
   const M = S.model, { mesh, grid, topo } = M, N = topo.normal, piece = topo.piece[hit.face], NA = 36;
   const onPiece = f => topo.piece[f] === piece;
@@ -8251,6 +8277,13 @@ function tubeAt(hit) {
       if (loose ? Math.abs(v3.dot(n, w)) > 0.5 : (Math.abs(al) > Math.max(1.5, Rg * 0.12) || Math.abs(v3.dot(n, w)) > 0.4 || v3.dot(n, dir) < 0.4)) return null;
       out.push({ p: h.point, face: h.face, r: v3.len(v3.sub(r, v3.mul(w, al))) }); }
     return out; };
+  // the same ring, but an angle whose ray fails (a hole, another part) is left null instead of failing the whole ring
+  const ringT = (c, w, e1, Rg) => { const e2 = v3cross(w, e1), out = [];
+    for (let i = 0; i < NA; i++) { const a = 2 * Math.PI * i / NA, dir = v3.add(v3.mul(e1, Math.cos(a)), v3.mul(e2, Math.sin(a)));
+      const hr = M.bvh && Core.rayBVH(M.bvh, mesh, c, dir); if (!hr || !onPiece(hr.face) || hr.t < Rg * 0.3 || hr.t > Rg * 2.6) { out.push(null); continue; }
+      const n = [N[3*hr.face], N[3*hr.face+1], N[3*hr.face+2]]; if (Math.abs(v3.dot(n, w)) > 0.5 || Math.abs(v3.dot(n, dir)) < 0.08) { out.push(null); continue; }
+      out.push({ p: v3.add(c, v3.mul(dir, hr.t)), face: hr.face, r: hr.t }); }
+    return out; };
   let e1 = perp(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]);
   const mean = r => r.reduce((s, q) => s + q.r, 0) / r.length;
   // the centre of a ring: the centroid of the area it closes (the same wherever the rays came from), across the axis w
@@ -8270,10 +8303,27 @@ function tubeAt(hit) {
   const sig = Math.sqrt(r0.reduce((s, q, i) => s + (q.r - sm0[i]) ** 2, 0) / NA);
   const h = Math.max(1, Math.min(3, m0 / 8)), slices = [{ s: 0, c: c0, w: u, e1, ring: r0, m: m0 }];
   const nW = Math.max(6, Math.round(24 / h)), tolC = Math.max(0.2, 0.008 * m0, 1.5 * sig);
+  const dets = []; // the details passed: angles (ring index) and how far along
   for (const dirS of [1, -1]) { let c = c0, w = v3.mul(u, dirS), f1 = e1, m = m0, prevC = c0, s = 0; const ms = [m0], H = [r0.map(q => q.r)];
+    let run = 0, runAt = -1; const tolD = Math.max(0.25, 0.01 * m0, 4 * sig), maxRun = Math.max(60, 3 * m0), runCells = [];
+    const undoRun = () => { if (runAt >= 0) slices.length = runAt; runAt = -1; runCells.length = 0; }; // stopped inside a detail: back to before it
     // a radius smoothed over 3 slices and 3 angles (slice j counted back from the newest)
     const smR = (j, i) => { let t = 0; for (let a = j - 1; a <= j + 1; a++) { const R_ = H[H.length - 1 - a]; t += R_[(i + NA - 1) % NA] + R_[i] + R_[(i + 1) % NA]; } return t / 9; };
-    for (let k = 0; k < 4000; k++) { const cn = v3.add(c, v3.mul(w, h)), r = ring(cn, v3.mul(w, dirS), f1, m); if (!r) break; // rings always turn the same way round the axis
+    for (let k = 0; k < 4000; k++) { const cn = v3.add(c, v3.mul(w, h)); let r = ring(cn, v3.mul(w, dirS), f1, m); // rings always turn the same way round the axis
+      // a detail on the wall (a boss, a screw hole, a cable port): a few angles off the tube's own shape, the rest true. The walk
+      // goes on past it (those angles carried on from the tube's shape) and notes it; off on more of the ring, or for long, it
+      // is a joint or the tube's end: the walk stops before it started
+      if (areaDetails()) { const rt = r || ringT(cn, v3.mul(w, dirS), f1, m), last = H[H.length - 1];
+        const good = rt.map((q, i) => q && Math.abs(q.r - last[i]) <= tolD), nb = good.filter(g => !g).length;
+        if (nb && nb <= NA / 4 && good.filter((g, i) => g !== good[(i + 1) % NA]).length <= 4) {
+          let sr = 0, sp = 0; rt.forEach((q, i) => { if (good[i]) { sr += q.r; sp += last[i]; } }); const sc = sp ? sr / sp : 1, e2 = v3cross(v3.mul(w, dirS), f1);
+          const prevR = slices[slices.length - 1].ring;
+          r = rt.map((q, i) => { if (good[i]) return q; const a = 2 * Math.PI * i / NA, dir = v3.add(v3.mul(f1, Math.cos(a)), v3.mul(e2, Math.sin(a))), rr = last[i] * sc, p = v3.add(cn, v3.mul(dir, rr));
+            const hh = Core.closestPoint(mesh, grid, p, Math.max(3, m), onPiece); runCells.push([s + h, i]); return { p, face: hh ? hh.face : prevR[i].face, r: rr, det: true }; });
+          if (runAt < 0) runAt = slices.length; run += h; if (run > maxRun) { undoRun(); break; } }
+        else if (nb) { undoRun(); break; } // the joint (or the end)
+        else if (runAt >= 0) { dets.push(runCells.map(([sv, i]) => [sv * dirS, i])); runCells.length = 0; run = 0; runAt = -1; } }
+      if (!r || r.some(q => !q)) { undoRun(); break; }
       const mm = mean(r); if (Math.abs(mm - m) > Math.max(0.2, 0.012 * m, 3 * sig)) break; // the size jumps: a joint or a flare
       // a steady taper is fine; one that starts to bend (a rounded end, a blend) isn't: the size against the straight line
       // through the stretch before (so a slow start of the bend adds up instead of hiding step by step)
@@ -8289,10 +8339,11 @@ function tubeAt(hit) {
         if (bad) break; }
       const cc = cen(r, w); let wn = v3n(v3.sub(cc, prevC)); if (v3.dot(wn, w) < 0.9) break; // bends too fast
       w = v3n(v3.add(v3.mul(w, 0.6), v3.mul(wn, 0.4))); f1 = perp(w, f1); prevC = cc; c = cc; m = mm; s += h;
-      slices.push({ s: s * dirS, c: cc, w: v3.mul(w, dirS), e1: f1, ring: r, m: mm }); } }
+      slices.push({ s: s * dirS, c: cc, w: v3.mul(w, dirS), e1: f1, ring: r, m: mm }); }
+    undoRun(); } // the walk ended inside a detail (another test stopped it there): the wrap ends before the detail
   slices.sort((a, b) => a.s - b.s);
   if (slices[slices.length - 1].s - slices[0].s < 8) return null;
-  return { slices, NA, R: m0, name: rec && rec.err < 4 ? rec.name : null };
+  return { slices, NA, R: m0, name: rec && rec.err < 4 ? rec.name : null, dets };
 }
 // 3x3 linear system (Cramer), null if singular
 function solve3(A, b) { const det = m => m[0]*(m[4]*m[8]-m[5]*m[7]) - m[1]*(m[3]*m[8]-m[5]*m[6]) + m[2]*(m[3]*m[7]-m[4]*m[6]), D = det(A); if (!(Math.abs(D) > 1e-12)) return null;
@@ -8414,7 +8465,7 @@ function areaPlan(hit) {
 }
 function renderArea(plan) {
   if (areaObj) { scene.remove(areaObj); areaObj.children.forEach(disposeObj); areaObj = null; }
-  if (!plan || plan.kind === 'none' || S.mode !== 'area') { wake?.(100); return; }
+  if (!plan || plan.kind === 'none' || S.mode !== 'area' || S.holeSug) { wake?.(100); return; }
   const grp = new THREE.Group(), k = hOff() * 2, M = S.model;
   if (plan.kind === 'surface' && plan.faces.length < 400000) { const T = M.mesh.tri, P = M.mesh.pos, N = M.topo.normal, arr = new Float32Array(plan.faces.length * 9); let o = 0;
     for (const f of plan.faces) for (let j = 0; j < 3; j++) { const v = T[3*f+j]; for (let d = 0; d < 3; d++) arr[o++] = P[3*v+d] + N[3*f+d] * k * 0.5; }
@@ -8432,7 +8483,7 @@ function renderArea(plan) {
 let areaLast = null; // { face, plan }
 function areaHover(x, y) {
   clearTimeout(areaHoverT);
-  areaHoverT = setTimeout(() => { if (S.mode !== 'area' || !S.model || S.busy) return; const hit = pickAt(x, y);
+  areaHoverT = setTimeout(() => { if (S.mode !== 'area' || !S.model || S.busy || S.holeSug) return; /* holes being chosen: no new area under the pointer */ const hit = pickAt(x, y);
     if (!hit) { areaLast = null; renderArea(null); updateUI(); return; }
     const C = creaseLabels(), L = C.lab[hit.face];
     if (areaLast && (areaLast.plan.kind === 'surface' ? areaLast.plan.label === L : areaLast.face === hit.face)) return;
@@ -8448,7 +8499,7 @@ const insideTubePlan = (plan, hit) => { const S0 = plan.tb?.slices; if (!S0) ret
 // makes it again from the same spot; clicking another spot previews that one instead, and leaving the tool takes it away
 S.areaPend = null; // { entry, ids, hit }
 function areaPendIds() { return S.areaPend ? S.areaPend.ids : []; }
-function areaKeep() { const P = S.areaPend; if (!P) return; S.areaPend = null; updateUI(); flash(P.msg || tr('Added.')); }
+function areaKeep() { const P = S.areaPend; if (!P) return; S.areaPend = null; updateUI(); flash(P.msg || tr('Added.')); holeSugStart(P.ids); } // then: holes round its details
 function areaDiscard(quiet) { const P = S.areaPend; if (!P) return; S.areaPend = null;
   const i = HIST.undo.lastIndexOf(P.entry); if (i >= 0 && i === HIST.undo.length - 1) { HIST.undo.pop(); applySnapshot(P.entry.s); renderHistorySoon(); }
   else for (const d of S.decals.filter(d => P.ids.includes(d.id))) removeDecal(d, true);
@@ -8457,6 +8508,7 @@ function areaDiscard(quiet) { const P = S.areaPend; if (!P) return; S.areaPend =
 function areaRedo() { const P = S.areaPend; if (!P) return; const hit = P.hit; areaDiscard(true); areaLast = null; areaMake(hit); }
 function areaClick(x, y) {
   const hit = pickAt(x, y); if (!hit) return;
+  holeSugEnd(); // a new area: the hole suggestions for the last one go
   if (S.areaPend) areaDiscard(true); // another spot: this one is previewed instead. Only Apply keeps a preview
   areaMake(hit);
 }
@@ -8509,10 +8561,208 @@ function areaMake(hit) {
       if (b1 > Math.log(1.5)) { d.flip = !d.flip; solveNow(d); if (bad(d.res) > b1) { d.flip = !d.flip; solveNow(d); } } }
     S.areaPend = { entry, id0, hit: { face: hit.face, p: hit.p.slice ? hit.p.slice() : hit.p }, ids: S.decals.filter(x => !idsBefore.has(x.id)).map(x => x.id) };
     setBusy(false); renderHandles(); renderSheet(); renderList();
-    S.areaPend.what = plan.kind === 'tube' ? tr('Wrap {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side got its own wrap.') : d.mirror ? ' ' + tr('Mirrored to the other side.') : '') : tr('Surface up to its edges.') + (d.mirror ? ' ' + tr('Mirrored to the other side.') : '');
+    const nDet = plan.kind === 'tube' ? (plan.tb?.dets || []).filter(x => { const sv = x.map(c => c[0]); return Math.max(...sv) > plan.use[0].s && Math.min(...sv) < plan.use[plan.use.length - 1].s; }).length : 0;
+    S.areaPend.what = plan.kind === 'tube' ? tr('Wrap {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (nDet ? ' ' + tr(nDet === 1 ? 'Goes past 1 detail: holes round it come after Apply.' : 'Goes past {0} details: holes round them come after Apply.').replace('{0}', nDet) : '') + (other ? ' ' + tr('The other side got its own wrap.') : d.mirror ? ' ' + tr('Mirrored to the other side.') : '') : tr('Surface up to its edges.') + (d.mirror ? ' ' + tr('Mirrored to the other side.') : '');
     updateUI();
     S.areaPend.msg = (plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
+}
+// ---------- holes round details: the Area tool's second step ----------
+// After Apply the decals just made are searched for details: bumps, bosses, recesses and openings. A detail is where the
+// surface turns sharply (more than the angle within about a millimetre: a boss's flank, a hole's rim, a step), together
+// with whatever those turns close in (the top of a boss). Round each one a hole is suggested: a rectangle (its corners
+// rounded a little), a pill or a circle, the offset out from it, fitted on the decal's unwrap so the hole has that shape on
+// the film. On a mirrored decal a detail found on one side only gets its hole on that side only
+const HOLE_DEF = { shape: 'auto', off: 2, ang: 20, v: 1 };
+const holeOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-holes') || 'null'); if (o && o.v === 1) return { ...HOLE_DEF, ...o }; } catch (e) {} return { ...HOLE_DEF }; })();
+const saveHoleOpt = () => { try { localStorage.setItem('fitflat-holes', JSON.stringify(holeOpt)); } catch (e) {} };
+S.holeSug = null; // { dets, ids }
+// the details in one unwrap: [{ faces, cen, area, open, edge }]
+function findDetails(res, ang) {
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, Nf = M.topo.normal, A = M.topo.area, fnb = M.topo.fnb, F = res?.insideFaces;
+  if (!F?.length) return [];
+  const inR = res.insideSet || new Set(F); let tot = 0; for (const f of F) tot += A[f];
+  // the surface in small cells (about a millimetre): their normal is the average of the faces in them (a scan's noise evens out)
+  // spots about a facet wide: a faceted CAD tube's flat strips then even out, a boss's flank doesn't
+  const cs = Math.max(Math.sqrt(tot / 80000), Math.min(4, Math.max(1.2, M.topo.medianEdge || 1))), cells = new Map(), K = (i, j, k) => i + ',' + j + ',' + k;
+  for (const f of F) { const c = [0, 1, 2].map(d => (P[3*T[3*f]+d] + P[3*T[3*f+1]+d] + P[3*T[3*f+2]+d]) / 3), ii = c.map(v => Math.floor(v / cs)), key = K(...ii);
+    let q = cells.get(key); if (!q) cells.set(key, q = { ii, n: [0, 0, 0], c: [0, 0, 0], a: 0, faces: [], edge: false, open: false });
+    const a = A[f]; for (let d = 0; d < 3; d++) { q.n[d] += Nf[3*f+d] * a; q.c[d] += c[d] * a; } q.a += a; q.faces.push(f);
+    for (let k = 0; k < 3; k++) { const g = fnb[3*f+k]; if (g < 0) q.open = true; else if (!inR.has(g)) q.edge = true; } }
+  const L = [...cells.values()]; for (const q of L) { const l = Math.hypot(...q.n) || 1; q.n = q.n.map(v => v / l); q.c = q.c.map(v => v / (q.a || 1)); }
+  const nbrs = q => { const out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { if (!a && !b && !c) continue; const r = cells.get(K(q.ii[0] + a, q.ii[1] + b, q.ii[2] + c)); if (r) out.push(r); } return out; };
+  // sharp: the spot faces away from the average of the spots round it (on a smooth tube, however tight, they average out to
+  // its own way; next to a boss's flank or a hole's rim they don't). Half the angle: that is what a crease of the angle gives
+  const cosA = Math.cos(ang * Math.PI / 360);
+  for (const q of L) { q.nb = nbrs(q); const m = [0, 0, 0]; for (const r of q.nb) for (let d = 0; d < 3; d++) m[d] += r.n[d] * r.a;
+    const ml = Math.hypot(...m); q.sharp = q.open || (ml > 0 && (m[0]*q.n[0] + m[1]*q.n[1] + m[2]*q.n[2]) / ml < cosA); }
+  // the smooth parts: the biggest is the surface itself; small ones closed in by sharp cells are the tops of details
+  const comp = new Map(); let nc = 0; const compA = [], compEdge = [];
+  for (const q of L) { if (q.sharp || comp.has(q)) continue; const id = nc++; let a = 0, e = false; const st = [q]; comp.set(q, id);
+    while (st.length) { const x = st.pop(); a += x.a; e = e || x.edge; for (const r of x.nb) if (!r.sharp && !comp.has(r)) { comp.set(r, id); st.push(r); } }
+    compA.push(a); compEdge.push(e); }
+  const base = compA.indexOf(Math.max(...compA, 0));
+  const inDet = q => q.sharp || (comp.get(q) !== base && compA[comp.get(q)] < 0.3 * tot);
+  // the details: sharp cells and the tops they close in, joined
+  const seen = new Set(), out = [];
+  for (const q of L) { if (seen.has(q) || !inDet(q)) continue; const cl = []; const st = [q]; seen.add(q);
+    while (st.length) { const x = st.pop(); cl.push(x); for (const r of x.nb) if (!seen.has(r) && inDet(r)) { seen.add(r); st.push(r); } }
+    let a = 0, c = [0, 0, 0], open = false, edge = false, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; const faces = [];
+    for (const x of cl) { a += x.a; for (let d = 0; d < 3; d++) { c[d] += x.c[d] * x.a; lo[d] = Math.min(lo[d], x.c[d]); hi[d] = Math.max(hi[d], x.c[d]); } open = open || x.open; edge = edge || x.edge; faces.push(...x.faces); }
+    const ext = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) + cs;
+    if (a < 3 || ext < 2.2 || a > 0.3 * tot) continue; // a speck (noise) or most of the decal (not a detail on it)
+    detailHeight.fit = 0; const cen = c.map(v => v / a), h = open ? Infinity : detailHeight(cl, cells, K, cs, inDet, T, P), fitE = detailHeight.fit;
+    if (!(Math.abs(h) >= Math.max(DETAIL_H, 4 * fitE))) continue; // flat with the surface round it (a facet edge, a crease), or no surer than the fit round it
+    out.push({ faces, cen, area: a, open, edge, ext, h, fitE }); }
+  return out;
+}
+// how far a detail stands out of (+) or sinks into (−) the surface round it: a smooth surface (a quadric over the plane the
+// ring faces) fitted to the ring of surface up to 8 mm round it, against the detail's own corners
+const DETAIL_H = 0.5; // mm: a lower step the film just lies over
+function detailHeight(cl, cells, K, cs, inDet, T, P) {
+  // the ring: the surface from two spots out (the detail's foot stays out of it) to 8 mm round it
+  const near = new Set(cl), ring = new Set(), reach = Math.ceil(8 / cs);
+  for (const x of cl) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const r = cells.get(K(x.ii[0] + a, x.ii[1] + b, x.ii[2] + c)); if (r) near.add(r); }
+  for (const x of cl) for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) for (let c = -reach; c <= reach; c++) {
+    const r = cells.get(K(x.ii[0] + a, x.ii[1] + b, x.ii[2] + c)); if (r && !near.has(r) && !inDet(r)) ring.add(r); }
+  if (ring.size < 12) return 0;
+  // a general quadric (cylinders, ovals, cones, spheres, planes fit exactly) through the ring's points, scaled to about 1
+  const pts = [], wts = []; for (const r of ring) for (const f of r.faces) for (let k = 0; k < 3; k++) { const v = T[3*f+k]; pts.push([P[3*v], P[3*v+1], P[3*v+2]]); wts.push(1); }
+  if (pts.length > 4000) { const st = pts.length / 4000; const p2 = []; for (let i = 0; i < pts.length; i += st) p2.push(pts[Math.floor(i)]); pts.length = 0; pts.push(...p2); }
+  const o = [0, 1, 2].map(d => pts.reduce((s, p) => s + p[d], 0) / pts.length); let sc = 0; for (const p of pts) sc = Math.max(sc, Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2])); sc = 1 / (sc || 1);
+  const loc = p => [(p[0] - o[0]) * sc, (p[1] - o[1]) * sc, (p[2] - o[2]) * sc], mono = ([x, y, z]) => [x*x, y*y, z*z, x*y, x*z, y*z, x, y, z, 1];
+  const fitQ = P_ => { const M = Array.from({ length: 10 }, () => new Float64Array(10)); for (const p of P_) { const f = mono(loc(p)); for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) M[i][j] += f[i] * f[j]; } return minEig(M); };
+  let q = fitQ(pts); if (!q) return 0;
+  const val = l => mono(l).reduce((s, m, i) => s + m * q[i], 0), grad = ([x, y, z]) => [2*q[0]*x + q[3]*y + q[4]*z + q[6], 2*q[1]*y + q[3]*x + q[5]*z + q[7], 2*q[2]*z + q[4]*x + q[5]*y + q[8]];
+  const dist = p => { const l = loc(p), g = grad(l), gl = Math.hypot(...g); return gl > 1e-9 ? val(l) / gl / sc : 0; }; // signed, mm (first order)
+  // which side is out: the ring's normals
+  let nOut = [0, 0, 0]; for (const r of ring) for (let d = 0; d < 3; d++) nOut[d] += r.n[d] * r.a; const g0 = grad(loc(o.map((v, d) => v + 0))), sg = Math.sign(g0[0]*nOut[0] + g0[1]*nOut[1] + g0[2]*nOut[2]) || 1;
+  let rr = 0; for (const p of pts) rr += dist(p) ** 2; rr = Math.sqrt(rr / pts.length);
+  { const keep = pts.filter(p => Math.abs(dist(p)) <= Math.max(0.05, 2.5 * rr)); if (keep.length >= 30 && keep.length < pts.length) { const q2 = fitQ(keep); if (q2) { q = q2; rr = 0; for (const p of keep) rr += dist(p) ** 2; rr = Math.sqrt(rr / keep.length); } } } // once more without the odd points (another detail close by)
+  detailHeight.fit = rr;
+  let hi = 0, lo = 0; for (const x of cl) for (const f of x.faces) for (let k = 0; k < 3; k++) { const v = T[3*f+k], dz = sg * dist([P[3*v], P[3*v+1], P[3*v+2]]); hi = Math.max(hi, dz); lo = Math.min(lo, dz); }
+  return hi >= -lo ? hi : lo;
+}
+// the eigenvector of a symmetric matrix with the smallest eigenvalue (Jacobi rotations)
+function minEig(M0) { const n = M0.length, A = M0.map(r => Float64Array.from(r)), E = Array.from({ length: n }, (_, i) => { const r = new Float64Array(n); r[i] = 1; return r; });
+  for (let sw = 0; sw < 60; sw++) { let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-26) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) { if (Math.abs(A[p][q]) < 1e-30) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), cs = 1 / Math.sqrt(t * t + 1), sn = t * cs;
+      for (let k = 0; k < n; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = cs * a - sn * b; A[k][q] = sn * a + cs * b; }
+      for (let k = 0; k < n; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = cs * a - sn * b; A[q][k] = sn * a + cs * b; }
+      for (let k = 0; k < n; k++) { const a = E[k][p], b = E[k][q]; E[k][p] = cs * a - sn * b; E[k][q] = sn * a + cs * b; } } }
+  let m = 0; for (let i = 1; i < n; i++) if (A[i][i] < A[m][m]) m = i; return E.map(r => r[m]); }
+function gauss(A, b) { const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c]; if (Math.abs(d) < 1e-14) return null;
+    for (let r = 0; r < n; r++) if (r !== c) { const k = M[r][c] / d; for (let q = c; q <= n; q++) M[r][q] -= k * M[c][q]; } }
+  return M.map((r, i) => r[n] / r[i]); }
+// the footprint of a detail on the unwrap: the flat positions of its faces' corners
+function detailFoot(res, faces) { const out = []; for (const f of faces) for (const b of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const uv = res.uvOf(f, b); if (uv) out.push(uv); } return out; }
+// a hole round flat points: rectangle (corners rounded a little), pill or circle, off mm out; auto picks by the footprint
+function fitHole(pts, shape, off, open) {
+  const n = pts.length; if (n < 3) return null;
+  const m = [0, 0]; for (const p of pts) { m[0] += p[0] / n; m[1] += p[1] / n; }
+  let sxx = 0, sxy = 0, syy = 0; for (const p of pts) { const x = p[0] - m[0], y = p[1] - m[1]; sxx += x * x; sxy += x * y; syy += y * y; }
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), e = [Math.cos(th), Math.sin(th)], g = [-e[1], e[0]];
+  const loc = pts.map(p => { const x = p[0] - m[0], y = p[1] - m[1]; return [x * e[0] + y * e[1], x * g[0] + y * g[1]]; });
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (const [u, v] of loc) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, Lh = (u1 - u0) / 2, Wh = (v1 - v0) / 2;
+  if (shape === 'auto') { // how much of its box the footprint fills: about all of it a block, about π/4 a round or long rounded one
+    const hull = hull2(loc); let ha = 0; for (let i = 0, j = hull.length - 1; i < hull.length; j = i++) ha += (hull[j][0] + hull[i][0]) * (hull[j][1] - hull[i][1]); ha = Math.abs(ha) / 2;
+    const fill = ha / Math.max(1e-9, 4 * Lh * Wh), asp = Lh / Math.max(1e-9, Wh);
+    shape = !open && fill > 0.88 ? 'rect' : asp < 1.3 ? 'circle' : 'pill'; }
+  const ring = [], P = (u, v) => ring.push([m[0] + (cu + u) * e[0] + (cv + v) * g[0], m[1] + (cu + u) * e[1] + (cv + v) * g[1]]);
+  const arc = (x, y, r, a0, a1, k) => { for (let i = 0; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; P(x + r * Math.cos(a), y + r * Math.sin(a)); } };
+  if (shape === 'circle') { let r = 0; for (const [u, v] of loc) r = Math.max(r, Math.hypot(u - cu, v - cv)); r += off; for (let i = 0; i < 48; i++) P(r * Math.cos(2 * Math.PI * i / 48), r * Math.sin(2 * Math.PI * i / 48)); }
+  else if (shape === 'pill') { // the narrowest pill along the long side that holds every point
+    let r = 0; for (const [, v] of loc) r = Math.max(r, Math.abs(v - cv)); let a = -Infinity, b = Infinity;
+    for (const [u, v] of loc) { const s = Math.sqrt(Math.max(0, r * r - (v - cv) ** 2)); a = Math.max(a, u - cu - s); b = Math.min(b, u - cu + s); }
+    let h = Math.max(0, (a - b) / 2); const mid = (a + b) / 2; if (!(a > b)) h = 0; const R = r + off;
+    arc(mid + h, 0, R, -Math.PI / 2, Math.PI / 2, 16); arc(mid - h, 0, R, Math.PI / 2, 1.5 * Math.PI, 16); }
+  else { const a = Lh + off, b = Wh + off, rc = Math.min(1.5, 0.3 * Math.min(a, b));
+    arc(a - rc, b - rc, rc, 0, Math.PI / 2, 4); arc(-a + rc, b - rc, rc, Math.PI / 2, Math.PI, 4); arc(-a + rc, -b + rc, rc, Math.PI, 1.5 * Math.PI, 4); arc(a - rc, -b + rc, rc, 1.5 * Math.PI, 2 * Math.PI, 4); }
+  return { ring, shape, size: [2 * Lh, 2 * Wh] };
+}
+function hull2(p) { const s = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const q of s) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = s.length - 1; i >= 0; i--) { const q = s[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)); }
+// the suggestions for the decals just made
+function holeSuggest(ids) {
+  const out = [], ds = S.decals.filter(d => ids.includes(d.id) && !d.holeOf && d.closed && d.res && !d.res.error && d.res.uvOf);
+  for (const d of ds) {
+    const own = S.decals.filter(h => h.holeOf === d.id), sides = [['main', d.res]];
+    if (d.mirror && d.twin?.res && !d.twin.res.error && d.twin.res.uvOf) sides.push(['twin', d.twin.res]);
+    const found = sides.map(([w, res]) => findDetails(res, holeOpt.ang).map(x => ({ ...x, w, res })));
+    // a hole the area already has (round a bump it stopped at) is a detail too: its shape can be swapped
+    const exist = own.map(h => { const pts = h.ctrl.map(c => uvAt(d.res, c.p, c.face)).filter(Boolean); if (pts.length < 3) return null;
+      const c = [0, 1, 2].map(k => h.ctrl.reduce((s, q) => s + q.p[k], 0) / h.ctrl.length); return { hole: h, w: 'main', res: d.res, foot: pts, cen: c, ext: 0, open: false, edge: false }; }).filter(Boolean);
+    const nearHole = x => exist.some(h => dist3(h.cen, x.w === 'twin' ? reflect(x.cen) : x.cen) < 6 + (x.ext || 0) / 2);
+    const main = found[0].filter(x => !nearHole(x)), twin = (found[1] || []).filter(x => !nearHole(x));
+    // pair the two sides: a detail on both gets one mirrored hole; on one side only, a hole there only
+    for (const x of main) { const tol = Math.max(4, 0.4 * x.ext), j = twin.findIndex(y => !y.used && dist3(reflect(y.cen), x.cen) < tol); if (j >= 0) twin[j].used = true; x.side = d.mirror ? (j >= 0 ? 'both' : 'main') : 'main'; }
+    for (const y of twin) if (!y.used) y.side = 'twin';
+    for (const x of [...main, ...twin.filter(y => !y.used), ...exist.map(h => ({ ...h, side: d.mirror ? 'both' : 'main' }))]) {
+      const foot = x.foot || detailFoot(x.res, x.faces);
+    if (!x.hole) { // a crease line along the tube, a shaped tube's edge: long and thin, part of the shape, not a detail on it
+      const ft = fitHole(foot, 'rect', 0, false), [l, w] = ft ? ft.size : [0, 0]; if (!ft || l > 60 || (l > 25 && l > 4 * w)) continue; }
+    out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, on: !x.edge }); }
+  }
+  out.forEach((x, i) => x.no = i + 1);
+  return out;
+}
+// each suggestion's outline on the frame, for the shape and offset set
+function holeShape(x) {
+  const f = fitHole(x.foot, holeOpt.shape, holeOpt.off, x.open); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
+  const tri = flatTris(x.res), r3 = f.ring.map(uv => flatTo3(tri, uv));
+  if (r3.some(h => !h)) { x.why = 'edge'; return; } // the hole would reach past the decal's edge
+  x.why = null; x.ring3 = r3.map(h => ({ p: h.point, face: h.face, type: 'corner' }));
+}
+let holeObj = null, holePins = null;
+function renderHoleSug() {
+  if (holeObj) { scene.remove(holeObj); holeObj.children.forEach(disposeObj); holeObj = null; }
+  holePins?.remove(); holePins = null;
+  const H = S.holeSug; if (!H || S.mode !== 'area') { wake?.(100); return; }
+  const grp = new THREE.Group(), k = hOff() * 2.5;
+  for (const x of H.dets) { if (!x.on || !x.ring3) continue; const pts = x.ring3.map(q => offsetPt(q.p, q.face, k));
+    grp.add(fatLine(pts, true, lineMat('#FF9F0A', 2.5, 1, true))); grp.add(fatLine(pts, true, lineMat('#FF9F0A', 1.5, 0.45, false))); }
+  grp.children.forEach(o => o.renderOrder = 13); scene.add(grp); holeObj = grp;
+  holePins = document.createElement('div'); holePins.className = 'detpins';
+  holePins.innerHTML = H.dets.map(x => `<button type="button" class="detpin${x.on ? '' : ' off'}${x.why ? ' hand' : ''}" data-i="${x.no - 1}" title="${esc(x.why ? tr('Too close to the edge for a hole: cut round it by hand') : x.on ? tr('Click to leave this one out') : tr('Click to cut round this one'))}">${x.why ? '!' : x.no}</button>`).join('');
+  document.body.append(holePins); placeHolePins();
+  holePins.addEventListener('click', e => { const b = e.target.closest('.detpin'); if (!b) return; const x = H.dets[+b.dataset.i]; if (!x || x.why) return; x.on = !x.on; renderHoleSug(); updateUI(); });
+  wake?.(100);
+}
+function placeHolePins() { const H = S.holeSug; if (!holePins || !H) return; camera.updateMatrixWorld(); const cv = renderer.domElement.getBoundingClientRect();
+  holePins.querySelectorAll('.detpin').forEach(b => { const x = H.dets[+b.dataset.i], q = screenOf(x.cen), X = Math.round(cv.left + q.x), Y = Math.round(cv.top + q.y);
+    b.hidden = true; b.style.left = X + 'px'; b.style.top = Y + 'px'; // shown only where the model shows (not under a panel or the card)
+    b.hidden = !(q.z < 1 && X > cv.left && X < cv.right && Y > cv.top && Y < cv.bottom && document.elementFromPoint(X, Y) === renderer.domElement); }); }
+function holeSugStart(ids) {
+  if (!S.model) return; setBusy(tr('Looking for details…'));
+  setTimeout(() => { let dets = []; try { dets = holeSuggest(ids); } catch (e) { console.error(e); }
+    setBusy(false); if (!dets.length) { updateUI(); return; }
+    for (const x of dets) holeShape(x); for (const x of dets) if (x.why) x.on = false;
+    areaLast = null; renderArea(null); S.holeSug = { dets, ids }; renderHoleSug(); updateUI(); }, 30);
+}
+function holeSugRefit(redetect) { const H = S.holeSug; if (!H) return;
+  if (redetect) { const keep = new Map(H.dets.map(x => [x.cen.map(v => Math.round(v / 3)).join(','), x.on])); setBusy(tr('Looking for details…'));
+    setTimeout(() => { let dets = []; try { dets = holeSuggest(H.ids); } catch (e) { console.error(e); } setBusy(false);
+      for (const x of dets) { holeShape(x); const k = x.cen.map(v => Math.round(v / 3)).join(','); if (keep.has(k)) x.on = keep.get(k); if (x.why) x.on = false; }
+      H.dets = dets; renderHoleSug(); updateUI(); }, 30); return; }
+  for (const x of H.dets) { const was = x.why; holeShape(x); if (x.why) x.on = false; else if (was) x.on = true; } renderHoleSug(); updateUI(); }
+function holeSugEnd() { if (!S.holeSug) return; S.holeSug = null; renderHoleSug(); updateUI(); }
+function holeSugApply() {
+  const H = S.holeSug; if (!H) return; const use = H.dets.filter(x => x.on && x.ring3);
+  if (!use.length) { holeSugEnd(); return; }
+  pushHistory('Added holes'); const par = new Set();
+  for (const x of use) { const d = x.d; par.add(d);
+    if (x.hole) { x.hole.ctrl = x.ring3.map(c => ({ ...c, p: c.p.slice() })); x.hole.stale = false; continue; }
+    const only = d.mirror ? (x.side === 'main' ? 'main' : x.side === 'twin' ? 'twin' : undefined) : undefined;
+    const k = S.decals.filter(h => h.holeOf === d.id).length + 1;
+    const h = { id: S.nextId++, name: `${d.name} ${tr('hole')} ${k}`, color: d.color, ctrl: x.ring3.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: !!d.mirror && !only, side: d.side, holeOf: d.id, only, res: null, twin: null, obj: [] };
+    S.decals.push(h); }
+  S.holeSug = null; renderHoleSug(); setBusy('Unwrapping…');
+  setTimeout(() => { for (const d of par) { solveNow(d); for (const h of S.decals.filter(h => h.holeOf === d.id)) solveNow(h); }
+    setBusy(false); renderHandles(); renderSheet(); renderList(); updateUI(); flash(tr(use.length === 1 ? 'Added 1 hole.' : 'Added {0} holes.').replace('{0}', use.length)); }, 20);
 }
 function openPetalMenu(anchor, d) {
   document.querySelector('.combmenu')?.remove();
@@ -8622,7 +8872,17 @@ function updateUI() {
     const pend = !!S.areaPend; $('#areaApply').hidden = $('#areaCancel').hidden = !pend;
     if (pend && !kd) { $('#areaNote').hidden = false; $('#areaNote').textContent = tr('Preview: Apply keeps it, Cancel takes it away'); } else if (!pend) $('#areaNote').textContent = tr('Click a surface or a tube'); }
   if (S.mode !== 'area' && S.areaPend) areaDiscard(); // leaving the tool: only Apply keeps a preview
-  { const P = S.areaPend, card = $('#areaPrev'); card.hidden = !P || S.mode !== 'area' || !!S.busy;
+  if (S.mode !== 'area' && S.holeSug) { S.holeSug = null; renderHoleSug(); }
+  { const H = S.holeSug, card = $('#holePrev'); card.hidden = !H || S.mode !== 'area' || !!S.busy;
+    if (!card.hidden) { const on = H.dets.filter(x => x.on).length, hand = H.dets.filter(x => x.why).length, one = H.dets.filter(x => x.on && x.d.mirror && x.side !== 'both').length, ds = [...new Set(H.dets.map(x => x.d))];
+      $('#hpName').textContent = ds.map(d => d.name).join(', ');
+      $('#hpWhat').textContent = tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + ' ' + tr('Click a number to leave it out or put it back.')
+        + (one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
+        + (hand ? ' ' + tr(hand === 1 ? '1 is too close to the edge (red): cut round it by hand.' : '{0} are too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
+      card.querySelectorAll('#hpShape [data-sh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === holeOpt.shape));
+      if (document.activeElement !== $('#hpOff')) $('#hpOff').value = holeOpt.off; if (document.activeElement !== $('#hpAng')) $('#hpAng').value = holeOpt.ang;
+      $('#hpApply').disabled = !on; $('#hpApply').firstChild.textContent = tr(on === 1 ? 'Add 1 hole' : 'Add {0} holes').replace('{0}', on) + ' '; } }
+  { const P = S.areaPend, card = $('#areaPrev'); card.hidden = !P || S.mode !== 'area' || !!S.busy || !!S.holeSug;
     if (!card.hidden) { const ds = S.decals.filter(d => P.ids.includes(d.id) && !d.holeOf), d = ds[0];
       const t = ds.reduce((m, x) => Math.max(m, x.res && !x.res.error ? tensionOf(x.res).max : 0, x.twin?.res && !x.twin.res.error ? tensionOf(x.twin.res).max : 0), 0), bad = ds.find(x => x.res?.error);
       $('#apName').textContent = d ? d.name : ''; $('#apWhat').textContent = (P.what || '') + (bad ? ' ' + tr('Could not be unwrapped: {0}').replace('{0}', bad.res.error) : ' ' + tr('Peak stretch {0}%.').replace('{0}', (t * 100).toFixed(1)));
@@ -13377,7 +13637,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
-  "Stopping…": "Wird angehalten…", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Stopping…": "Wird angehalten…", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
   "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
   "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",

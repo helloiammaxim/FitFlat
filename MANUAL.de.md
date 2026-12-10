@@ -317,6 +317,16 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 - **Mit Spiegeln** bekommt auch die andere Seite den Aufkleber. Eine Fläche, die über die Mittellinie läuft, etwa eine Motorhaube, wird als ein Stück angelegt, das in der Mitte verbunden ist. Ein Rohr auf der Mittellinie (Oberrohr, Unterrohr, Sitzrohr) wird ganz umwickelt, da gibt es nichts zu spiegeln. Eine Kettenstrebe oder Sitzstrebe bekommt ihren Zwilling auf der anderen Seite. Wo sich die beiden Seiten des Modells unterscheiden (eine Bremsaufnahme an einer Gabelscheide, ein gescannter Rahmen), bekommt die andere Seite eine eigene Umwicklung aus ihrer eigenen Oberfläche, genannt „… andere Seite“.
 - Danach ist es ein gewöhnlicher Aufkleber: Punkte bearbeiten, abwickeln, schneiden.
 - **Nahtspalt**: auf einem runden Rohr der Abstand der beiden Ränder an der Naht. 0 (Standard) lässt sie aneinanderstoßen.
+- Eine Rohrumwicklung geht über Details am Rohr hinweg (eine Gewindebuchse, eine Flaschenhalter-Aufnahme, ein Schraubenloch, eine Kabeldurchführung), statt dort zu enden; an einer Verbindung endet sie weiterhin. Die Vorschau sagt, über wie viele sie hinweggegangen ist.
+
+**Löcher um Details.** Nach **Übernehmen** sucht das Flächen-Werkzeug Details auf dem neuen Decal: Buckel, Buchsen, Vertiefungen und Schraubenlöcher. Jedes bekommt ein vorgeschlagenes Loch, orange auf dem Modell umrissen und nummeriert. In der Karte, die erscheint:
+- **Form**: **Auto** (ein Block bekommt ein Rechteck, ein rundes Detail einen Kreis, ein langes eine Pille) oder für alle **Rechteck** (Ecken leicht gerundet), **Pille** oder **Kreis**.
+- **Abstand**: wie weit der Rand des Lochs vom Detail entfernt bleibt (zu Beginn 2 mm).
+- **Steiler als**: Ein Detail ist, wo die Oberfläche schärfer abknickt als dieser Winkel (zu Beginn 20°). Niedriger findet sanftere Buckel. Stufen unter 0,5 mm Höhe bleiben unberührt; die Folie liegt darüber.
+- Klicke auf eine Nummer am Modell, um dieses Detail wegzulassen oder wieder aufzunehmen.
+- Auf einem gespiegelten Decal bekommt ein Detail, das nur auf einer Seite ist, sein Loch nur dort. Details auf beiden Seiten bekommen ein gespiegeltes Loch.
+- Ein rotes **!** markiert ein Detail, das zu nah am Rand des Decals für ein Loch liegt: Schneide von Hand darum herum.
+- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt und bekommen die gewählte Form.
 
 ### Blütenblätter (gewölbte Flächen)
 

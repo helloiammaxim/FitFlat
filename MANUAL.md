@@ -317,6 +317,16 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 - **With Mirror on**, the other side gets the decal too. An area that runs across the centre line, like a bonnet, is made as one piece joined at the centre. A tube that sits on the centre line (top tube, down tube, seat tube) wraps whole, with nothing to mirror. A chainstay or seatstay gets its twin on the other side. Where the two sides of the model differ (a brake mount on one fork leg, a scanned frame), the other side gets its own wrap, worked out from its own surface, named "… other side".
 - After that it is an ordinary decal: edit its points, unwrap it, cut it.
 - **Seam gap**: on a round tube, how far apart the two edges sit at the seam. 0 (the default) lets them meet.
+- A tube wrap goes on past details on the tube (a boss, a bottle-cage mount, a screw hole, a cable port) instead of stopping at them; it still stops at a joint. The preview says how many it went past.
+
+**Holes round details.** After **Apply**, the Area tool looks for details on the new decal: bumps, bosses, recesses and screw holes. Each one gets a suggested hole, outlined in orange on the model and numbered. In the card that appears:
+- **Shape**: **Auto** (a block gets a rectangle, a round detail a circle, a long one a pill), or **Rectangle** (corners rounded a little), **Pill** or **Circle** for all of them.
+- **Offset**: how far the hole's edge stays out from the detail (2 mm to start with).
+- **Steeper than**: a detail is where the surface turns more sharply than this angle (20° to start with). Lower finds gentler bumps. Steps under 0.5 mm high are left alone; the film lies over them.
+- Click a number on the model to leave that detail out, or to put it back.
+- On a mirrored decal, a detail found on one side only gets its hole on that side only. Details on both sides get one mirrored hole.
+- A red **!** marks a detail too close to the decal's edge for a hole: cut round it by hand.
+- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, and take the shape you choose.
 
 ### Petals (domed areas)
 
