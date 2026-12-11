@@ -326,8 +326,8 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 - **Steiler als**: Ein Detail ist, wo die Oberfläche schärfer abknickt als dieser Winkel (zu Beginn 20°). Niedriger findet sanftere Buckel. Stufen unter 0,5 mm Höhe bleiben unberührt; die Folie liegt darüber.
 - Klicke auf eine Nummer am Modell, um dieses Loch einzeln einzustellen: Es wird blau, und Form, Ausrichten und Abstand in der Karte gelten nur dafür; **Weglassen** lässt es weg (**Darum herum schneiden** nimmt es wieder auf). **Alle Löcher** (oder Esc oder nochmal seine Nummer) stellt wieder alle zusammen ein; eine Einstellung für alle ersetzt, was einzelne Löcher dafür hatten.
 - Auf einem gespiegelten Decal bekommt ein Detail, das nur auf einer Seite ist, sein Loch nur dort. Details auf beiden Seiten bekommen ein gespiegeltes Loch.
-- Ein rotes **!** markiert ein Detail, das zu nah am Rand des Decals für ein Loch liegt: Schneide von Hand darum herum.
-- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt und bekommen die gewählte Form.
+- Ein rotes **!** markiert ein Detail auf der Naht oder zu nah am Rand des Decals für ein Loch: Schneide von Hand darum herum. Bei einer Rohrumwicklung weicht die Naht von selbst ein wenig aus, um ein Detail zu umgehen, durch das sie laufen würde.
+- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt, ausgegraut: Sie behalten ihren genauen Umriss, außer du klickst eines an und wählst eine Form.
 
 ### Blütenblätter (gewölbte Flächen)
 

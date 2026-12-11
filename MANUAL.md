@@ -326,8 +326,8 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 - **Steeper than**: a detail is where the surface turns more sharply than this angle (20° to start with). Lower finds gentler bumps. Steps under 0.5 mm high are left alone; the film lies over them.
 - Click a number on the model to set that hole on its own: it turns blue, and the card's Shape, Orient and Offset are for it alone; **Leave out** drops it (**Cut round it** brings it back). **All holes** (or Esc, or its number again) goes back to setting all of them; a setting changed for all holes replaces what single holes had for it.
 - On a mirrored decal, a detail found on one side only gets its hole on that side only. Details on both sides get one mirrored hole.
-- A red **!** marks a detail too close to the decal's edge for a hole: cut round it by hand.
-- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, and take the shape you choose.
+- A red **!** marks a detail on the seam or too close to the decal's edge for a hole: cut round it by hand. On a tube wrap the seam turns a little by itself to miss a detail it would run through.
+- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, greyed: they keep their exact outline unless you click one and pick a shape.
 
 ### Petals (domed areas)
 
