@@ -321,13 +321,14 @@ Folie kann über einen Zuganschlag oder eine kleine Öse am Rohr gehen, wenn sie
 
 **Löcher um Details.** Nach **Übernehmen** sucht das Flächen-Werkzeug Details auf dem neuen Decal: Buckel, Buchsen, Vertiefungen und Schraubenlöcher. Jedes bekommt ein vorgeschlagenes Loch, orange auf dem Modell umrissen und nummeriert. In der Karte, die erscheint:
 - **Form**: **Auto** (ein Block bekommt ein Rechteck, ein rundes Detail einen Kreis, ein langes eine Pille) oder für alle **Rechteck** (Ecken leicht gerundet), **Pille** oder **Kreis**.
+- **Schneiden** oder **Überglätten**: ein Loch um das Detail schneiden, oder die Folie darüber laufen lassen, als wäre es nicht da. Überglätten malt Glättfarbe auf das Decal über die Form (mit ihrem Abstand), wie das Buckel-Werkzeug auf dem Modell: Die Abwicklung führt die Oberfläche drumherum darüber hinweg, und das Modell bleibt, wie es ist. Öffnungen lassen sich nur schneiden. Überglättete Details sind grün.
 - **Abstand**: wie weit der Rand des Lochs vom Detail entfernt bleibt (zu Beginn 2 mm).
 - **Ausrichten**: **Auto** dreht jedes Loch nach der eigenen Längsseite seines Details; **X**, **Y** oder **Z** richtet die Seiten des Rechtecks oder die Länge der Pille nach dieser Achse des Modells aus (vorn–hinten, seitlich, senkrecht), auf die Oberfläche dort gelegt. Wo die Achse gerade aus der Oberfläche zeigt, bleibt dieses Loch auf Auto.
 - **Steiler als**: Ein Detail ist, wo die Oberfläche schärfer abknickt als dieser Winkel (zu Beginn 20°). Niedriger findet sanftere Buckel. Stufen unter 0,5 mm Höhe bleiben unberührt; die Folie liegt darüber.
-- Klicke auf eine Nummer am Modell, um dieses Detail wegzulassen oder wieder aufzunehmen.
+- Klicke auf eine Nummer am Modell, um dieses Loch einzeln einzustellen: Es wird blau, und Form, Ausrichten und Abstand in der Karte gelten nur dafür; **Weglassen** lässt es weg (**Darum herum schneiden** nimmt es wieder auf). **Alle Löcher** (oder Esc oder nochmal seine Nummer) stellt wieder alle zusammen ein; eine Einstellung für alle ersetzt, was einzelne Löcher dafür hatten.
 - Auf einem gespiegelten Decal bekommt ein Detail, das nur auf einer Seite ist, sein Loch nur dort. Details auf beiden Seiten bekommen ein gespiegeltes Loch.
-- Ein rotes **!** markiert ein Detail, das zu nah am Rand des Decals für ein Loch liegt: Schneide von Hand darum herum.
-- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt und bekommen die gewählte Form.
+- Ein rotes **!** markiert ein Detail auf der Naht oder zu nah am Rand des Decals für ein Loch: Schneide von Hand darum herum. Bei einer Rohrumwicklung weicht die Naht von selbst ein wenig aus, um ein Detail zu umgehen, durch das sie laufen würde.
+- **Löcher hinzufügen** (Enter) schneidet sie; **Überspringen** (Esc) lässt das Decal, wie es ist. Löcher, die die Fläche schon hatte (um Buckel, an denen sie endete), sind auch aufgeführt, ausgegraut: Sie behalten ihren genauen Umriss, außer du klickst eines an und wählst eine Form.
 
 ### Blütenblätter (gewölbte Flächen)
 

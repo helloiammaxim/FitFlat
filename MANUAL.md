@@ -321,13 +321,14 @@ Film can go over a cable stop or a small boss on a tube if it is cut to open ove
 
 **Holes round details.** After **Apply**, the Area tool looks for details on the new decal: bumps, bosses, recesses and screw holes. Each one gets a suggested hole, outlined in orange on the model and numbered. In the card that appears:
 - **Shape**: **Auto** (a block gets a rectangle, a round detail a circle, a long one a pill), or **Rectangle** (corners rounded a little), **Pill** or **Circle** for all of them.
+- **Cut** or **Smooth over**: cut a hole round the detail, or let the film run over it as if it weren't there. Smooth over paints smooth paint on the decal over the shape (with its offset), like the Bump tool does on the model: the unwrap carries the surface round it across, and the model stays as it is. Openings can only be cut. Smoothed details show green.
 - **Offset**: how far the hole's edge stays out from the detail (2 mm to start with).
 - **Orient**: **Auto** turns each hole to its detail's own long side; **X**, **Y** or **Z** lines the rectangle's sides, or the pill's length, up with that axis of the model (front to back, side to side, vertical), laid on the surface there. Where the axis points straight out of the surface, that hole stays on Auto.
 - **Steeper than**: a detail is where the surface turns more sharply than this angle (20° to start with). Lower finds gentler bumps. Steps under 0.5 mm high are left alone; the film lies over them.
-- Click a number on the model to leave that detail out, or to put it back.
+- Click a number on the model to set that hole on its own: it turns blue, and the card's Shape, Orient and Offset are for it alone; **Leave out** drops it (**Cut round it** brings it back). **All holes** (or Esc, or its number again) goes back to setting all of them; a setting changed for all holes replaces what single holes had for it.
 - On a mirrored decal, a detail found on one side only gets its hole on that side only. Details on both sides get one mirrored hole.
-- A red **!** marks a detail too close to the decal's edge for a hole: cut round it by hand.
-- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, and take the shape you choose.
+- A red **!** marks a detail on the seam or too close to the decal's edge for a hole: cut round it by hand. On a tube wrap the seam turns a little by itself to miss a detail it would run through.
+- **Add holes** (Enter) cuts them; **Skip** (Esc) leaves the decal as it is. Holes the area already had (round bumps it stopped at) are listed too, greyed: they keep their exact outline unless you click one and pick a shape.
 
 ### Petals (domed areas)
 
