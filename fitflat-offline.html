@@ -55,6 +55,7 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 .detpins{ position:fixed; inset:0; pointer-events:none; z-index:25; }
 .detpin{ all:unset; position:fixed; pointer-events:auto; cursor:pointer; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:11px; display:grid; place-items:center; font:650 12px/1 system-ui, sans-serif; background:#FF9F0A; color:#1C1C1E; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); }
 .detpin.off{ background:#8E8E93; color:#fff; }
+.detpin.smooth{ background:#30D158; color:#0B2E14; }
 .detpin.sel{ background:#0A84FF; color:#fff; box-shadow:0 0 0 2px #fff, 0 0 0 5px rgba(10,132,255,.35), 0 2px 8px rgba(0,0,0,.3); }
 .holeprev .hpall{ all:unset; cursor:pointer; color:var(--accent); font-weight:600; margin-right:4px; }
 .holeprev .hpall::before{ content:'‹ '; }
@@ -1131,6 +1132,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
             <button type="button" data-sh="rect" title="Rectangle (corners rounded a little)" aria-label="Rectangle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="14" height="9" rx="1.5"/></svg></button>
             <button type="button" data-sh="pill" title="Pill" aria-label="Pill"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="15" height="9" rx="4.5"/></svg></button>
             <button type="button" data-sh="circle" title="Circle" aria-label="Circle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="7" r="5.2"/></svg></button></div>
+            <span class="seg" id="hpMode" aria-label="What to do"><button type="button" data-mode="cut" title="Cut a hole round it">Cut</button><button type="button" data-mode="smooth" title="The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings">Smooth over</button></span>
             <span class="hpor">Orient <span class="seg" id="hpDir" aria-label="Orient"><button type="button" data-dir="auto" title="Each hole follows its detail's own long side">Auto</button><button type="button" data-dir="x" class="axx" title="Sides along the X axis (front to back)">X</button><button type="button" data-dir="y" class="axy" title="Sides along the Y axis (side to side)">Y</button><button type="button" data-dir="z" class="axz" title="Sides along the Z axis (vertical)">Z</button></span></span>
             <label title="How far the hole's edge stays out from the detail">Offset <input type="number" id="hpOff" min="0" max="20" step="0.5"> mm</label>
             <button type="button" class="btn" id="hpOn" hidden></button>
@@ -17894,6 +17896,7 @@ function holeSet(k, v) { const H = S.holeSug; if (!H) return;
   if (H.sel) { H.sel.opt = { ...(H.sel.opt || {}), [k]: v }; holeSugRefit(false, H.sel); return; }
   holeOpt[k] = v; saveHoleOpt(); for (const x of H.dets) if (x.opt) delete x.opt[k]; holeSugRefit(); }
 $('#hpDir').addEventListener('click', e => { const b = e.target.closest('[data-dir]'); if (b) holeSet('dir', b.dataset.dir); });
+$('#hpMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && !b.disabled) holeSet('mode', b.dataset.mode); });
 $('#hpShape').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (b) holeSet('shape', b.dataset.sh); });
 $('#hpOff').addEventListener('change', e => { const v = +e.target.value; if (v >= 0) holeSet('off', Math.min(20, v)); });
 $('#hpAll').addEventListener('click', () => { const H = S.holeSug; if (!H) return; H.sel = null; renderHoleSug(); updateUI(); });
@@ -18790,7 +18793,7 @@ function areaMake(hit) {
 // with whatever those turns close in (the top of a boss). Round each one a hole is suggested: a rectangle (its corners
 // rounded a little), a pill or a circle, the offset out from it, fitted on the decal's unwrap so the hole has that shape on
 // the film. On a mirrored decal a detail found on one side only gets its hole on that side only
-const HOLE_DEF = { shape: 'auto', off: 2, ang: 20, dir: 'auto', v: 1 };
+const HOLE_DEF = { shape: 'auto', off: 2, ang: 20, dir: 'auto', mode: 'cut', v: 1 };
 const holeOpt = (() => { try { const o = JSON.parse(localStorage.getItem('fitflat-holes') || 'null'); if (o && o.v === 1) return { ...HOLE_DEF, ...o }; } catch (e) {} return { ...HOLE_DEF }; })();
 const saveHoleOpt = () => { try { localStorage.setItem('fitflat-holes', JSON.stringify(holeOpt)); } catch (e) {} };
 S.holeSug = null; // { dets, ids }
@@ -18981,13 +18984,13 @@ function holeDirUV(x, ax) {
   const l = Math.hypot(...acc); return used && l > 0.3 * used ? [acc[0] / l, acc[1] / l] : null;
 }
 // a hole's own settings (set with its number selected) over those for all
-const holeOpts = x => ({ shape: holeOpt.shape, off: holeOpt.off, dir: holeOpt.dir, ...(x.opt || {}) });
+const holeOpts = x => { const o = { shape: holeOpt.shape, off: holeOpt.off, dir: holeOpt.dir, mode: holeOpt.mode, ...(x.opt || {}) }; if (x.open || x.hole) o.mode = 'cut'; return o; }; // an opening (or a hole already cut) has no surface to smooth over
 function holeShape(x) {
   const o = holeOpts(x), dir = o.dir !== 'auto' ? holeDirUV(x, o.dir) : null;
   const f = fitHole(x.foot, o.shape, o.off, x.open, dir); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
   let r3;
-  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); r3 = f.ring.map(([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + u / x.T.m)); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
-  else { const tri = flatTris(x.res); r3 = f.ring.map(uv => flatTo3(tri, uv)); }
+  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); x.to3 = ([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + u / x.T.m); r3 = f.ring.map(x.to3); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
+  else { const tri = flatTris(x.res); x.to3 = uv => flatTo3(tri, uv); r3 = f.ring.map(x.to3); }
   if (r3.some(h => !h)) { x.why = 'edge'; return; } // the hole would reach past the decal's edge
   // or across it: a detail on the seam (or at an edge) needs a notch, not a hole
   { const own = x.w === 'twin' ? twinCtrl(x.d) : x.d.ctrl; let L;
@@ -19005,11 +19008,11 @@ function renderHoleSug() {
   holePins?.remove(); holePins = null;
   const H = S.holeSug; if (!H || S.mode !== 'area') { wake?.(100); return; }
   const grp = new THREE.Group(), k = hOff() * 2.5;
-  for (const x of H.dets) { if (!x.ring3 || (!x.on && H.sel !== x)) continue; const pts = x.ring3.map(q => offsetPt(q.p, q.face, k)), col = H.sel === x ? '#0A84FF' : '#FF9F0A', w = H.sel === x ? 3.5 : 2.5;
+  for (const x of H.dets) { if (!x.ring3 || (!x.on && H.sel !== x)) continue; const pts = x.ring3.map(q => offsetPt(q.p, q.face, k)), col = H.sel === x ? '#0A84FF' : holeOpts(x).mode === 'smooth' ? '#30D158' : '#FF9F0A', w = H.sel === x ? 3.5 : 2.5;
     grp.add(fatLine(pts, true, lineMat(col, w, x.on ? 1 : 0.5, true))); grp.add(fatLine(pts, true, lineMat(col, 1.5, 0.45, false))); }
   grp.children.forEach(o => o.renderOrder = 13); scene.add(grp); holeObj = grp;
   holePins = document.createElement('div'); holePins.className = 'detpins';
-  holePins.innerHTML = H.dets.map(x => `<button type="button" class="detpin${x.on ? '' : ' off'}${x.why ? ' hand' : ''}${H.sel === x ? ' sel' : ''}" data-i="${x.no - 1}" aria-pressed="${H.sel === x}" title="${esc(x.why === 'seam' ? tr('On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again') : x.why ? tr('Too close to the edge for a hole: cut round it by hand') : H.sel === x ? tr('Back to all holes') : tr('Set this hole on its own'))}">${x.why ? '!' : x.no}</button>`).join('');
+  holePins.innerHTML = H.dets.map(x => `<button type="button" class="detpin${x.on ? '' : ' off'}${x.why ? ' hand' : ''}${H.sel === x ? ' sel' : ''}${x.on && !x.why && holeOpts(x).mode === 'smooth' ? ' smooth' : ''}" data-i="${x.no - 1}" aria-pressed="${H.sel === x}" title="${esc(x.why === 'seam' ? tr('On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again') : x.why ? tr('Too close to the edge for a hole: cut round it by hand') : H.sel === x ? tr('Back to all holes') : tr('Set this hole on its own'))}">${x.why ? '!' : x.no}</button>`).join('');
   document.body.append(holePins); placeHolePins();
   holePins.addEventListener('click', e => { const b = e.target.closest('.detpin'); if (!b) return; const x = H.dets[+b.dataset.i]; if (!x || x.why) return; H.sel = H.sel === x ? null : x; renderHoleSug(); updateUI(); });
   wake?.(100);
@@ -19034,11 +19037,22 @@ function holeSugRefit(redetect, only) { const H = S.holeSug; if (!H) return;
       H.dets = dets; H.sel = sel; renderHoleSug(); updateUI(); }, 30); return; }
   for (const x of (only ? [only] : H.dets)) { const was = x.why; holeShape(x); if (x.why) x.on = false; else if (was) x.on = true; } renderHoleSug(); updateUI(); }
 function holeSugEnd() { if (!S.holeSug) return; S.holeSug = null; renderHoleSug(); updateUI(); }
+// "smooth over": the shape (with its offset) as smooth paint on the decal, so its unwrap runs across the detail as if it
+// weren't there (the surface round it carried over). Dabs about 2 mm apart over the inside, in the main side's coordinates
+function holeDabs(x) {
+  const R = x.fit.ring, n = R.length, g = 2; let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (const [u, v] of R) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const inside = (u, v) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const pts = [...R]; for (let u = u0 + g / 2; u < u1; u += g) for (let v = v0 + g / 2; v < v1; v += g) if (inside(u, v)) pts.push([u, v]);
+  const out = []; for (const q of pts) { const h = x.to3(q); if (!h) continue; const p = x.w === 'twin' ? reflect(h.point) : h.point; out.push([+p[0].toFixed(3), +p[1].toFixed(3), +p[2].toFixed(3), g * 0.9]); }
+  return out;
+}
 function holeSugApply() {
   const H = S.holeSug; if (!H) return; const use = H.dets.filter(x => x.on && x.ring3);
   if (!use.length) { holeSugEnd(); return; }
-  pushHistory('Added holes'); const par = new Set();
+  pushHistory('Added holes'); const par = new Set(); let nCut = 0, nSmooth = 0;
   for (const x of use) { const d = x.d; par.add(d);
+    if (holeOpts(x).mode === 'smooth') { d.mask = [...(d.mask || []), ...holeDabs(x)]; nSmooth++; continue; }
+    nCut++;
     if (x.hole) { x.hole.ctrl = x.ring3.map(c => ({ ...c, p: c.p.slice() })); x.hole.stale = false; continue; }
     const only = d.mirror ? (x.side === 'main' ? 'main' : x.side === 'twin' ? 'twin' : undefined) : undefined;
     const k = S.decals.filter(h => h.holeOf === d.id).length + 1;
@@ -19046,7 +19060,8 @@ function holeSugApply() {
     S.decals.push(h); }
   S.holeSug = null; renderHoleSug(); setBusy('Unwrapping…');
   setTimeout(() => { for (const d of par) { solveNow(d); for (const h of S.decals.filter(h => h.holeOf === d.id)) solveNow(h); }
-    setBusy(false); renderHandles(); renderSheet(); renderList(); updateUI(); flash(tr(use.length === 1 ? 'Added 1 hole.' : 'Added {0} holes.').replace('{0}', use.length)); }, 20);
+    setBusy(false); renderHandles(); renderSheet(); renderList(); updateUI(); renderMasks?.();
+    flash([nCut ? tr(nCut === 1 ? 'Added 1 hole.' : 'Added {0} holes.').replace('{0}', nCut) : '', nSmooth ? tr(nSmooth === 1 ? 'Smoothed over 1 detail.' : 'Smoothed over {0} details.').replace('{0}', nSmooth) : ''].filter(Boolean).join(' ')); }, 20);
 }
 function openPetalMenu(anchor, d) {
   document.querySelector('.combmenu')?.remove();
@@ -19167,9 +19182,11 @@ function updateUI() {
         + (!X && one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
         + (!X && hand ? ' ' + tr(hand === 1 ? '1 is on the seam or too close to the edge (red): cut round it by hand.' : '{0} are on the seam or too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
       card.querySelectorAll('#hpShape [data-sh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === o.shape));
+      card.querySelectorAll('#hpMode [data-mode]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.mode === o.mode); b.disabled = b.dataset.mode === 'smooth' && !!X && (X.open || !!X.hole); });
       card.querySelectorAll('#hpDir [data-dir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dir === o.dir)); $('#hpDir').closest('.hpor').classList.toggle('dim', o.shape === 'circle');
       if (document.activeElement !== $('#hpOff')) $('#hpOff').value = o.off; if (document.activeElement !== $('#hpAng')) $('#hpAng').value = holeOpt.ang;
-      $('#hpApply').disabled = !on; $('#hpApply').firstChild.textContent = tr(on === 1 ? 'Add 1 hole' : 'Add {0} holes').replace('{0}', on) + ' '; } }
+      { const use = H.dets.filter(x => x.on && x.ring3), ns = use.filter(x => holeOpts(x).mode === 'smooth').length, nc = use.length - ns;
+        $('#hpApply').disabled = !use.length; $('#hpApply').firstChild.textContent = (ns && nc ? tr('Cut {0}, smooth {1}').replace('{0}', nc).replace('{1}', ns) : ns ? tr(ns === 1 ? 'Smooth over 1' : 'Smooth over {0}').replace('{0}', ns) : tr(nc === 1 ? 'Add 1 hole' : 'Add {0} holes').replace('{0}', nc)) + ' '; } } }
   { const P = S.areaPend, card = $('#areaPrev'); card.hidden = !P || S.mode !== 'area' || !!S.busy || !!S.holeSug;
     if (!card.hidden) { const ds = S.decals.filter(d => P.ids.includes(d.id) && !d.holeOf), d = ds[0];
       const t = ds.reduce((m, x) => Math.max(m, x.res && !x.res.error ? tensionOf(x.res).max : 0, x.twin?.res && !x.twin.res.error ? tensionOf(x.twin.res).max : 0), 0), bad = ds.find(x => x.res?.error);
@@ -23925,7 +23942,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
-  "Stopping…": "Wird angehalten…", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Stopping…": "Wird angehalten…", "Smooth over": "Überglätten", "Cut a hole round it": "Ein Loch darum herum schneiden", "The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings": "Die Folie läuft darüber, als wäre es nicht da (Glättfarbe auf dem Decal, wie das Buckel-Werkzeug auf dem Modell). Nicht für Öffnungen", "Cut {0}, smooth {1}": "{0} schneiden, {1} glätten", "Smooth over 1": "1 überglätten", "Smooth over {0}": "{0} überglätten", "Smoothed over 1 detail.": "1 Detail überglättet.", "Smoothed over {0} details.": "{0} Details überglättet.", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
   "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
   "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",
