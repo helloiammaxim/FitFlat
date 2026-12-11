@@ -2321,6 +2321,34 @@ const Core = (() => {
     };
     go(Array.from({ length: n }, (_, i) => i)); return out;
   }
+  // the same split, measured along the mesh instead of in space (George–Liu): the part is cut at the middle level of a walk
+  // from one end of it to the other. On a curved piece (a tube) a straight cut in space crosses it twice; this one only once
+  function ndOrderG(n, adjS, adj) {
+    const out = new Int32Array(n), stamp = new Int32Array(n).fill(-1), lev = new Int32Array(n), q = new Int32Array(n); let o = 0, id = 0;
+    // walk from s over the part (stamp me); what it reaches gets stamp me + 1, listed in q[0..t) by level
+    const bfs = (s, me) => { let h = 0, t = 0; q[t++] = s; lev[s] = 0; stamp[s] = me + 1;
+      while (h < t) { const v = q[h++]; for (let p = adjS[v]; p < adjS[v+1]; p++) { const w = adj[p]; if (stamp[w] === me) { stamp[w] = me + 1; lev[w] = lev[v] + 1; q[t++] = w; } } }
+      return t; };
+    const emit = list => { for (const v of list) out[o++] = v; };
+    const go = list => {
+      if (list.length <= 48) { emit(list); return; }
+      const me = 3 * (id++); for (const v of list) stamp[v] = me;
+      let t = bfs(list[0], me);
+      if (t < list.length) { // not one piece: each piece on its own
+        const A = Array.from(q.subarray(0, t)), B = list.filter(v => stamp[v] === me); for (const v of list) stamp[v] = -1; go(A); go(B); return; }
+      const a = q[t - 1]; for (const v of list) stamp[v] = me;
+      t = bfs(a, me); const L = lev[q[t - 1]];
+      if (L < 3) { for (const v of list) stamp[v] = -1; emit(list); return; }
+      const sl = lev[q[t >> 1]], A = [], B = [], sep = [];
+      for (let i = 0; i < t; i++) { const v = q[i], l = lev[v];
+        if (l < sl) A.push(v); else if (l > sl) B.push(v);
+        else { let cut = false; for (let p = adjS[v]; p < adjS[v+1]; p++) { const w = adj[p]; if (stamp[w] === me + 1 && lev[w] > sl) { cut = true; break; } } (cut ? sep : A).push(v); } }
+      for (const v of list) stamp[v] = -1;
+      go(A); go(B); emit(sep); // the line between the halves last
+    };
+    go(Array.from({ length: n }, (_, i) => i));
+    return out;
+  }
   // adjacency (CSR) from an edge list [i, j, w, i, j, w, …]
   function edgeAdj(n, E) {
     const adjS = new Int32Array(n + 1); for (let q = 0; q < E.length; q += 3) { adjS[E[q] + 1]++; adjS[E[q+1] + 1]++; }
@@ -2593,7 +2621,7 @@ const Core = (() => {
     const zero = new Float64Array(N2);
     // one order of the vertices for both solves: the piece split in halves again and again (see cholFactor)
     const vX = new Float64Array(3 * n); for (let i = 0; i < n; i++) { const g = gv[i] * 3; vX[3*i] = P[g]; vX[3*i+1] = P[g+1]; vX[3*i+2] = P[g+2]; }
-    const { adjS, adj } = edgeAdj(n, E0), vOrd = ndOrder(n, adjS, adj, vX);
+    const { adjS, adj } = edgeAdj(n, E0), vOrd = ndOrderG(n, adjS, adj); void vX;
     let lscmF = null; {
       const ne = E0.length / 3, Ei = new Int32Array(2 * ne + 2 * bnd.length), Ej = new Int32Array(Ei.length), Ev = new Float64Array(Ei.length); let q = 0;
       for (let e = 0; e < E0.length; e += 3) { const i = E0[e], j = E0[e+1], w = E0[e+2]; Ei[q] = i; Ej[q] = j; Ev[q++] = -w; Ei[q] = n + i; Ej[q] = n + j; Ev[q++] = -w; }
@@ -2610,7 +2638,7 @@ const Core = (() => {
     // --- ARAP ---
     let E1 = buildEdges(true);
     const dg = new Float64Array(n);
-    let arapF = null, arapStale = true; // the factor of the matrix below, made again whenever its weights change
+    let arapF = null, arapStale = true, arapF0 = null; // the factor of the matrix below, made again whenever its weights change (arapF0: with no edge held softly)
     const arapFactor = () => { const ne = E1.length / 3, Ei = new Int32Array(ne), Ej = new Int32Array(ne), Ev = new Float64Array(ne);
       for (let e = 0, q = 0; e < E1.length; e += 3, q++) { Ei[q] = E1[e]; Ej[q] = E1[e+1]; Ev[q] = -E1[e+2]; } return cholFactor(n, dg, Ei, Ej, Ev, freeA, vOrd); };
     const setDg = () => { arapStale = true; dg.fill(0); for (let q = 0; q < E1.length; q += 3) { dg[E1[q]] += E1[q+2]; dg[E1[q+1]] += E1[q+2]; } for (let i = 0; i < n; i++) if (!(dg[i] > 1e-12)) dg[i] = 1; };
@@ -2720,7 +2748,7 @@ const Core = (() => {
         cgSolve(applyLD, dgD, rD, xD, freeD, 1e-7, 1200);
         expandD(xD); for (let i = 0; i < n; i++) { u[i] = xD[i]; v[i] = xD[n + i]; }
       } else {
-      if (arapStale) { arapF = arapFactor(); arapStale = false; }
+      if (arapStale) { arapF = arapFactor(); arapStale = false; if (!arapF0 && arapF && !relaxB.size) arapF0 = arapF; }
       if (arapF) { arapF(bu, u); arapF(bv, v); }
       else { cgSolve(applyL, dg, bu, u, freeA, 1e-7, 600); cgSolve(applyL, dg, bv, v, freeA, 1e-7, 600); }
       }
@@ -2753,7 +2781,7 @@ const Core = (() => {
       const E = (a+d)/2, F = (a-d)/2, G = (c+b)/2, H = (c-b)/2, Q = Math.hypot(E,H), R = Math.hypot(F,G); worst = Math.max(worst, Math.abs(Q+R-1), Math.abs(Math.abs(Q-R)-1)); } return { fl, worst }; };
     runArap(lo < 1);
     if (lo < 1) { const q1 = quality(); if (q1.fl > 0 || q1.worst > 0.5) { // pulling tight went wrong on this piece: unwrap it again the plain way and keep the better one
-      const u1 = u.slice(), v1 = v.slice(); u.set(u0); v.set(v0); sxF.fill(-1); edgeR.clear(); if (relaxB.size) { relaxB.clear(); E1 = buildEdges(true); setDg(); if (dartV.length) for (let i = 0; i < n; i++) { dgD[i] = dg[i]; dgD[n + i] = dg[i]; } }
+      const u1 = u.slice(), v1 = v.slice(); u.set(u0); v.set(v0); sxF.fill(-1); edgeR.clear(); if (relaxB.size) { relaxB.clear(); E1 = buildEdges(true); setDg(); if (dartV.length) for (let i = 0; i < n; i++) { dgD[i] = dg[i]; dgD[n + i] = dg[i]; } if (arapF0) { arapF = arapF0; arapStale = false; } }
       runArap(false); const q2 = quality(); if (q2.fl > q1.fl || (q2.fl === q1.fl && q2.worst >= q1.worst)) { u.set(u1); v.set(v1); } } }
     // stretch per face
     const stretch = new Float64Array(m), sv = new Float64Array(m * 2); let flips = 0;
@@ -7578,6 +7606,7 @@ function addCurve(d, ctrl, res, preview, faint) {
         if (ring.length >= 3) { rings.push([ring]); const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]); holeBox.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]); } }
       if (rings.length) { try { outl = polygonClipping.difference(outl, ...rings); } catch (e) {} } }
     const core = res.coreFaces ? new Set(res.coreFaces) : null;
+    const clipTri = outl ? outlineTiles(outl) : null;
     const nearHole = U => holeBox.some(b => Math.max(U[0][0], U[1][0], U[2][0]) >= b[0] && Math.min(U[0][0], U[1][0], U[2][0]) <= b[2] && Math.max(U[0][1], U[1][1], U[2][1]) >= b[1] && Math.min(U[0][1], U[1][1], U[2][1]) <= b[3]);
     const vf = [], vb = []; // each corner's face and where in it (for an image on the decal)
     const pushTri = (A, B, C, c, f, bs) => { pos.push(...A, ...B, ...C); if (Array.isArray(c)) { for (const k of c) col.push(k[0], k[1], k[2]); } else for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b);
@@ -7595,7 +7624,7 @@ function addCurve(d, ctrl, res, preview, faint) {
       const dt = (U[1][0]-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(U[1][1]-U[0][1]); if (Math.abs(dt) < 1e-14) continue;
       const bary = ([x, y]) => { const b1 = ((x-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(y-U[0][1])) / dt, b2 = ((U[1][0]-U[0][0])*(y-U[0][1]) - (x-U[0][0])*(U[1][1]-U[0][1])) / dt; return [1 - b1 - b2, b1, b2]; };
       const to3 = p => { const [b0, b1, b2] = bary(p); return [0, 1, 2].map(k => b0*V[0][k] + b1*V[1][k] + b2*V[2][k]); };
-      let parts; try { parts = polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], outl); } catch (e) { pushTri(V[0], V[1], V[2], c, f); continue; }
+      let parts; try { parts = clipTri(U); } catch (e) { pushTri(V[0], V[1], V[2], c, f); continue; }
       for (const poly of parts) {
         const rings = poly.map(r => r.slice(0, -1)), tris = THREE.ShapeUtils.triangulateShape(rings[0].map(p => new THREE.Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new THREE.Vector2(p[0], p[1]))));
         const all = rings.flat();
@@ -7607,6 +7636,31 @@ function addCurve(d, ctrl, res, preview, faint) {
     addFill(d, fp, fcol, faint); if (!S.showStretch && d.art) addArtMesh(d, res, faint, fp, fvf, fvb);
   }
   return samples;
+}
+// a face the outline runs through is cut to it: against the whole outline (thousands of points) that cost seconds on a long
+// wrap, so the outline is cut into tiles (a quadtree, each tile made when first needed) and a face is cut only against the
+// piece of outline in the smallest tile that holds it
+function outlineTiles(outl) {
+  if (typeof outl[0]?.[0]?.[0] === 'number') outl = [outl]; // one polygon (its rings) or several
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const poly of outl) for (const ring of poly) for (const p of ring) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  const pad = Math.max(x1 - x0, y1 - y0, 1e-9) * 0.01; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const nPts = mp => { let k = 0; for (const poly of mp) for (const ring of poly) k += ring.length; return k; };
+  const root = { x0, y0, x1, y1, mp: outl, n: nPts(outl), kids: null, depth: 0 };
+  const kid = (nd, q) => { if (!nd.kids) nd.kids = [null, null, null, null];
+    if (!nd.kids[q]) { const mx = (nd.x0 + nd.x1) / 2, my = (nd.y0 + nd.y1) / 2, r = { x0: q & 1 ? mx : nd.x0, x1: q & 1 ? nd.x1 : mx, y0: q & 2 ? my : nd.y0, y1: q & 2 ? nd.y1 : my };
+      const mp = nd.mp.length ? polygonClipping.intersection(nd.mp, [[[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1], [r.x0, r.y0]]]) : [];
+      nd.kids[q] = { ...r, mp, n: nPts(mp), kids: null, depth: nd.depth + 1 }; }
+    return nd.kids[q]; };
+  return U => {
+    const bx0 = Math.min(U[0][0], U[1][0], U[2][0]), bx1 = Math.max(U[0][0], U[1][0], U[2][0]), by0 = Math.min(U[0][1], U[1][1], U[2][1]), by1 = Math.max(U[0][1], U[1][1], U[2][1]);
+    let nd = root;
+    while (nd.n > 40 && nd.depth < 14) { const mx = (nd.x0 + nd.x1) / 2, my = (nd.y0 + nd.y1) / 2;
+      const qx = bx1 <= mx ? 0 : bx0 >= mx ? 1 : -1, qy = by1 <= my ? 0 : by0 >= my ? 2 : -1; if (qx < 0 || qy < 0) break;
+      nd = kid(nd, qx + qy); }
+    if (!nd.mp.length) return [];
+    return polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], nd.mp);
+  };
 }
 function addFill(d, pos, col, faint) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));

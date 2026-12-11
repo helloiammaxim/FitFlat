@@ -52,6 +52,9 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 .holeprev .hprow input{ width:54px; margin:0 4px; color:var(--ink); background:var(--gpill, var(--fill)); border:0; border-radius:8px; padding:4px 6px; box-shadow:inset 0 0 0 .5px var(--gedge, rgba(0,0,0,.12)); font:inherit; font-variant-numeric:tabular-nums; }
 .holeprev .hpor{ display:inline-flex; align-items:center; gap:6px; }
 .holeprev .hpor.dim{ opacity:.45; } /* a circle has no sides to turn */
+.axesgiz{ position:fixed; z-index:6; border-radius:50%; background:color-mix(in srgb, var(--surface, #1c1c1e) 35%, transparent); }
+.axesgiz:hover{ background:color-mix(in srgb, var(--surface, #1c1c1e) 60%, transparent); }
+.axesgiz[hidden]{ display:none; }
 .detpins{ position:fixed; inset:0; pointer-events:none; z-index:25; }
 .detpin{ all:unset; position:fixed; pointer-events:auto; cursor:pointer; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:11px; display:grid; place-items:center; font:650 12px/1 system-ui, sans-serif; background:#FF9F0A; color:#1C1C1E; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); }
 .detpin.off{ background:#8E8E93; color:#fff; }
@@ -1103,7 +1106,7 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <option value="draw">Drawing</option><option value="edit">Editing</option><option value="clean">Clean</option>
         <option disabled>──────</option><option value="keep" title="Keep the current arrangement as the layout shown">Keep current…</option>
       </select></div>
-      <div class="trow"><span>Axes</span><label class="tsw" title="Show the model's X, Y and Z axes in the view (red, green, blue)"><input type="checkbox" id="axesSw" role="switch" aria-label="Show the axes in the view"><i></i></label></div>
+      <div class="trow"><span>Axes</span><label class="tsw" title="Show the axes in the top right corner of the view (X red, Y green, Z blue); click one to look along it"><input type="checkbox" id="axesSw" role="switch" aria-label="Show the axes in the view"><i></i></label></div>
       </section>
       <section class="tsec" aria-label="Mouse and keys"><h3>Mouse and keys</h3>
       <div class="trow"><span>Navigation</span><div class="seg" id="navMode" role="group" aria-label="Navigation"><button data-nav="fitflat" aria-pressed="true" title="Drag the background to turn, right-drag to slide, scroll to zoom">FitFlat</button><button data-nav="blender" aria-pressed="false" title="Like Blender: middle mouse turns, Shift + middle slides, scroll zooms; Alt + left = middle">Blender</button></div></div>
@@ -12507,6 +12510,34 @@ const Core = (() => {
     };
     go(Array.from({ length: n }, (_, i) => i)); return out;
   }
+  // the same split, measured along the mesh instead of in space (George–Liu): the part is cut at the middle level of a walk
+  // from one end of it to the other. On a curved piece (a tube) a straight cut in space crosses it twice; this one only once
+  function ndOrderG(n, adjS, adj) {
+    const out = new Int32Array(n), stamp = new Int32Array(n).fill(-1), lev = new Int32Array(n), q = new Int32Array(n); let o = 0, id = 0;
+    // walk from s over the part (stamp me); what it reaches gets stamp me + 1, listed in q[0..t) by level
+    const bfs = (s, me) => { let h = 0, t = 0; q[t++] = s; lev[s] = 0; stamp[s] = me + 1;
+      while (h < t) { const v = q[h++]; for (let p = adjS[v]; p < adjS[v+1]; p++) { const w = adj[p]; if (stamp[w] === me) { stamp[w] = me + 1; lev[w] = lev[v] + 1; q[t++] = w; } } }
+      return t; };
+    const emit = list => { for (const v of list) out[o++] = v; };
+    const go = list => {
+      if (list.length <= 48) { emit(list); return; }
+      const me = 3 * (id++); for (const v of list) stamp[v] = me;
+      let t = bfs(list[0], me);
+      if (t < list.length) { // not one piece: each piece on its own
+        const A = Array.from(q.subarray(0, t)), B = list.filter(v => stamp[v] === me); for (const v of list) stamp[v] = -1; go(A); go(B); return; }
+      const a = q[t - 1]; for (const v of list) stamp[v] = me;
+      t = bfs(a, me); const L = lev[q[t - 1]];
+      if (L < 3) { for (const v of list) stamp[v] = -1; emit(list); return; }
+      const sl = lev[q[t >> 1]], A = [], B = [], sep = [];
+      for (let i = 0; i < t; i++) { const v = q[i], l = lev[v];
+        if (l < sl) A.push(v); else if (l > sl) B.push(v);
+        else { let cut = false; for (let p = adjS[v]; p < adjS[v+1]; p++) { const w = adj[p]; if (stamp[w] === me + 1 && lev[w] > sl) { cut = true; break; } } (cut ? sep : A).push(v); } }
+      for (const v of list) stamp[v] = -1;
+      go(A); go(B); emit(sep); // the line between the halves last
+    };
+    go(Array.from({ length: n }, (_, i) => i));
+    return out;
+  }
   // adjacency (CSR) from an edge list [i, j, w, i, j, w, …]
   function edgeAdj(n, E) {
     const adjS = new Int32Array(n + 1); for (let q = 0; q < E.length; q += 3) { adjS[E[q] + 1]++; adjS[E[q+1] + 1]++; }
@@ -12779,7 +12810,7 @@ const Core = (() => {
     const zero = new Float64Array(N2);
     // one order of the vertices for both solves: the piece split in halves again and again (see cholFactor)
     const vX = new Float64Array(3 * n); for (let i = 0; i < n; i++) { const g = gv[i] * 3; vX[3*i] = P[g]; vX[3*i+1] = P[g+1]; vX[3*i+2] = P[g+2]; }
-    const { adjS, adj } = edgeAdj(n, E0), vOrd = ndOrder(n, adjS, adj, vX);
+    const { adjS, adj } = edgeAdj(n, E0), vOrd = ndOrderG(n, adjS, adj); void vX;
     let lscmF = null; {
       const ne = E0.length / 3, Ei = new Int32Array(2 * ne + 2 * bnd.length), Ej = new Int32Array(Ei.length), Ev = new Float64Array(Ei.length); let q = 0;
       for (let e = 0; e < E0.length; e += 3) { const i = E0[e], j = E0[e+1], w = E0[e+2]; Ei[q] = i; Ej[q] = j; Ev[q++] = -w; Ei[q] = n + i; Ej[q] = n + j; Ev[q++] = -w; }
@@ -12796,7 +12827,7 @@ const Core = (() => {
     // --- ARAP ---
     let E1 = buildEdges(true);
     const dg = new Float64Array(n);
-    let arapF = null, arapStale = true; // the factor of the matrix below, made again whenever its weights change
+    let arapF = null, arapStale = true, arapF0 = null; // the factor of the matrix below, made again whenever its weights change (arapF0: with no edge held softly)
     const arapFactor = () => { const ne = E1.length / 3, Ei = new Int32Array(ne), Ej = new Int32Array(ne), Ev = new Float64Array(ne);
       for (let e = 0, q = 0; e < E1.length; e += 3, q++) { Ei[q] = E1[e]; Ej[q] = E1[e+1]; Ev[q] = -E1[e+2]; } return cholFactor(n, dg, Ei, Ej, Ev, freeA, vOrd); };
     const setDg = () => { arapStale = true; dg.fill(0); for (let q = 0; q < E1.length; q += 3) { dg[E1[q]] += E1[q+2]; dg[E1[q+1]] += E1[q+2]; } for (let i = 0; i < n; i++) if (!(dg[i] > 1e-12)) dg[i] = 1; };
@@ -12906,7 +12937,7 @@ const Core = (() => {
         cgSolve(applyLD, dgD, rD, xD, freeD, 1e-7, 1200);
         expandD(xD); for (let i = 0; i < n; i++) { u[i] = xD[i]; v[i] = xD[n + i]; }
       } else {
-      if (arapStale) { arapF = arapFactor(); arapStale = false; }
+      if (arapStale) { arapF = arapFactor(); arapStale = false; if (!arapF0 && arapF && !relaxB.size) arapF0 = arapF; }
       if (arapF) { arapF(bu, u); arapF(bv, v); }
       else { cgSolve(applyL, dg, bu, u, freeA, 1e-7, 600); cgSolve(applyL, dg, bv, v, freeA, 1e-7, 600); }
       }
@@ -12939,7 +12970,7 @@ const Core = (() => {
       const E = (a+d)/2, F = (a-d)/2, G = (c+b)/2, H = (c-b)/2, Q = Math.hypot(E,H), R = Math.hypot(F,G); worst = Math.max(worst, Math.abs(Q+R-1), Math.abs(Math.abs(Q-R)-1)); } return { fl, worst }; };
     runArap(lo < 1);
     if (lo < 1) { const q1 = quality(); if (q1.fl > 0 || q1.worst > 0.5) { // pulling tight went wrong on this piece: unwrap it again the plain way and keep the better one
-      const u1 = u.slice(), v1 = v.slice(); u.set(u0); v.set(v0); sxF.fill(-1); edgeR.clear(); if (relaxB.size) { relaxB.clear(); E1 = buildEdges(true); setDg(); if (dartV.length) for (let i = 0; i < n; i++) { dgD[i] = dg[i]; dgD[n + i] = dg[i]; } }
+      const u1 = u.slice(), v1 = v.slice(); u.set(u0); v.set(v0); sxF.fill(-1); edgeR.clear(); if (relaxB.size) { relaxB.clear(); E1 = buildEdges(true); setDg(); if (dartV.length) for (let i = 0; i < n; i++) { dgD[i] = dg[i]; dgD[n + i] = dg[i]; } if (arapF0) { arapF = arapF0; arapStale = false; } }
       runArap(false); const q2 = quality(); if (q2.fl > q1.fl || (q2.fl === q1.fl && q2.worst >= q1.worst)) { u.set(u1); v.set(v1); } } }
     // stretch per face
     const stretch = new Float64Array(m), sv = new Float64Array(m * 2); let flips = 0;
@@ -14204,7 +14235,7 @@ new MutationObserver(() => wake(600)).observe(document.body, { subtree: true, ch
 (function loop(){ const now = performance.now(); if (tween) { wake(); tween(); } controls.update();
   let pressing = false; try { pressing = !!press; } catch (e) {} // press is declared further down
   if (now > awakeUntil && !S.busy && !pressing && now - lastDraw < 1000) { requestAnimationFrame(loop); return; } lastDraw = now;
-  syncOrtho(); if (typeof drawKnifeOverlay === 'function') { drawKnifeOverlay(); drawViewLineOverlay(); try { drawGizmo(); drawSeamMarks(); drawReliefMarks(); drawCutMarks(); } catch (e) {} } if (typeof renderGrid === 'function' && S.grid?.show && S.grid.plane === 'auto') renderGrid();
+  syncOrtho(); if (typeof drawKnifeOverlay === 'function') { drawKnifeOverlay(); drawViewLineOverlay(); try { drawGizmo(); drawAxesGizmo(); drawSeamMarks(); drawReliefMarks(); drawCutMarks(); } catch (e) {} } if (typeof renderGrid === 'function' && S.grid?.show && S.grid.plane === 'auto') renderGrid();
   if (S.model && !camera.isOrthographicCamera) { const dd = camera.position.distanceTo(controls.target); const nn = Math.max(0.05, dd * 0.01); if (Math.abs(camera.near - nn) > nn * 0.2) { camera.near = nn; camera.updateProjectionMatrix(); } } renderer.render(scene, camera); requestAnimationFrame(loop); })();
 
 // ---------- model ----------
@@ -15548,7 +15579,7 @@ function setFrameBuilder(on) {
 }
 { let on = false; try { on = localStorage.getItem('fitflat-framebuilder') === '1'; } catch (e) {} setFrameBuilder(on); }
 $('#axesSw').checked = S.showAxes;
-$('#axesSw').addEventListener('change', e => { S.showAxes = e.target.checked; try { if (S.showAxes) localStorage.setItem('fitflat-axes', '1'); else localStorage.removeItem('fitflat-axes'); } catch (x) {} renderAxes(); });
+$('#axesSw').addEventListener('change', e => { S.showAxes = e.target.checked; try { localStorage.setItem('fitflat-axes', S.showAxes ? '1' : '0'); } catch (x) {} renderAxes(); });
 $('#fbSw').addEventListener('change', e => { setFrameBuilder(e.target.checked); if (e.target.checked && !S.model) demoFrame(); flash(e.target.checked ? 'Frame builder on.' : 'Frame builder off. Turn it back on in Settings.'); });
 if (Object.keys(USER_KEYS).length) setTimeout(applyKeyLabels, 0);
 KEY_CTX.place = () => !!S.placing; KEY_CTX.knife = () => S.mode === 'knife'; KEY_CTX.notch = () => !!S.notch?.on;
@@ -17692,27 +17723,35 @@ function fatLine(pts, closed, mat) {
   const g = new THREE.LineGeometry(); g.setPositions(arr);
   const l = new THREE.Line2(g, mat); l.computeLineDistances(); return l;
 }
-// ---------- the model's axes in the view (Settings › Look › Axes) ----------
-// X front to back (red), Y side to side (green), Z up (blue), the way FitFlat names them (Move, Size along, Orient), drawn
-// through the model's origin a little past the model each way, the + end labelled. If the origin lies far off the model
-// (a file placed somewhere odd), they start at the model's lowest, rearmost corner instead
-let axesObj = null; S.showAxes = (() => { try { return localStorage.getItem('fitflat-axes') === '1'; } catch (e) { return false; } })();
-function renderAxes() {
-  if (axesObj) { scene.remove(axesObj); axesObj.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); axesObj = null; }
-  if (!S.showAxes || !modelMesh) { wake?.(100); return; }
-  const bb = new THREE.Box3().setFromObject(modelMesh), size = bb.getSize(new THREE.Vector3()), L = size.length() * 0.42, o = new THREE.Vector3();
-  if (!bb.clone().expandByScalar(size.length() * 0.5).containsPoint(o)) o.copy(bb.min);
-  const g = new THREE.Group(), axes = [['X', AXIS_V.x, '#FF3B30'], ['Y', AXIS_V.y, '#34C759'], ['Z', AXIS_V.z, '#0A84FF']];
-  for (const [name, v, col] of axes) { const d = new THREE.Vector3(...v);
-    const pos = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthTest: false }), neg = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.3, depthTest: false });
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([o, o.clone().addScaledVector(d, L)]), pos));
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([o, o.clone().addScaledVector(d, -L)]), neg));
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); cx.fillStyle = col; cx.beginPath(); cx.arc(32, 32, 26, 0, 2 * Math.PI); cx.fill();
-    cx.fillStyle = '#fff'; cx.font = '600 34px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(name, 32, 34);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, sizeAttenuation: false }));
-    sp.scale.set(0.035, 0.035, 1); sp.position.copy(o.clone().addScaledVector(d, L)); g.add(sp); }
-  g.traverse(x => x.renderOrder = 20); scene.add(g); axesObj = g; wake?.(100);
+// ---------- the axes in the view's corner (Settings › Look › Axes), as in Blender ----------
+// A small dial top right of the view that turns with the camera: X front to back (red), Y side to side (green), Z up (blue),
+// the + ends labelled, the − ends faint. Clicking an end looks along that axis (as Numpad 1 / 3 / 7 do)
+S.showAxes = (() => { try { return localStorage.getItem('fitflat-axes') !== '0'; } catch (e) { return true; } })();
+let axesCv = null, axesHot = [];
+const AXES_DEF = [['X', AXIS_V.x, '#FF3B30', [0, 1]], ['Y', AXIS_V.y, '#34C759', [2, -1]], ['Z', AXIS_V.z, '#0A84FF', [1, 1]]];
+function renderAxes() { if (!S.showAxes && axesCv) { axesCv.remove(); axesCv = null; } wake?.(100); }
+function drawAxesGizmo() {
+  if (!S.showAxes || !S.model) { if (axesCv) axesCv.hidden = true; return; }
+  if (!axesCv) { axesCv = document.createElement('canvas'); axesCv.className = 'axesgiz'; axesCv.setAttribute('role', 'img'); axesCv.setAttribute('aria-label', tr('Axes: click one to look along it'));
+    document.body.append(axesCv);
+    axesCv.addEventListener('pointermove', e => { const h = axesPick(e); axesCv.style.cursor = h ? 'pointer' : 'default'; axesCv.title = h ? tr('Look along {0}').replace('{0}', (h.neg ? '−' : '') + h.name) : ''; });
+    axesCv.addEventListener('click', e => { const h = axesPick(e); if (h) axisView(h.view[0], h.neg ? -h.view[1] : h.view[1]); }); }
+  // top right of the view: under the bars, left of the side panel when it stands there
+  const rail = document.querySelector('#railPanel')?.getBoundingClientRect(), pan = document.querySelector('aside.panel'), pr = pan && pan.offsetParent && getComputedStyle(pan).display !== 'none' ? pan.getBoundingClientRect() : null;
+  const S0 = 88, right = pr && pr.left > innerWidth / 2 && pr.width > 0 ? pr.left - 10 : innerWidth - 14, top = rail ? rail.top : 110;
+  axesCv.hidden = false; const dpr = devicePixelRatio || 1; if (axesCv.width !== S0 * dpr) { axesCv.width = axesCv.height = S0 * dpr; axesCv.style.width = axesCv.style.height = S0 + 'px'; }
+  axesCv.style.left = Math.round(right - S0) + 'px'; axesCv.style.top = Math.round(top) + 'px';
+  const cx = axesCv.getContext('2d'), q = camera.quaternion.clone().invert(), R = S0 / 2 - 13, c = S0 / 2;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, S0, S0);
+  const pts = []; for (const [name, v, col, view] of AXES_DEF) for (const neg of [false, true]) { const d = new THREE.Vector3(...v).multiplyScalar(neg ? -1 : 1).applyQuaternion(q); pts.push({ name, col, view, neg, x: c + d.x * R, y: c - d.y * R, z: d.z }); }
+  pts.sort((a, b) => a.z - b.z); axesHot = pts;
+  for (const p of pts) { if (!p.neg) { cx.strokeStyle = p.col; cx.lineWidth = 2; cx.globalAlpha = 0.85; cx.beginPath(); cx.moveTo(c, c); cx.lineTo(p.x, p.y); cx.stroke(); }
+    cx.globalAlpha = p.neg ? 0.45 : 1; cx.fillStyle = p.col; cx.beginPath(); cx.arc(p.x, p.y, p.neg ? 6 : 9, 0, 2 * Math.PI); cx.fill();
+    if (!p.neg) { cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.font = '700 11px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(p.name, p.x, p.y + 0.5); } }
+  cx.globalAlpha = 1;
 }
+function axesPick(e) { const r = axesCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
+  for (const p of axesHot) { const d = Math.hypot(p.x - x, p.y - y); if (d < (p.neg ? 8 : 11) && (!best || p.z > best.z)) best = p; } return best; }
 function disposeObj(o) { decalGroup.remove(o); scene.remove(o); o.geometry?.dispose(); if (o.material) { lineMats.delete(o.material); o.material.dispose(); } }
 function fineStep() { return Math.min(Math.min(S.model.L, S.model.topo.medianEdge) * 0.4, 1.2); }
 
@@ -17756,6 +17795,7 @@ function addCurve(d, ctrl, res, preview, faint) {
         if (ring.length >= 3) { rings.push([ring]); const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]); holeBox.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]); } }
       if (rings.length) { try { outl = polygonClipping.difference(outl, ...rings); } catch (e) {} } }
     const core = res.coreFaces ? new Set(res.coreFaces) : null;
+    const clipTri = outl ? outlineTiles(outl) : null;
     const nearHole = U => holeBox.some(b => Math.max(U[0][0], U[1][0], U[2][0]) >= b[0] && Math.min(U[0][0], U[1][0], U[2][0]) <= b[2] && Math.max(U[0][1], U[1][1], U[2][1]) >= b[1] && Math.min(U[0][1], U[1][1], U[2][1]) <= b[3]);
     const vf = [], vb = []; // each corner's face and where in it (for an image on the decal)
     const pushTri = (A, B, C, c, f, bs) => { pos.push(...A, ...B, ...C); if (Array.isArray(c)) { for (const k of c) col.push(k[0], k[1], k[2]); } else for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b);
@@ -17773,7 +17813,7 @@ function addCurve(d, ctrl, res, preview, faint) {
       const dt = (U[1][0]-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(U[1][1]-U[0][1]); if (Math.abs(dt) < 1e-14) continue;
       const bary = ([x, y]) => { const b1 = ((x-U[0][0])*(U[2][1]-U[0][1]) - (U[2][0]-U[0][0])*(y-U[0][1])) / dt, b2 = ((U[1][0]-U[0][0])*(y-U[0][1]) - (x-U[0][0])*(U[1][1]-U[0][1])) / dt; return [1 - b1 - b2, b1, b2]; };
       const to3 = p => { const [b0, b1, b2] = bary(p); return [0, 1, 2].map(k => b0*V[0][k] + b1*V[1][k] + b2*V[2][k]); };
-      let parts; try { parts = polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], outl); } catch (e) { pushTri(V[0], V[1], V[2], c, f); continue; }
+      let parts; try { parts = clipTri(U); } catch (e) { pushTri(V[0], V[1], V[2], c, f); continue; }
       for (const poly of parts) {
         const rings = poly.map(r => r.slice(0, -1)), tris = THREE.ShapeUtils.triangulateShape(rings[0].map(p => new THREE.Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new THREE.Vector2(p[0], p[1]))));
         const all = rings.flat();
@@ -17785,6 +17825,31 @@ function addCurve(d, ctrl, res, preview, faint) {
     addFill(d, fp, fcol, faint); if (!S.showStretch && d.art) addArtMesh(d, res, faint, fp, fvf, fvb);
   }
   return samples;
+}
+// a face the outline runs through is cut to it: against the whole outline (thousands of points) that cost seconds on a long
+// wrap, so the outline is cut into tiles (a quadtree, each tile made when first needed) and a face is cut only against the
+// piece of outline in the smallest tile that holds it
+function outlineTiles(outl) {
+  if (typeof outl[0]?.[0]?.[0] === 'number') outl = [outl]; // one polygon (its rings) or several
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const poly of outl) for (const ring of poly) for (const p of ring) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  const pad = Math.max(x1 - x0, y1 - y0, 1e-9) * 0.01; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const nPts = mp => { let k = 0; for (const poly of mp) for (const ring of poly) k += ring.length; return k; };
+  const root = { x0, y0, x1, y1, mp: outl, n: nPts(outl), kids: null, depth: 0 };
+  const kid = (nd, q) => { if (!nd.kids) nd.kids = [null, null, null, null];
+    if (!nd.kids[q]) { const mx = (nd.x0 + nd.x1) / 2, my = (nd.y0 + nd.y1) / 2, r = { x0: q & 1 ? mx : nd.x0, x1: q & 1 ? nd.x1 : mx, y0: q & 2 ? my : nd.y0, y1: q & 2 ? nd.y1 : my };
+      const mp = nd.mp.length ? polygonClipping.intersection(nd.mp, [[[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1], [r.x0, r.y0]]]) : [];
+      nd.kids[q] = { ...r, mp, n: nPts(mp), kids: null, depth: nd.depth + 1 }; }
+    return nd.kids[q]; };
+  return U => {
+    const bx0 = Math.min(U[0][0], U[1][0], U[2][0]), bx1 = Math.max(U[0][0], U[1][0], U[2][0]), by0 = Math.min(U[0][1], U[1][1], U[2][1]), by1 = Math.max(U[0][1], U[1][1], U[2][1]);
+    let nd = root;
+    while (nd.n > 40 && nd.depth < 14) { const mx = (nd.x0 + nd.x1) / 2, my = (nd.y0 + nd.y1) / 2;
+      const qx = bx1 <= mx ? 0 : bx0 >= mx ? 1 : -1, qy = by1 <= my ? 0 : by0 >= my ? 2 : -1; if (qx < 0 || qy < 0) break;
+      nd = kid(nd, qx + qy); }
+    if (!nd.mp.length) return [];
+    return polygonClipping.intersection([[U[0], U[1], U[2], U[0]]], nd.mp);
+  };
 }
 function addFill(d, pos, col, faint) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -18816,7 +18881,7 @@ function areaMake(hit) {
     S.decals.push(h); holes.push(h); }
   areaLast = null; renderArea(null);
   setBusy('Unwrapping…');
-  setTimeout(() => {
+  setTimeout(() => { const t0 = performance.now();
     solveNow(d); for (const h of holes) solveNow(h);
     // a wrap is the tube itself: if the outline came out as everything else instead, take the other side of it
     const tubeSide = (x, pa) => { if (!x || !pa?.area) return; const A = S.model.topo.area, ar = r => { let t = 0; for (const f of r?.insideSet || []) t += A[f]; return t; };
@@ -18834,6 +18899,7 @@ function areaMake(hit) {
     setBusy(false); renderHandles(); renderSheet(); renderList();
     const nDet = plan.kind === 'tube' ? (plan.tb?.dets || []).filter(x => { const sv = x.map(c => c[0]); return Math.max(...sv) > plan.use[0].s && Math.min(...sv) < plan.use[plan.use.length - 1].s; }).length : 0;
     S.areaPend.what = plan.kind === 'tube' ? tr('Wrap {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (plan.seamMoved ? ' ' + tr('The seam turns a little to miss a detail.') : '') + (nDet ? ' ' + tr(nDet === 1 ? 'Goes past 1 detail: holes round it come after Apply.' : 'Goes past {0} details: holes round them come after Apply.').replace('{0}', nDet) : '') + (other ? ' ' + tr('The other side got its own wrap.') : d.mirror ? ' ' + tr('Mirrored to the other side.') : '') : tr('Surface up to its edges.') + (d.mirror ? ' ' + tr('Mirrored to the other side.') : '');
+    S.areaPend.what += ' ' + tr('Unwrapped in {0} s.').replace('{0}', ((performance.now() - t0) / 1000).toFixed(1)); // how long it took, so a slow machine (or a slow spot) shows
     updateUI();
     S.areaPend.msg = (plan.kind === 'tube' ? tr('Tube wrap added: {0} mm long. {1}.').replace('{0}', Math.round(plan.len)).replace('{1}', tr(SEAM_WHY[plan.seamWhy] || 'Seam underneath')) + (other ? ' ' + tr('The other side differs a little, so it got its own wrap.') : '') : tr('Area added. Switch to Edit to adjust its points.'));
   }, 20);
@@ -19074,11 +19140,11 @@ function placeHolePins() { const H = S.holeSug; if (!holePins || !H) return; cam
     b.hidden = !(q.z < 1 && X > cv.left && X < cv.right && Y > cv.top && Y < cv.bottom && document.elementFromPoint(X, Y) === renderer.domElement); }); }
 function holeSugStart(ids) {
   if (!S.model) return; setBusy(tr('Looking for details…'));
-  setTimeout(() => { let dets = []; try { dets = holeSuggest(ids); } catch (e) { console.error(e); }
+  setTimeout(() => { let dets = []; const t0 = performance.now(); try { dets = holeSuggest(ids); } catch (e) { console.error(e); }
     setBusy(false); if (!dets.length) { updateUI(); return; }
     for (const x of dets) holeShape(x); dets = dets.filter(x => !(x.open && x.why === 'edge')); dets.forEach((x, i) => x.no = i + 1); for (const x of dets) if (x.why) x.on = false; // a gap in the mesh at the edge: the part's border, nothing to cut round
     if (!dets.length) { updateUI(); return; }
-    areaLast = null; renderArea(null); S.holeSug = { dets, ids }; renderHoleSug(); updateUI(); }, 30);
+    areaLast = null; renderArea(null); S.holeSug = { dets, ids, ms: performance.now() - t0 }; renderHoleSug(); updateUI(); }, 30);
 }
 function holeSugRefit(redetect, only) { const H = S.holeSug; if (!H) return;
   if (redetect) { const keep = new Map(H.dets.map(x => [x.cen.map(v => Math.round(v / 3)).join(','), x])); setBusy(tr('Looking for details…'));
@@ -19231,7 +19297,7 @@ function updateUI() {
       if (X) { $('#hpOn').textContent = tr(X.on ? 'Leave out' : 'Cut round it'); $('#hpOn').setAttribute('aria-pressed', !X.on); }
       $('#hpName').textContent = X ? tr('Hole {0}').replace('{0}', X.no) : ds.map(d => d.name).join(', ');
       if (X) $('#hpWhat').textContent = ' ' + (X.fit ? tr('{0} × {1} mm detail.').replace('{0}', X.fit.size[0].toFixed(0)).replace('{1}', X.fit.size[1].toFixed(0)) : '') + (X.d.mirror && X.side !== 'both' ? ' ' + tr('On one side only.') : '') + (X.on ? '' : ' ' + tr('Left out.'));
-      else $('#hpWhat').textContent = tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + ' ' + tr('Click a number to set that hole on its own.')
+      else $('#hpWhat').textContent = tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + (H.ms != null ? ' ' + tr('({0} s)').replace('{0}', (H.ms / 1000).toFixed(1)) : '') + ' ' + tr('Click a number to set that hole on its own.')
         + (!X && one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
         + (!X && hand ? ' ' + tr(hand === 1 ? '1 is on the seam or too close to the edge (red): cut round it by hand.' : '{0} are on the seam or too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
       card.querySelectorAll('#hpShape [data-sh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === o.shape));
@@ -23995,7 +24061,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
-  "Stopping…": "Wird angehalten…", "Axes": "Achsen", "Show the model's X, Y and Z axes in the view (red, green, blue)": "Die Achsen X, Y und Z des Modells in der Ansicht zeigen (rot, grün, blau)", "Show the axes in the view": "Die Achsen in der Ansicht zeigen", "Smooth over": "Überglätten", "Cut a hole round it": "Ein Loch darum herum schneiden", "The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings": "Die Folie läuft darüber, als wäre es nicht da (Glättfarbe auf dem Decal, wie das Buckel-Werkzeug auf dem Modell). Nicht für Öffnungen", "Cut {0}, smooth {1}": "{0} schneiden, {1} glätten", "Smooth over 1": "1 überglätten", "Smooth over {0}": "{0} überglätten", "Smoothed over 1 detail.": "1 Detail überglättet.", "Smoothed over {0} details.": "{0} Details überglättet.", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Stopping…": "Wird angehalten…", "Unwrapped in {0} s.": "In {0} s abgewickelt.", "({0} s)": "({0} s)", "Axes": "Achsen", "Show the axes in the top right corner of the view (X red, Y green, Z blue); click one to look along it": "Die Achsen oben rechts in der Ansicht zeigen (X rot, Y grün, Z blau); klicke eine an, um entlang ihr zu schauen", "Axes: click one to look along it": "Achsen: klicke eine an, um entlang ihr zu schauen", "Look along {0}": "Entlang {0} schauen", "Show the axes in the view": "Die Achsen in der Ansicht zeigen", "Smooth over": "Überglätten", "Cut a hole round it": "Ein Loch darum herum schneiden", "The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings": "Die Folie läuft darüber, als wäre es nicht da (Glättfarbe auf dem Decal, wie das Buckel-Werkzeug auf dem Modell). Nicht für Öffnungen", "Cut {0}, smooth {1}": "{0} schneiden, {1} glätten", "Smooth over 1": "1 überglätten", "Smooth over {0}": "{0} überglätten", "Smoothed over 1 detail.": "1 Detail überglättet.", "Smoothed over {0} details.": "{0} Details überglättet.", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
   "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
   "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",
