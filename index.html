@@ -8717,6 +8717,14 @@ function areaMake(hit) {
       x.flip = !x.flip; solveNow(x); const a2 = ar(x.res); if (!x.res || x.res.error || Math.abs(Math.log((a2 || 1e-9) / pa.area)) > Math.abs(Math.log((a1 || 1e-9) / pa.area))) { x.flip = !x.flip; solveNow(x); } };
     if (plan.kind === 'tube') tubeSide(d, plan);
     if (other) { solveNow(other); tubeSide(other, other._plan); delete other._plan; }
+    // the mirrored copy can't be unwrapped well on the other side (it differs there under the seam: the brake mount on one
+    // fork leg, and the copy fails or comes out far more stretched): that side gets its own wrap instead, found and seamed
+    // there, as when the outlines differ
+    const tw = d.twin?.res, bad = tw && (tw.error || (d.res && !d.res.error && tw.stretchMax > Math.max(0.1, 3 * d.res.stretchMax)));
+    if (d.mirror && bad && plan.kind === 'tube' && !other && mirrorPlane()) { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+      if (p2?.kind === 'tube') { d.mirror = false; d.twin = null; for (const h of holes) h.mirror = false;
+        other = { id: S.nextId++, name: `${nm} ${id} ${tr('other side')}`, color: d.color, ctrl: p2.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [], _tube: p2.tb };
+        S.decals.push(other); solveNow(d); for (const h of holes) solveNow(h); solveNow(other); tubeSide(other, p2); } }
     // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
     // (by the area inside the outline: a whole panel made as its own mesh has only a thin rim outside the outline, also on
     // the same surface, so which faces belong to it says nothing; the clicked area's size does)
@@ -8760,7 +8768,7 @@ function findDetails(res, ang) {
   // its own way; next to a boss's flank or a hole's rim they don't). Half the angle: that is what a crease of the angle gives
   const cosA = Math.cos(ang * Math.PI / 360);
   for (const q of L) { q.nb = nbrs(q); const m = [0, 0, 0]; for (const r of q.nb) for (let d = 0; d < 3; d++) m[d] += r.n[d] * r.a;
-    const ml = Math.hypot(...m); q.sharp = q.open || (ml > 0 && (m[0]*q.n[0] + m[1]*q.n[1] + m[2]*q.n[2]) / ml < cosA); }
+    const ml = Math.hypot(...m), cd = ml > 0 ? (m[0]*q.n[0] + m[1]*q.n[1] + m[2]*q.n[2]) / ml : 1; q.dev = Math.acos(Math.max(-1, Math.min(1, cd))) * 360 / Math.PI; q.sharp = q.open || (ml > 0 && cd < cosA); } // dev: as the crease angle it gives
   // the smooth parts: the biggest is the surface itself; small ones closed in by sharp cells are the tops of details
   const comp = new Map(); let nc = 0; const compA = [], compEdge = [];
   for (const q of L) { if (q.sharp || comp.has(q)) continue; const id = nc++; let a = 0, e = false; const st = [q]; comp.set(q, id);
@@ -8782,7 +8790,14 @@ function findDetails(res, ang) {
     let cxx = 0, cxy = 0, cxz = 0, cyy = 0, cyz = 0, czz = 0; for (const x of cl) { const d = [x.c[0] - cen[0], x.c[1] - cen[1], x.c[2] - cen[2]], w = x.a; cxx += w*d[0]*d[0]; cxy += w*d[0]*d[1]; cxz += w*d[0]*d[2]; cyy += w*d[1]*d[1]; cyz += w*d[1]*d[2]; czz += w*d[2]*d[2]; }
     let ax = [1, 0, 0]; for (let it = 0; it < 30; it++) { const v = [cxx*ax[0] + cxy*ax[1] + cxz*ax[2], cxy*ax[0] + cyy*ax[1] + cyz*ax[2], cxz*ax[0] + cyz*ax[1] + czz*ax[2]], l = Math.hypot(...v); if (!(l > 0)) break; ax = v.map(q => q / l); }
     let u0 = 0, u1 = 0, wmax = 0; for (const x of cl) { const d = [x.c[0] - cen[0], x.c[1] - cen[1], x.c[2] - cen[2]], u = d[0]*ax[0] + d[1]*ax[1] + d[2]*ax[2]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); wmax = Math.max(wmax, Math.hypot(d[0] - u*ax[0], d[1] - u*ax[1], d[2] - u*ax[2])); }
-    out.push({ faces, cen, area: a, open, edge, ext, h, fitE, ax, half: (u1 - u0) / 2 + cs / 2, wid: wmax + cs / 2 }); }
+    // a "recess" that is one flat facet: a coarse CAD tube's wide flat strip sits below the round surface the ring follows
+    // (a chord under its arc), so it reads as a recess. A real one has walls; this is one plane. The share of its area
+    // in its most common plane (within 6°) says which
+    let flat = 0; { let best = 0, ta = 0; const fs = faces.length > 400 ? faces.filter((_, i) => i % Math.ceil(faces.length / 400) === 0) : faces; for (const f of faces) ta += A[f];
+      for (const g of fs) { let s = 0; for (const f of faces) if (Nf[3*f]*Nf[3*g] + Nf[3*f+1]*Nf[3*g+1] + Nf[3*f+2]*Nf[3*g+2] > 0.9945) s += A[f]; if (s > best) best = s; }
+      flat = ta > 0 ? best / ta : 0; }
+    const dv = cl.filter(x => x.sharp && !x.open).map(x => x.dev).sort((p, q) => q - p), devMax = dv[0] || 0, devTop = dv.length ? dv.slice(0, Math.max(1, Math.ceil(dv.length / 4))).reduce((t, v) => t + v, 0) / Math.max(1, Math.ceil(dv.length / 4)) : 0;
+    out.push({ faces, cen, area: a, open, edge, ext, h, fitE, ax, half: (u1 - u0) / 2 + cs / 2, wid: wmax + cs / 2, devMax, devTop, nSharp: dv.length, flat }); }
   // a groove or a crease line along the part comes out in pieces (where it is shallower, it isn't sharp enough): pieces that
   // lie end to end along the same line are one feature, and a long one is part of the shape, not a detail on it
   const par = out.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
@@ -8905,14 +8920,39 @@ function holeSuggest(ids) {
       const l = 2 * x.half, w = 2 * x.wid; if (l > 60 || (l > 25 && l > 4 * w)) continue; }
     // the footprint: round a tube in its own coordinates (along it, and round it as mm at its radius), else on the unwrap
     let foot, T = null; const F = x.F || (x.hole ? tubeFrame(d._tube, false) : null);
-    if (F) { const c = tubeLocal(F, x.cen), pts = x.faces ? x.faces.flatMap(f => [0, 1, 2].map(k => { const v = S.model.mesh.tri[3*f+k], P = S.model.mesh.pos; return [P[3*v], P[3*v+1], P[3*v+2]]; })) : x.hole.ctrl.map(q => q.p);
-      foot = pts.map(p => { const l = tubeLocal(F, p); let da = l.a - c.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [da * c.m, l.s]; }); T = { F, a0: c.a, m: c.m }; }
+    if (F) { const c = tubeLocal(F, x.cen); T = tubeArc(F, c); const pts = x.faces ? x.faces.flatMap(f => [0, 1, 2].map(k => { const v = S.model.mesh.tri[3*f+k], P = S.model.mesh.pos; return [P[3*v], P[3*v+1], P[3*v+2]]; })) : x.hole.ctrl.map(q => q.p);
+      foot = pts.map(p => { const l = tubeLocal(F, p); let da = l.a - c.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [T.u(da), l.s]; }); }
     else foot = x.foot || detailFoot(x.res, x.faces);
+    if (T && !x.hole && !x.open && alongSame(T, foot)) continue; // the tube's own shape (an aero leg's tight nose), not a detail on it
     if (!x.hole && !x.open) { const ft = fitHole(foot, 'rect', 0, false); if (ft && ft.size[0] > 15 && ft.size[0] > 3 * ft.size[1]) continue; } // a groove or crease along the part, seen in its own coordinates: a line, not a detail
-    out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, T, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, on: !x.edge && !x.hole }); } // a hole the area already has stays exact unless it is picked
+    out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, T, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, devMax: x.devMax, devTop: x.devTop, nSharp: x.nSharp, flat: x.flat, on: !x.edge && !x.hole }); } // a hole the area already has stays exact unless it is picked
   }
   out.forEach((x, i) => x.no = i + 1);
   return out;
+}
+// round a tube at a detail, in mm along its surface (not angle × the mean radius: round an aero fork leg the radius runs
+// from 8 to 22 mm, and a pill measured that way came out a lopsided blob on the part): u(da) and back, a(u), measured on
+// the outer skin round the detail's cross-section every 2°
+function tubeArc(F, c) {
+  const q = tubeAtS(F, c.s), e2 = v3cross(q.w, q.e1), N = 180, A = [], U = [0]; let prev = null;
+  for (let i = -N / 2; i <= N / 2; i++) { const a = c.a + i * 2 * Math.PI / N, h = tubeWorld(F, c.s, a), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a))), p = h ? h.point : v3.add(q.c, v3.mul(dir, q.m));
+    A.push(a - c.a); if (prev) U.push(U[U.length - 1] + v3.len(v3.sub(p, prev))); prev = p; }
+  const z = U[N / 2]; for (let i = 0; i < U.length; i++) U[i] -= z; // u = 0 at the detail
+  const lerp = (X, Y, x) => { if (x <= X[0]) return Y[0] + (x - X[0]) * (Y[1] - Y[0]) / (X[1] - X[0]); const n = X.length; if (x >= X[n - 1]) return Y[n - 1] + (x - X[n - 1]) * (Y[n - 1] - Y[n - 2]) / (X[n - 1] - X[n - 2]);
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (X[m] <= x) lo = m; else hi = m; } return Y[lo] + (x - X[lo]) * (Y[hi] - Y[lo]) / (X[hi] - X[lo]); };
+  return { F, a0: c.a, m: c.m, u: da => lerp(A, U, da), a: u => lerp(U, A, u) };
+}
+// on a tube, a detail is something the tube has there and not a little before and after it (a boss, a port). A shaped tube's
+// own form (the tight nose of an aero fork leg, where the surface fit round a spot breaks down) runs on along it: the
+// surface across the spot is what it is a few mm before and after it (taper allowed: in between, in a straight line)
+function alongSame(T, foot) {
+  let u0 = Infinity, u1 = -Infinity, s0 = Infinity, s1 = -Infinity; for (const [u, s] of foot) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); s0 = Math.min(s0, s); s1 = Math.max(s1, s); }
+  const F = T.F, sA = s0 - 6, sB = s1 + 6; if (sA < F[0].s || sB > F[F.length - 1].s) return false; // at an end of the wrap: can't tell
+  const rad = (s, a) => { const h = tubeWorld(F, s, a); if (!h) return null; const q = tubeAtS(F, s), v = v3.sub(h.point, q.c); return v3.len(v3.sub(v, v3.mul(q.w, v3.dot(v, q.w)))); };
+  let worst = 0, n = 0;
+  for (let i = 0; i <= 6; i++) { const a = T.a0 + T.a(u0 + (u1 - u0) * i / 6), rA = rad(sA, a), rB = rad(sB, a); if (rA == null || rB == null) continue;
+    for (let j = 0; j <= 4; j++) { const s = s0 + (s1 - s0) * j / 4, r = rad(s, a); if (r == null) continue; n++; worst = Math.max(worst, Math.abs(r - (rA + (rB - rA) * (s - sA) / (sB - sA)))); } }
+  return n >= 15 && worst < 0.35;
 }
 // each suggestion's outline on the frame, for the shape and offset set
 // the model axis X, Y or Z as a direction on the unwrap at a detail: the axis laid on the surface round it (the faces a
@@ -8937,12 +8977,12 @@ function holeShape(x) {
   const o = holeOpts(x), dir = o.dir !== 'auto' ? holeDirUV(x, o.dir) : null;
   const f = fitHole(x.foot, o.shape, o.off, x.open, dir); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
   let r3;
-  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); x.to3 = ([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + u / x.T.m); r3 = f.ring.map(x.to3); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
+  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); x.to3 = ([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + x.T.a(u)); r3 = f.ring.map(x.to3); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
   else { const tri = flatTris(x.res); x.to3 = uv => flatTo3(tri, uv); r3 = f.ring.map(x.to3); }
   if (r3.some(h => !h)) { x.why = 'edge'; return; } // the hole would reach past the decal's edge
   // or across it: a detail on the seam (or at an edge) needs a notch, not a hole
   { const own = x.w === 'twin' ? twinCtrl(x.d) : x.d.ctrl; let L;
-    if (x.T) L = own.map(c => { const l = tubeLocal(x.T.F, c.p); let da = l.a - x.T.a0; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [da * x.T.m, l.s]; });
+    if (x.T) L = own.map(c => { const l = tubeLocal(x.T.F, c.p); let da = l.a - x.T.a0; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [x.T.u(da), l.s]; });
     else L = own.map(c => uvAt(x.res, c.p, c.face));
     const R2 = f.ring, n = R2.length, X = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
     for (let i = 0; i < L.length && !x.why; i++) { const a = L[i], b = L[(i + 1) % L.length]; if (!a || !b || (x.T && Math.abs(a[0] - b[0]) > Math.PI * x.T.m)) continue;
@@ -9128,7 +9168,7 @@ function updateUI() {
       if (X) { $('#hpOn').textContent = tr(X.on ? 'Leave out' : 'Cut round it'); $('#hpOn').setAttribute('aria-pressed', !X.on); }
       $('#hpName').textContent = X ? tr('Hole {0}').replace('{0}', X.no) : ds.map(d => d.name).join(', ');
       if (X) $('#hpWhat').textContent = ' ' + (X.fit ? tr('{0} × {1} mm detail.').replace('{0}', X.fit.size[0].toFixed(0)).replace('{1}', X.fit.size[1].toFixed(0)) : '') + (X.d.mirror && X.side !== 'both' ? ' ' + tr('On one side only.') : '') + (X.on ? '' : ' ' + tr('Left out.'));
-      else $('#hpWhat').textContent = tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + (H.ms != null ? ' ' + tr('({0} s)').replace('{0}', (H.ms / 1000).toFixed(1)) : '') + ' ' + tr('Tick the holes to add (or click their numbers on the model); click a hole’s name to set it on its own.')
+      else $('#hpWhat').textContent = ' ' + tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + (H.ms != null ? ' ' + tr('({0} s)').replace('{0}', (H.ms / 1000).toFixed(1)) : '') + ' ' + tr('Tick the holes to add (or click their numbers on the model); click a hole’s name to set it on its own.')
         + (!X && one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
         + (!X && hand ? ' ' + tr(hand === 1 ? '1 is on the seam or too close to the edge (red): cut round it by hand.' : '{0} are on the seam or too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
       { const L = $('#hpList'); L.hidden = !!X; if (!X) { const ico = { rect: '<rect x="2" y="2.5" width="14" height="9" rx="2"/>', pill: '<rect x="1.5" y="2.5" width="15" height="9" rx="4.5"/>', circle: '<circle cx="9" cy="7" r="5.2"/>' };
