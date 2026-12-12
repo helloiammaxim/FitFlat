@@ -5779,10 +5779,12 @@ setTimeout(() => Store.get('projects', 'autosave').then(r => { if (!r || S.dirty
   setTimeout(() => { el.hidden = true; }, 60000); }).catch(() => {}), 1500);
 // autosave: a copy of the work a moment after every change, when the tab is hidden or closed, and every half minute;
 // offered again after a reload
-function autosaveNow() { if (!S.dirty || !S.source || press) return; try { const data = projectJSON(); let thumb = null; try { thumb = viewThumb(); } catch (e) {}
+function autosaveNow() { if (!S.dirty || !S.source || press) return; autoSig0 = autoSig(); try { const data = projectJSON(); let thumb = null; try { thumb = viewThumb(); } catch (e) {}
   Store.put('projects', { id: 'autosave', name: 'autosave', created: Date.now(), updated: Date.now(), thumb, frame: S.source.name, decals: S.decals.filter(d => d.closed && !d.holeOf).length, bytes: data.length, data }).catch(() => {}); } catch (e) {} }
 let autoT = 0; function autosaveSoon() { clearTimeout(autoT); autoT = setTimeout(() => { if (S.busy || press) { autosaveSoon(); return; } autosaveNow(); }, 2000); }
-setInterval(() => { if (!S.busy) autosaveNow(); }, 30000);
+// every half minute as well, but only when something changed since the last one (it writes the whole project: a second or so)
+let autoSig0 = ''; const autoSig = () => [HIST.undo.length, HIST.undo[HIST.undo.length - 1]?.t || 0, HIST.redo.length, S.decals.length, S.source?.name].join(':');
+setInterval(() => { if (!S.busy && autoSig() !== autoSig0) autosaveNow(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosaveNow(); });
 addEventListener('pagehide', autosaveNow);
 // reloading or closing with unsaved changes: the browser asks first ("Leave site?")
