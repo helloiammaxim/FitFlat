@@ -57,7 +57,19 @@ input, textarea, [contenteditable="true"], #manBody, #privacyDlg .body, .err, .s
 .axesgiz[hidden]{ display:none; }
 .detpins{ position:fixed; inset:0; pointer-events:none; z-index:25; }
 .detpin{ all:unset; position:fixed; pointer-events:auto; cursor:pointer; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:11px; display:grid; place-items:center; font:650 12px/1 system-ui, sans-serif; background:#FF9F0A; color:#1C1C1E; box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.3); }
-.detpin.off{ background:#8E8E93; color:#fff; }
+.detpin.off{ background:#8E8E93; color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 2px 8px rgba(0,0,0,.3); }
+.holeprev .hplist{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
+.holeprev .hplist[hidden]{ display:none; }
+.holeprev .hpi{ display:inline-flex; align-items:center; gap:2px; height:28px; padding:0 4px 0 8px; border-radius:14px; background:var(--gpill, var(--fill)); box-shadow:inset 0 0 0 .5px var(--gedge, rgba(0,0,0,.12)); color:var(--ink); font-size:13px; }
+.holeprev .hpi input{ width:16px; height:16px; margin:0; accent-color:#FF9F0A; cursor:pointer; }
+.holeprev .hpi.hand{ color:#FF453A; }
+.holeprev .hpi.hand input{ cursor:not-allowed; }
+.holeprev .hpi .hpn{ all:unset; cursor:pointer; padding:0 6px; height:28px; display:inline-flex; align-items:center; gap:5px; border-radius:12px; }
+.holeprev .hpi .hpn:hover{ color:var(--accent); }
+.holeprev .hpi .hpn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.holeprev .hpi .hpn svg{ opacity:.7; }
+.holeprev .hpq{ all:unset; cursor:pointer; color:var(--accent); font-size:13px; font-weight:600; padding:0 4px; }
+.holeprev .hpq:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
 .detpin.smooth{ background:#30D158; color:#0B2E14; }
 .detpin.sel{ background:#0A84FF; color:#fff; box-shadow:0 0 0 2px #fff, 0 0 0 5px rgba(10,132,255,.35), 0 2px 8px rgba(0,0,0,.3); }
 .holeprev .hpall{ all:unset; cursor:pointer; color:var(--accent); font-weight:600; margin-right:4px; }
@@ -959,7 +971,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .dhead .boolseg{ display:none; }
 :root[data-style="glass"] .topbool .combo{ display:flex; align-items:center; gap:8px; }
 :root[data-style="glass"] .topbool .combo[hidden]{ display:none; }
-:root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; }
+:root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; min-width:44px; height:36px; display:inline-grid; place-items:center; padding:0 8px; }
 :root[data-style="glass"] .row .acts .combine{ display:none !important; }
 /* Glass: the logo mark alone, no wordmark and no hover block */
 :root[data-style="glass"] .brand .bname{ display:none; }
@@ -1130,7 +1142,8 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
         <div class="apb"><button type="button" class="btn" id="apCancel" title="Take it away (Esc)">Cancel <kbd>Esc</kbd></button><button type="button" class="btn primary" id="apApply" title="Keep it (Enter)">Apply <kbd>↵</kbd></button></div>
       </div>
       <div class="areaprev holeprev" id="holePrev" role="group" aria-label="Holes round details" hidden>
-        <div class="apt"><div><span class="apk">Holes</span> <button type="button" class="hpall" id="hpAll" title="Back to setting all holes (Esc)" hidden>All holes</button> <b id="hpName"></b><span id="hpWhat"></span></div>
+        <div class="apt"><div><span class="apk">Holes</span> <button type="button" class="hpall" id="hpAll" title="Back to setting all holes (Esc)" hidden>All holes</button> <b id="hpName"></b><span id="hpWhat"></span>
+          <div class="hplist" id="hpList" role="group" aria-label="Which holes to add"></div></div>
           <div class="hprow"><div class="seg" id="hpShape" aria-label="Shape">
             <button type="button" data-sh="auto" title="Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill">Auto</button>
             <button type="button" data-sh="rect" title="Rectangle (corners rounded a little)" aria-label="Rectangle"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="14" height="9" rx="1.5"/></svg></button>
@@ -1203,8 +1216,9 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <button class="btn" id="areaCancel" title="Take the previewed decal away (Esc)" hidden>Cancel</button><button class="btn primary" id="areaApply" title="Keep the previewed decal (Enter)" hidden>Apply</button>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
-              <div class="seg" role="group" aria-label="How"><button type="button" id="bumpModeClick" aria-pressed="true" title="Click a bump to fill it and cut the film over it">Bumps</button><button type="button" id="bumpModePaint" aria-pressed="false" title="Paint over a bump on a decal: that decal's unwrap ignores the surface under the paint and follows the curve round it">Paint</button></div>
-              <label class="clip paintonly" title="The brush's radius">Brush <input type="number" id="brushR" style="width:4.4em" min="1" max="100" step="1"> mm</label>
+              <div class="seg" role="group" aria-label="How"><button type="button" id="bumpModeClick" aria-pressed="true" title="Click a bump to fill it and cut the film over it">Bumps</button><button type="button" id="bumpModePaint" aria-pressed="false" title="Flatten with a brush: paint over a bump on a decal and its unwrap ignores the surface under the paint, following the curve round it; the feathered rim blends back to the real surface">Flatten</button></div>
+              <label class="clip paintonly" title="The brush's radius">Size <input type="number" id="brushR" style="width:4.4em" min="1" max="100" step="1"> mm</label>
+              <label class="clip paintonly" title="How soft the brush's rim is: 0 is a hard edge; at 100 the flattening fades from the middle out to the rim">Feather <input type="number" id="brushF" style="width:4.4em" min="0" max="100" step="5"> %</label>
               <button class="btn tog paintonly" id="brushErase" aria-pressed="false" title="Take paint away (or hold Alt while painting)">Erase</button>
               <button class="btn paintonly" id="brushClear" title="Take all smooth paint off the selected decal">Clear</button>
               <label class="clip bumponly" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
@@ -14038,7 +14052,11 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     for (let it = 0; it < 300; it++) for (const i of list) { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += LP[3*v]; y += LP[3*v+1]; z += LP[3*v+2]; } const k = b - a || 1; LP[3*i] = x / k; LP[3*i+1] = y / k; LP[3*i+2] = z / k; }
     biLaplace(LP, N, list, ring, free);
     { const seen = new Uint8Array(gid.length); for (const i of list) { if (seen[i]) continue; const g = grow(N, i, v => free[v] && !seen[v]); for (const v of g) seen[v] = 1; quadricFill(LP, N, g, free); } }
-    const out = Float64Array.from(P); for (const i of list) { const v = gid[i]; out[3*v] = LP[3*i]; out[3*v+1] = LP[3*i+1]; out[3*v+2] = LP[3*i+2]; }
+    // a feathered brush (a dab's 5th number: the soft share of its radius) blends from the fill in its middle back to the
+    // real surface at its rim; a hard one (or none given) uses the fill right out to it
+    const soft = mask.some(m => m?.[4] > 0), wOf = p => { let w = 0; for (const m of mask) { if (!Array.isArray(m) || m.length < 4) continue; const r = m[3], f = m[4] > 0 ? Math.min(1, m[4]) : 0, d = Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]);
+      const t = f > 0 ? (r - d) / (r * f) : (d <= r ? 1 : 0); const x = Math.max(0, Math.min(1, t)), s = x * x * (3 - 2 * x); if (s > w) w = s; if (w >= 1) break; } return w; };
+    const out = Float64Array.from(P); for (const i of list) { const v = gid[i], w = soft ? wOf([P[3*v], P[3*v+1], P[3*v+2]]) : 1; for (let k = 0; k < 3; k++) out[3*v+k] = P[3*v+k] + w * (LP[3*i+k] - P[3*v+k]); }
     return { pos: out, masked: [...mf] };
   }
   function fillBumps(mesh, bumps) {
@@ -14454,8 +14472,9 @@ function bumpPress(e, x0, y0) {
 // (Core.maskFill). The model is not changed and nothing is drawn twice: the paint belongs to the decal (d.mask: brush
 // dabs [x, y, z, r] in mm; on a mirrored decal the other side gets them mirrored)
 S.brushR = 8; try { const v = +localStorage.getItem('decal-studio-brush'); if (v > 0) S.brushR = v; } catch (e) {}
-S.bumpPaint = false; S.brushErase = false;
-const maskOf = (d, tw) => !d.mask?.length ? null : tw && mirrorPlane() ? d.mask.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : d.mask;
+S.brushF = 0.5; try { const v = localStorage.getItem('fitflat-brush-feather'); if (v != null && +v >= 0 && +v <= 1) S.brushF = +v; } catch (e) {} // the feathered share of the radius
+S.bumpPaint = (() => { try { return localStorage.getItem('fitflat-bump-mode') === 'flatten'; } catch (e) { return false; } })(); S.brushErase = false; // the Bumps tool opens as it was left
+const maskOf = (d, tw) => !d.mask?.length ? null : tw && mirrorPlane() ? d.mask.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], ...m.slice(3)]; }) : d.mask;
 function decalAt(face) { for (const d of S.decals) { if (d.hidden || !d.closed || d.holeOf) continue; if (d.res?.insideSet?.has(face)) return { d, tw: false }; if (d.twin?.res?.insideSet?.has(face)) return { d, tw: true }; } return null; }
 let maskObj = null, brushRingObj = null;
 function maskVis(d, tw) { // the painted faces inside the decal, kept until the paint or the unwrap changes
@@ -14477,10 +14496,12 @@ function renderMasks(extra) {
   scene.add(grp); maskObj = grp; wake?.();
 }
 function showBrush(h) {
-  if (brushRingObj) { scene.remove(brushRingObj); disposeObj(brushRingObj); brushRingObj = null; }
+  if (brushRingObj) { scene.remove(brushRingObj); [...brushRingObj.children].forEach(disposeObj); brushRingObj = null; }
   if (h && S.model) { const n = fnorm(h.face), a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], c1 = [n[1]*a[2] - n[2]*a[1], n[2]*a[0] - n[0]*a[2], n[0]*a[1] - n[1]*a[0]], l1 = Math.hypot(...c1) || 1, e1 = c1.map(v => v / l1), e2 = [n[1]*e1[2] - n[2]*e1[1], n[2]*e1[0] - n[0]*e1[2], n[0]*e1[1] - n[1]*e1[0]], r = S.brushR, k = hOff() * 2, pts = [];
     for (let i = 0; i < 48; i++) { const t = i / 48 * 2 * Math.PI; pts.push([0, 1, 2].map(j => h.p[j] + r * (Math.cos(t) * e1[j] + Math.sin(t) * e2[j]) + n[j] * k)); }
-    brushRingObj = fatLine(pts, true, lineMat(S.brushErase ? '#8E8E93' : '#FF453A', 2, 1, false)); brushRingObj.renderOrder = 13; scene.add(brushRingObj); }
+    brushRingObj = new THREE.Group(); const col = S.brushErase ? '#8E8E93' : '#FF453A', ring = fatLine(pts, true, lineMat(col, 2, 1, false)); brushRingObj.add(ring);
+    if (!S.brushErase && S.brushF > 0.02) { const rc = r * (1 - S.brushF), c0 = pts.map(p => [0, 1, 2].map(j => h.p[j] + (p[j] - h.p[j] - n[j] * k) * rc / r + n[j] * k)); brushRingObj.add(fatLine(c0, true, lineMat(col, 1.2, 0.6, false))); } // inside it: flattened fully
+    brushRingObj.traverse(o => o.renderOrder = 13); scene.add(brushRingObj); }
   wake?.();
 }
 function paintPress(e, x0, y0) {
@@ -14488,14 +14509,14 @@ function paintPress(e, x0, y0) {
   if (!hit) { flash(tr('Paint on a decal: the smooth paint belongs to the decal under the brush.')); return; }
   const { d, tw } = hit, erase = S.brushErase || e.altKey, r = S.brushR, dabs = [], vis = new Set(), M = S.model, inside = (tw ? d.twin.res : d.res)?.insideSet;
   if (d.locked) { flash(tr('{0} is locked.').replace('{0}', d.name)); return; }
-  const dab = h => { const L = dabs[dabs.length - 1]; if (L && Math.hypot(h.p[0] - L[0], h.p[1] - L[1], h.p[2] - L[2]) < r / 3) return false; dabs.push([h.p[0], h.p[1], h.p[2], r]);
+  const dab = h => { const L = dabs[dabs.length - 1]; if (L && Math.hypot(h.p[0] - L[0], h.p[1] - L[1], h.p[2] - L[2]) < r / 3) return false; dabs.push(S.brushF > 0 ? [h.p[0], h.p[1], h.p[2], r, S.brushF] : [h.p[0], h.p[1], h.p[2], r]);
     for (const f of Core.maskFaces(M.mesh, M.topo, M.grid, [[h.p[0], h.p[1], h.p[2], r]])) if (!inside || inside.has(f)) vis.add(f); return true; };
   dab(h0); renderMasks({ faces: vis, erase }); showBrush(h0); let lx = x0, ly = y0;
   const mv = ev => { const { x, y } = rel(ev), n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / 5)); let any = false;
     for (let i = 1; i <= n; i++) { const h = pickAt(lx + (x - lx) * i / n, ly + (y - ly) * i / n); if (h && dab(h)) any = true; } lx = x; ly = y;
     const h = pickAt(x, y); if (h) showBrush(h); if (any) renderMasks({ faces: vis, erase }); };
   const up = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
-    const own = tw && mirrorPlane() ? dabs.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : dabs, rd = v => Math.round(v * 1000) / 1000;
+    const own = tw && mirrorPlane() ? dabs.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], ...m.slice(3)]; }) : dabs, rd = v => Math.round(v * 1000) / 1000;
     if (erase) { const before = d.mask?.length || 0, keep = (d.mask || []).filter(m => !own.some(q => Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2]) < q[3] + m[3] * 0.5));
       if (keep.length === before) { renderMasks(); return; } pushHistory('Erase smooth paint'); if (keep.length) d.mask = keep; else delete d.mask; }
     else { pushHistory('Smooth paint'); d.mask = [...(d.mask || []), ...own.map(m => m.map(rd))]; }
@@ -14503,8 +14524,8 @@ function paintPress(e, x0, y0) {
   addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
 }
 function paintClear() { const d = S.active; if (!d?.mask?.length) { flash(tr('Select a painted decal first.')); return; } pushHistory('Clear smooth paint'); delete d.mask; d._maskVis = null; renderMasks(); solve(d); updateUI(); }
-function setBumpPaint(on) { S.bumpPaint = !!on; $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
-  if (!S.bumpPaint) showBrush(null); updateUI(); flash(tr(S.bumpPaint ? 'Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.' : 'Bumps: click one to fill it and cut the film over it.')); }
+function setBumpPaint(on) { S.bumpPaint = !!on; try { localStorage.setItem('fitflat-bump-mode', S.bumpPaint ? 'flatten' : 'bumps'); } catch (e) {} $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
+  if (!S.bumpPaint) showBrush(null); updateUI(); flash(tr(S.bumpPaint ? 'Flatten: paint over a bump on a decal and its unwrap follows the surface round it there, as if the bump weren’t there; the feathered rim blends back. Alt or Erase takes it away.' : 'Bumps: click one to fill it and cut the film over it.')); }
 const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
   const src = S.source; $('#smoothSel').value = String(src.raw.smooth || 0);
@@ -15955,10 +15976,12 @@ setTimeout(() => Store.get('projects', 'autosave').then(r => { if (!r || S.dirty
   setTimeout(() => { el.hidden = true; }, 60000); }).catch(() => {}), 1500);
 // autosave: a copy of the work a moment after every change, when the tab is hidden or closed, and every half minute;
 // offered again after a reload
-function autosaveNow() { if (!S.dirty || !S.source || press) return; try { const data = projectJSON(); let thumb = null; try { thumb = viewThumb(); } catch (e) {}
+function autosaveNow() { if (!S.dirty || !S.source || press) return; autoSig0 = autoSig(); try { const data = projectJSON(); let thumb = null; try { thumb = viewThumb(); } catch (e) {}
   Store.put('projects', { id: 'autosave', name: 'autosave', created: Date.now(), updated: Date.now(), thumb, frame: S.source.name, decals: S.decals.filter(d => d.closed && !d.holeOf).length, bytes: data.length, data }).catch(() => {}); } catch (e) {} }
 let autoT = 0; function autosaveSoon() { clearTimeout(autoT); autoT = setTimeout(() => { if (S.busy || press) { autosaveSoon(); return; } autosaveNow(); }, 2000); }
-setInterval(() => { if (!S.busy) autosaveNow(); }, 30000);
+// every half minute as well, but only when something changed since the last one (it writes the whole project: a second or so)
+let autoSig0 = ''; const autoSig = () => [HIST.undo.length, HIST.undo[HIST.undo.length - 1]?.t || 0, HIST.redo.length, S.decals.length, S.source?.name].join(':');
+setInterval(() => { if (!S.busy && autoSig() !== autoSig0) autosaveNow(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosaveNow(); });
 addEventListener('pagehide', autosaveNow);
 // reloading or closing with unsaved changes: the browser asks first ("Leave site?")
@@ -16143,7 +16166,7 @@ function restoreDecals(list, msg, fname) {
       const id = S.nextId++; if (dd.id != null) idMap.set(dd.id, id);
       const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120), keep = sameMesh && Number.isInteger(c.f) && c.f >= 0 && c.f * 3 < mesh.tri.length && h && Math.hypot(h.point[0] - c.p[0], h.point[1] - c.p[1], h.point[2] - c.p[2]) < 0.01; return h && { p: keep ? c.p.slice() : h.point, face: keep ? c.f : h.face, /* a point on an edge keeps the face it had, so its kept unwrap fits */ type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
       if (!ctrl.length) continue;
-      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], only: dd.only === 'main' || dd.only === 'twin' ? dd.only : undefined, _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
+      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], only: dd.only === 'main' || dd.only === 'twin' ? dd.only : undefined, _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && (m.length === 4 || (m.length === 5 && m[4] >= 0 && m[4] <= 1)) && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
@@ -17989,6 +18012,10 @@ $('#hpMode').addEventListener('click', e => { const b = e.target.closest('[data-
 $('#hpShape').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (b) holeSet('shape', b.dataset.sh); });
 $('#hpOff').addEventListener('change', e => { const v = +e.target.value; if (v >= 0) holeSet('off', Math.min(20, v)); });
 $('#hpAll').addEventListener('click', () => { const H = S.holeSug; if (!H) return; H.sel = null; renderHoleSug(); updateUI(); });
+$('#hpList').addEventListener('click', e => { const H = S.holeSug; if (!H) return; const q = e.target.closest('[data-all]');
+  if (q) { for (const x of H.dets) if (!x.why) x.on = q.dataset.all === '1'; renderHoleSug(); updateUI(); return; }
+  const n = e.target.closest('.hpn'); if (n) { const x = H.dets[+n.dataset.i]; if (x && !x.why) { H.sel = x; renderHoleSug(); updateUI(); } } });
+$('#hpList').addEventListener('change', e => { const H = S.holeSug, c = e.target.closest('input[data-i]'); if (!H || !c) return; const x = H.dets[+c.dataset.i]; if (!x || x.why) return; x.on = c.checked; renderHoleSug(); updateUI(); });
 $('#hpOn').addEventListener('click', () => { const H = S.holeSug, x = H?.sel; if (!x || x.why) return; x.on = !x.on; renderHoleSug(); updateUI(); });
 $('#hpAng').addEventListener('change', e => { const v = +e.target.value; if (!(v >= 8)) return; holeOpt.ang = Math.min(70, v); saveHoleOpt(); holeSugRefit(true); });
 $('#apApply').addEventListener('click', () => areaKeep()); $('#apCancel').addEventListener('click', () => areaDiscard());
@@ -18889,6 +18916,14 @@ function areaMake(hit) {
       x.flip = !x.flip; solveNow(x); const a2 = ar(x.res); if (!x.res || x.res.error || Math.abs(Math.log((a2 || 1e-9) / pa.area)) > Math.abs(Math.log((a1 || 1e-9) / pa.area))) { x.flip = !x.flip; solveNow(x); } };
     if (plan.kind === 'tube') tubeSide(d, plan);
     if (other) { solveNow(other); tubeSide(other, other._plan); delete other._plan; }
+    // the mirrored copy can't be unwrapped well on the other side (it differs there under the seam: the brake mount on one
+    // fork leg, and the copy fails or comes out far more stretched): that side gets its own wrap instead, found and seamed
+    // there, as when the outlines differ
+    const tw = d.twin?.res, bad = tw && (tw.error || (d.res && !d.res.error && tw.stretchMax > Math.max(0.1, 3 * d.res.stretchMax)));
+    if (d.mirror && bad && plan.kind === 'tube' && !other && mirrorPlane()) { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+      if (p2?.kind === 'tube') { d.mirror = false; d.twin = null; for (const h of holes) h.mirror = false;
+        other = { id: S.nextId++, name: `${nm} ${id} ${tr('other side')}`, color: d.color, ctrl: p2.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [], _tube: p2.tb };
+        S.decals.push(other); solveNow(d); for (const h of holes) solveNow(h); solveNow(other); tubeSide(other, p2); } }
     // the outline splits the model in two; make sure the piece is the area that was clicked, not the rest
     // (by the area inside the outline: a whole panel made as its own mesh has only a thin rim outside the outline, also on
     // the same surface, so which faces belong to it says nothing; the clicked area's size does)
@@ -18932,7 +18967,7 @@ function findDetails(res, ang) {
   // its own way; next to a boss's flank or a hole's rim they don't). Half the angle: that is what a crease of the angle gives
   const cosA = Math.cos(ang * Math.PI / 360);
   for (const q of L) { q.nb = nbrs(q); const m = [0, 0, 0]; for (const r of q.nb) for (let d = 0; d < 3; d++) m[d] += r.n[d] * r.a;
-    const ml = Math.hypot(...m); q.sharp = q.open || (ml > 0 && (m[0]*q.n[0] + m[1]*q.n[1] + m[2]*q.n[2]) / ml < cosA); }
+    const ml = Math.hypot(...m), cd = ml > 0 ? (m[0]*q.n[0] + m[1]*q.n[1] + m[2]*q.n[2]) / ml : 1; q.dev = Math.acos(Math.max(-1, Math.min(1, cd))) * 360 / Math.PI; q.sharp = q.open || (ml > 0 && cd < cosA); } // dev: as the crease angle it gives
   // the smooth parts: the biggest is the surface itself; small ones closed in by sharp cells are the tops of details
   const comp = new Map(); let nc = 0; const compA = [], compEdge = [];
   for (const q of L) { if (q.sharp || comp.has(q)) continue; const id = nc++; let a = 0, e = false; const st = [q]; comp.set(q, id);
@@ -18954,7 +18989,14 @@ function findDetails(res, ang) {
     let cxx = 0, cxy = 0, cxz = 0, cyy = 0, cyz = 0, czz = 0; for (const x of cl) { const d = [x.c[0] - cen[0], x.c[1] - cen[1], x.c[2] - cen[2]], w = x.a; cxx += w*d[0]*d[0]; cxy += w*d[0]*d[1]; cxz += w*d[0]*d[2]; cyy += w*d[1]*d[1]; cyz += w*d[1]*d[2]; czz += w*d[2]*d[2]; }
     let ax = [1, 0, 0]; for (let it = 0; it < 30; it++) { const v = [cxx*ax[0] + cxy*ax[1] + cxz*ax[2], cxy*ax[0] + cyy*ax[1] + cyz*ax[2], cxz*ax[0] + cyz*ax[1] + czz*ax[2]], l = Math.hypot(...v); if (!(l > 0)) break; ax = v.map(q => q / l); }
     let u0 = 0, u1 = 0, wmax = 0; for (const x of cl) { const d = [x.c[0] - cen[0], x.c[1] - cen[1], x.c[2] - cen[2]], u = d[0]*ax[0] + d[1]*ax[1] + d[2]*ax[2]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); wmax = Math.max(wmax, Math.hypot(d[0] - u*ax[0], d[1] - u*ax[1], d[2] - u*ax[2])); }
-    out.push({ faces, cen, area: a, open, edge, ext, h, fitE, ax, half: (u1 - u0) / 2 + cs / 2, wid: wmax + cs / 2 }); }
+    // a "recess" that is one flat facet: a coarse CAD tube's wide flat strip sits below the round surface the ring follows
+    // (a chord under its arc), so it reads as a recess. A real one has walls; this is one plane. The share of its area
+    // in its most common plane (within 6°) says which
+    let flat = 0; { let best = 0, ta = 0; const fs = faces.length > 400 ? faces.filter((_, i) => i % Math.ceil(faces.length / 400) === 0) : faces; for (const f of faces) ta += A[f];
+      for (const g of fs) { let s = 0; for (const f of faces) if (Nf[3*f]*Nf[3*g] + Nf[3*f+1]*Nf[3*g+1] + Nf[3*f+2]*Nf[3*g+2] > 0.9945) s += A[f]; if (s > best) best = s; }
+      flat = ta > 0 ? best / ta : 0; }
+    const dv = cl.filter(x => x.sharp && !x.open).map(x => x.dev).sort((p, q) => q - p), devMax = dv[0] || 0, devTop = dv.length ? dv.slice(0, Math.max(1, Math.ceil(dv.length / 4))).reduce((t, v) => t + v, 0) / Math.max(1, Math.ceil(dv.length / 4)) : 0;
+    out.push({ faces, cen, area: a, open, edge, ext, h, fitE, ax, half: (u1 - u0) / 2 + cs / 2, wid: wmax + cs / 2, devMax, devTop, nSharp: dv.length, flat }); }
   // a groove or a crease line along the part comes out in pieces (where it is shallower, it isn't sharp enough): pieces that
   // lie end to end along the same line are one feature, and a long one is part of the shape, not a detail on it
   const par = out.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
@@ -19019,7 +19061,10 @@ function tubeAtS(F, s) { let i = 0; while (i < F.length - 2 && F[i + 1].s < s) i
   const lerp = (a, b) => a.map((v, k) => v + (b[k] - v) * t); const w = v3n(lerp(A.w, B.w)), e1 = v3n(v3.sub(lerp(A.e1, B.e1), v3.mul(w, v3.dot(lerp(A.e1, B.e1), w))));
   return { c: v3.add(lerp(A.c, B.c), v3.mul(A.w, (s - A.s) - t * (B.s - A.s))), w, e1, m: A.m + (B.m - A.m) * t }; }
 function tubeWorld(F, s, a) { const q = tubeAtS(F, s), e2 = v3cross(q.w, q.e1), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a))), M = S.model;
-  const hr = M.bvh && Core.rayBVH(M.bvh, M.mesh, q.c, dir); if (hr && hr.t < q.m * 2.6) return { point: v3.add(q.c, v3.mul(dir, hr.t)), face: hr.face };
+  // the outer skin: in from outside, not out from the centre (on a hollow part the first wall out from the centre can be the
+  // inside of it, or a hose channel round a port, and a hole's outline would jump onto that)
+  if (M.bvh) { const R0 = q.m * 2.6, o = v3.add(q.c, v3.mul(dir, R0)), dn = v3.mul(dir, -1), hr = Core.rayBVH(M.bvh, M.mesh, o, dn);
+    if (hr && hr.t < R0) return { point: v3.add(o, v3.mul(dn, hr.t)), face: hr.face }; }
   const h = Core.closestPoint(M.mesh, M.grid, v3.add(q.c, v3.mul(dir, q.m)), q.m); return h ? { point: h.point, face: h.face } : null; }
 // the footprint of a detail on the unwrap: the flat positions of its faces' corners
 function detailFoot(res, faces) { const out = []; for (const f of faces) for (const b of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const uv = res.uvOf(f, b); if (uv) out.push(uv); } return out; }
@@ -19074,14 +19119,39 @@ function holeSuggest(ids) {
       const l = 2 * x.half, w = 2 * x.wid; if (l > 60 || (l > 25 && l > 4 * w)) continue; }
     // the footprint: round a tube in its own coordinates (along it, and round it as mm at its radius), else on the unwrap
     let foot, T = null; const F = x.F || (x.hole ? tubeFrame(d._tube, false) : null);
-    if (F) { const c = tubeLocal(F, x.cen), pts = x.faces ? x.faces.flatMap(f => [0, 1, 2].map(k => { const v = S.model.mesh.tri[3*f+k], P = S.model.mesh.pos; return [P[3*v], P[3*v+1], P[3*v+2]]; })) : x.hole.ctrl.map(q => q.p);
-      foot = pts.map(p => { const l = tubeLocal(F, p); let da = l.a - c.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [da * c.m, l.s]; }); T = { F, a0: c.a, m: c.m }; }
+    if (F) { const c = tubeLocal(F, x.cen); T = tubeArc(F, c); const pts = x.faces ? x.faces.flatMap(f => [0, 1, 2].map(k => { const v = S.model.mesh.tri[3*f+k], P = S.model.mesh.pos; return [P[3*v], P[3*v+1], P[3*v+2]]; })) : x.hole.ctrl.map(q => q.p);
+      foot = pts.map(p => { const l = tubeLocal(F, p); let da = l.a - c.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [T.u(da), l.s]; }); }
     else foot = x.foot || detailFoot(x.res, x.faces);
+    if (T && !x.hole && !x.open && alongSame(T, foot)) continue; // the tube's own shape (an aero leg's tight nose), not a detail on it
     if (!x.hole && !x.open) { const ft = fitHole(foot, 'rect', 0, false); if (ft && ft.size[0] > 15 && ft.size[0] > 3 * ft.size[1]) continue; } // a groove or crease along the part, seen in its own coordinates: a line, not a detail
-    out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, T, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, on: !x.edge && !x.hole }); } // a hole the area already has stays exact unless it is picked
+    out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, T, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, devMax: x.devMax, devTop: x.devTop, nSharp: x.nSharp, flat: x.flat, on: !x.edge && !x.hole }); } // a hole the area already has stays exact unless it is picked
   }
   out.forEach((x, i) => x.no = i + 1);
   return out;
+}
+// round a tube at a detail, in mm along its surface (not angle × the mean radius: round an aero fork leg the radius runs
+// from 8 to 22 mm, and a pill measured that way came out a lopsided blob on the part): u(da) and back, a(u), measured on
+// the outer skin round the detail's cross-section every 2°
+function tubeArc(F, c) {
+  const q = tubeAtS(F, c.s), e2 = v3cross(q.w, q.e1), N = 180, A = [], U = [0]; let prev = null;
+  for (let i = -N / 2; i <= N / 2; i++) { const a = c.a + i * 2 * Math.PI / N, h = tubeWorld(F, c.s, a), dir = v3.add(v3.mul(q.e1, Math.cos(a)), v3.mul(e2, Math.sin(a))), p = h ? h.point : v3.add(q.c, v3.mul(dir, q.m));
+    A.push(a - c.a); if (prev) U.push(U[U.length - 1] + v3.len(v3.sub(p, prev))); prev = p; }
+  const z = U[N / 2]; for (let i = 0; i < U.length; i++) U[i] -= z; // u = 0 at the detail
+  const lerp = (X, Y, x) => { if (x <= X[0]) return Y[0] + (x - X[0]) * (Y[1] - Y[0]) / (X[1] - X[0]); const n = X.length; if (x >= X[n - 1]) return Y[n - 1] + (x - X[n - 1]) * (Y[n - 1] - Y[n - 2]) / (X[n - 1] - X[n - 2]);
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (X[m] <= x) lo = m; else hi = m; } return Y[lo] + (x - X[lo]) * (Y[hi] - Y[lo]) / (X[hi] - X[lo]); };
+  return { F, a0: c.a, m: c.m, u: da => lerp(A, U, da), a: u => lerp(U, A, u) };
+}
+// on a tube, a detail is something the tube has there and not a little before and after it (a boss, a port). A shaped tube's
+// own form (the tight nose of an aero fork leg, where the surface fit round a spot breaks down) runs on along it: the
+// surface across the spot is what it is a few mm before and after it (taper allowed: in between, in a straight line)
+function alongSame(T, foot) {
+  let u0 = Infinity, u1 = -Infinity, s0 = Infinity, s1 = -Infinity; for (const [u, s] of foot) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); s0 = Math.min(s0, s); s1 = Math.max(s1, s); }
+  const F = T.F, sA = s0 - 6, sB = s1 + 6; if (sA < F[0].s || sB > F[F.length - 1].s) return false; // at an end of the wrap: can't tell
+  const rad = (s, a) => { const h = tubeWorld(F, s, a); if (!h) return null; const q = tubeAtS(F, s), v = v3.sub(h.point, q.c); return v3.len(v3.sub(v, v3.mul(q.w, v3.dot(v, q.w)))); };
+  let worst = 0, n = 0;
+  for (let i = 0; i <= 6; i++) { const a = T.a0 + T.a(u0 + (u1 - u0) * i / 6), rA = rad(sA, a), rB = rad(sB, a); if (rA == null || rB == null) continue;
+    for (let j = 0; j <= 4; j++) { const s = s0 + (s1 - s0) * j / 4, r = rad(s, a); if (r == null) continue; n++; worst = Math.max(worst, Math.abs(r - (rA + (rB - rA) * (s - sA) / (sB - sA)))); } }
+  return n >= 15 && worst < 0.35;
 }
 // each suggestion's outline on the frame, for the shape and offset set
 // the model axis X, Y or Z as a direction on the unwrap at a detail: the axis laid on the surface round it (the faces a
@@ -19106,12 +19176,12 @@ function holeShape(x) {
   const o = holeOpts(x), dir = o.dir !== 'auto' ? holeDirUV(x, o.dir) : null;
   const f = fitHole(x.foot, o.shape, o.off, x.open, dir); x.fit = f; x.ring3 = null; if (!f) { x.why = 'shape'; return; }
   let r3;
-  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); x.to3 = ([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + u / x.T.m); r3 = f.ring.map(x.to3); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
+  if (x.T) { const inR = x.res.insideSet || (x.res.insideSet = new Set(x.res.insideFaces)); x.to3 = ([u, s]) => tubeWorld(x.T.F, s, x.T.a0 + x.T.a(u)); r3 = f.ring.map(x.to3); if (r3.some(h => !h || !inR.has(h.face))) r3 = [null]; }
   else { const tri = flatTris(x.res); x.to3 = uv => flatTo3(tri, uv); r3 = f.ring.map(x.to3); }
   if (r3.some(h => !h)) { x.why = 'edge'; return; } // the hole would reach past the decal's edge
   // or across it: a detail on the seam (or at an edge) needs a notch, not a hole
   { const own = x.w === 'twin' ? twinCtrl(x.d) : x.d.ctrl; let L;
-    if (x.T) L = own.map(c => { const l = tubeLocal(x.T.F, c.p); let da = l.a - x.T.a0; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [da * x.T.m, l.s]; });
+    if (x.T) L = own.map(c => { const l = tubeLocal(x.T.F, c.p); let da = l.a - x.T.a0; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [x.T.u(da), l.s]; });
     else L = own.map(c => uvAt(x.res, c.p, c.face));
     const R2 = f.ring, n = R2.length, X = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
     for (let i = 0; i < L.length && !x.why; i++) { const a = L[i], b = L[(i + 1) % L.length]; if (!a || !b || (x.T && Math.abs(a[0] - b[0]) > Math.PI * x.T.m)) continue;
@@ -19125,13 +19195,13 @@ function renderHoleSug() {
   holePins?.remove(); holePins = null;
   const H = S.holeSug; if (!H || S.mode !== 'area') { wake?.(100); return; }
   const grp = new THREE.Group(), k = hOff() * 2.5;
-  for (const x of H.dets) { if (!x.ring3 || (!x.on && H.sel !== x)) continue; const pts = x.ring3.map(q => offsetPt(q.p, q.face, k)), col = H.sel === x ? '#0A84FF' : holeOpts(x).mode === 'smooth' ? '#30D158' : '#FF9F0A', w = H.sel === x ? 3.5 : 2.5;
-    grp.add(fatLine(pts, true, lineMat(col, w, x.on ? 1 : 0.5, true))); grp.add(fatLine(pts, true, lineMat(col, 1.5, 0.45, false))); }
+  for (const x of H.dets) { if (!x.ring3) continue; const pts = x.ring3.map(q => offsetPt(q.p, q.face, k)), col = H.sel === x ? '#0A84FF' : !x.on ? '#8E8E93' : holeOpts(x).mode === 'smooth' ? '#30D158' : '#FF9F0A', w = H.sel === x ? 3.5 : x.on ? 2.5 : 1.5;
+    grp.add(fatLine(pts, true, lineMat(col, w, x.on || H.sel === x ? 1 : 0.6, true))); if (x.on || H.sel === x) grp.add(fatLine(pts, true, lineMat(col, 1.5, 0.45, false))); } // left out: thin and grey
   grp.children.forEach(o => o.renderOrder = 13); scene.add(grp); holeObj = grp;
   holePins = document.createElement('div'); holePins.className = 'detpins';
-  holePins.innerHTML = H.dets.map(x => `<button type="button" class="detpin${x.on ? '' : ' off'}${x.why ? ' hand' : ''}${H.sel === x ? ' sel' : ''}${x.on && !x.why && holeOpts(x).mode === 'smooth' ? ' smooth' : ''}" data-i="${x.no - 1}" aria-pressed="${H.sel === x}" title="${esc(x.why === 'seam' ? tr('On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again') : x.why ? tr('Too close to the edge for a hole: cut round it by hand') : H.sel === x ? tr('Back to all holes') : tr('Set this hole on its own'))}">${x.why ? '!' : x.no}</button>`).join('');
+  holePins.innerHTML = H.dets.map(x => `<button type="button" class="detpin${x.on ? '' : ' off'}${x.why ? ' hand' : ''}${H.sel === x ? ' sel' : ''}${x.on && !x.why && holeOpts(x).mode === 'smooth' ? ' smooth' : ''}" data-i="${x.no - 1}" aria-pressed="${H.sel === x}" title="${esc(x.why === 'seam' ? tr('On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again') : x.why ? tr('Too close to the edge for a hole: cut round it by hand') : tr(x.on ? 'Hole {0}: click to leave it out' : 'Hole {0}: click to add it').replace('{0}', x.no))}">${x.why ? '!' : x.no}</button>`).join('');
   document.body.append(holePins); placeHolePins();
-  holePins.addEventListener('click', e => { const b = e.target.closest('.detpin'); if (!b) return; const x = H.dets[+b.dataset.i]; if (!x || x.why) return; H.sel = H.sel === x ? null : x; renderHoleSug(); updateUI(); });
+  holePins.addEventListener('click', e => { const b = e.target.closest('.detpin'); if (!b) return; const x = H.dets[+b.dataset.i]; if (!x || x.why) return; x.on = !x.on; renderHoleSug(); updateUI(); }); // a number on the model: add that hole or leave it out
   wake?.(100);
 }
 function placeHolePins() { const H = S.holeSug; if (!holePins || !H) return; camera.updateMatrixWorld(); const cv = renderer.domElement.getBoundingClientRect();
@@ -19297,9 +19367,13 @@ function updateUI() {
       if (X) { $('#hpOn').textContent = tr(X.on ? 'Leave out' : 'Cut round it'); $('#hpOn').setAttribute('aria-pressed', !X.on); }
       $('#hpName').textContent = X ? tr('Hole {0}').replace('{0}', X.no) : ds.map(d => d.name).join(', ');
       if (X) $('#hpWhat').textContent = ' ' + (X.fit ? tr('{0} × {1} mm detail.').replace('{0}', X.fit.size[0].toFixed(0)).replace('{1}', X.fit.size[1].toFixed(0)) : '') + (X.d.mirror && X.side !== 'both' ? ' ' + tr('On one side only.') : '') + (X.on ? '' : ' ' + tr('Left out.'));
-      else $('#hpWhat').textContent = tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + (H.ms != null ? ' ' + tr('({0} s)').replace('{0}', (H.ms / 1000).toFixed(1)) : '') + ' ' + tr('Click a number to set that hole on its own.')
+      else $('#hpWhat').textContent = ' ' + tr(H.dets.length === 1 ? '1 detail found.' : '{0} details found.').replace('{0}', H.dets.length) + (H.ms != null ? ' ' + tr('({0} s)').replace('{0}', (H.ms / 1000).toFixed(1)) : '') + ' ' + tr('Tick the holes to add (or click their numbers on the model); click a hole’s name to set it on its own.')
         + (!X && one ? ' ' + tr(one === 1 ? '1 is on one side only: its hole is cut there only.' : '{0} are on one side only: their holes are cut there only.').replace('{0}', one) : '')
         + (!X && hand ? ' ' + tr(hand === 1 ? '1 is on the seam or too close to the edge (red): cut round it by hand.' : '{0} are on the seam or too close to the edge (red): cut round them by hand.').replace('{0}', hand) : '');
+      { const L = $('#hpList'); L.hidden = !!X; if (!X) { const ico = { rect: '<rect x="2" y="2.5" width="14" height="9" rx="2"/>', pill: '<rect x="1.5" y="2.5" width="15" height="9" rx="4.5"/>', circle: '<circle cx="9" cy="7" r="5.2"/>' };
+        const key = H.dets.map(x => [x.no, x.on, x.why, x.fit?.shape].join(':')).join('|'); if (L.dataset.k !== key) { L.dataset.k = key;
+          L.innerHTML = H.dets.map(x => `<span class="hpi${x.why ? ' hand' : ''}"><input type="checkbox" data-i="${x.no - 1}"${x.on ? ' checked' : ''}${x.why ? ' disabled' : ''} aria-label="${esc(tr('Add hole {0}').replace('{0}', x.no))}"><button type="button" class="hpn" data-i="${x.no - 1}"${x.why ? ' disabled' : ''} title="${esc(x.why ? tr('On the seam or too close to the edge: cut round it by hand') : tr('Set hole {0} on its own').replace('{0}', x.no))}">${x.why ? '!' : x.no}${x.fit && ico[x.fit.shape] ? `<svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ico[x.fit.shape]}</svg>` : ''}</button></span>`).join('')
+            + (H.dets.filter(x => !x.why).length > 1 ? `<button type="button" class="hpq" data-all="1">${esc(tr('All'))}</button><button type="button" class="hpq" data-all="0">${esc(tr('None'))}</button>` : ''); } } }
       card.querySelectorAll('#hpShape [data-sh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === o.shape));
       card.querySelectorAll('#hpMode [data-mode]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.mode === o.mode); b.disabled = b.dataset.mode === 'smooth' && !!X && (X.open || !!X.hole); });
       card.querySelectorAll('#hpDir [data-dir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dir === o.dir)); $('#hpDir').closest('.hpor').classList.toggle('dim', o.shape === 'circle');
@@ -19435,7 +19509,8 @@ const rowOf = d => $(`#list li.row[data-id="${d.id}"]`);
 const MORE_ACTS = [['applymir', 'Apply mirror'], ['join', 'Join at the centre'], ['seam', 'Choose the seam…'], ['undart', 'Remove relief cuts'], ['dup', 'Duplicate'], ['del', 'Delete']];
 function openMoreMenu(btn, li) {
   document.querySelector('.combmenu')?.remove(); if (!li) return;
-  const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, l]).filter(x => x[0]);
+  const dd = S.decals.find(x => String(x.id) === li.dataset.id), apart = dd?.mirror && !dd.mergedMap; // two pieces, one each side
+  const items = MORE_ACTS.map(([a, l]) => [li.querySelector(`.acts [data-a="${a}"]:not(.more)`), a, a === 'applymir' && apart ? 'Split into two decals' : l]).filter(x => x[0]);
   const m = document.createElement('div'); m.className = 'combmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = items.map(([b, a, l]) => `${a === 'del' ? '<hr>' : ''}<button role="menuitem" data-m="${a}" class="${a === 'del' ? 'danger' : ''}" title="${esc(b.title)}">${esc(tr(l))}${b.getAttribute('aria-pressed') === 'true' ? ' ✓' : ''}</button>`).join('');
   document.body.append(m);
@@ -19479,7 +19554,7 @@ function renderList() {
     else if (d.closed && d.merged && d.res && !d.res.error) info += `<div class="info"><span class="tw">Symmetric</span><span>one piece, mirrored across the centre</span></div>`;
     else if (d.closed && d.mirror && d.twin) info += d.twin.res?.error ? `<div class="err">Mirror: ${d.twin.res.error}</div>` : `<div class="info"><span class="tw">Mirror</span>${dims('m' + d.id, d.twin.res)}</div>`;
     const plain = !d.partOf && d.liveOf == null; // parts and live pieces get their own short set of actions
-    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.closed ? '<button data-a="petals" aria-haspopup="menu" title="Split a domed piece into petals: cuts from the edge towards the middle, so each petal lies nearly flat (for helmets, domes, rounded parts)">Petals…</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}<button class="more" data-a="more" aria-haspopup="menu" title="${esc(tr('More actions'))}" aria-label="${esc(tr('More actions'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></span>${info}`;
+    li.innerHTML = `<button class="swatch" data-a="color" style="--c:${safeColor(d.color) || '#888'}" title="${esc(tr('Colour'))}" aria-label="${esc(tr('Colour'))}"></button><input class="name" aria-label="Decal name" value="${esc(d.name)}"><span class="acts">${d.partOf ? `<button data-a="del" title="${esc(tr('Take this shape out of the combination'))}">${esc(tr('Remove'))}</button>` : ''}${d.liveOf != null && !d.holeOf ? `<button data-a="capply" title="${esc(tr('Fix the combination: the originals go and this becomes an ordinary outline'))}">${esc(tr('Apply'))}</button><button data-a="csplit" title="${esc(tr('Undo the combination and get the originals back'))}">${esc(tr('Separate'))}</button>` : ''}${d.holeOf ? '<button data-a="unhole" title="Make this a separate piece instead of a hole">Detach</button>' : ''}${plain ? '' : '<!--'}<button data-a="mir" aria-pressed="${!!d.mirror}" title="Add a mirrored copy on the other side of the frame">Mirror</button>${d.mirror ? '<button data-a="applymir" title="Turn the mirrored part into real outline you can edit">Apply</button>' : ''}${d.mirror && d.closed && d.ctrl.filter(c => c.plane).length > 1 ? '<button data-a="join" aria-pressed="' + !!d.mergedMap + '" title="Join both sides into one piece along the centre line">Join</button>' : ''}${isWrapped(d) || isTubeWrap(d) || (centreRuns(d).length > 1 && !centreRuns(d)[0].ring) ? '<button data-a="seam" title="This piece wraps round a tube and opens along one seam (dashed). Choose where">Seam</button>' : ''}${d.closed ? '<button data-a="flip" aria-pressed="' + !!d.flip + '" title="Invert the shape: the film covers the area outside the outline instead of inside">Invert</button>' : ''}${d.closed ? '<button data-a="petals" aria-haspopup="menu" title="Split a domed piece into petals: cuts from the edge towards the middle, so each petal lies nearly flat (for helmets, domes, rounded parts)">Petals…</button>' : ''}${d.darts?.length ? `<button data-a="undart" title="${esc(tr('Take all V-notches out of this decal again (Ctrl+Z brings them back)'))}">${esc(tr('Remove cuts'))} (${d.darts.length})</button>` : ''}${plain ? '' : '-->'}${d.partOf ? '<!--' : ''}${plain && d.closed ? `<button class="combine" data-a="combine" aria-haspopup="menu" title="${esc(tr('Combine with another decal: Union, Subtract or Intersect'))}">${esc(tr('Combine'))} ▾</button>` : ''}<button data-a="dup" title="Duplicate this decal (Ctrl+D)">Duplicate</button><button data-a="vis" aria-pressed="${!d.hidden}" title="${esc(tr(d.hidden ? 'Hidden: not shown, not unwrapped with the others and not on the sheet or in the export. Click to show it' : 'Hide it: it leaves the model, the sheet and the export until you show it again'))}">${d.hidden ? EYE_OFF_SVG : EYE_SVG}</button><button data-a="lock" aria-pressed="${!!d.locked}" title="${d.locked ? 'Locked: it cannot be picked or changed on the model. Click to unlock' : 'Lock it, so you can draw over it without picking it'}">${d.locked ? LOCK_SVG : UNLOCK_SVG}</button><button data-a="del" title="Delete this decal">Delete</button>${d.partOf ? '-->' : ''}<button class="more" data-a="more" aria-haspopup="menu" title="${esc(tr('More actions'))}" aria-label="${esc(tr('More actions'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></span>${info}`;
     li.dataset.id = d.id;
     li.addEventListener('contextmenu', e => { if (!isGlass() || d.partOf || d.liveOf != null) return; e.preventDefault(); e.stopPropagation(); if (S.active !== d && !d.locked) setActive(d); openMoreMenu({ x: e.clientX, y: e.clientY }, rowOf(d)); });
     li.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target.matches('input')) return; if (S.boolOp) { runBoolean(S.boolOp.op, S.boolOp.a, [d]); return; } if (e.shiftKey && S.active && S.active !== d) { toggleSecond(d); return; } setActive(d); });
@@ -19503,7 +19578,7 @@ function renderList() {
       if (b.dataset.a === 'unhole') { pushHistory(); delete d.holeOf; updateDecalVisual(d, false); updateUI(); }
       if (b.dataset.a === 'flip') { pushHistory('Invert'); d.flip = !d.flip; solve(d); }
       if (b.dataset.a === 'join') { pushHistory(d.seamOpen || !d.mergedMap ? 'Join at seam' : 'Open seam'); if (d.seamOpen || !d.mergedMap) { d.seamOpen = false; const R = planeRuns(d); if (R && !joinOf(d, R.zero)) for (const c of d.ctrl) delete c.seam; } else d.seamOpen = true; solve(d); }
-      if (b.dataset.a === 'seam') { if (centreRuns(d).length > 1) askRuns(d); else askSeam(d); return; }
+      if (b.dataset.a === 'seam') { if (centreRuns(d).length > 1) askRuns(d); else if (isTubeWrap(d) && !isWrapped(d)) askTubeSeam(d); else askSeam(d); return; }
       if (b.dataset.a === 'mir') { pushHistory('Mirror'); d.mirror = !d.mirror; S.active = d; if (d.closed) solve(d); else updateDecalVisual(d, true); updateUI(); }
     }));
     ul.appendChild(li);
@@ -22134,26 +22209,39 @@ function tubeFrameAt(C, fc) {
 }
 function bandBoolean(op, A, Bs) {
   const all = [A, ...Bs], M = S.model;
-  if (!all.every(d => d.res && !d.res.error && !d.mirror && !d.mergedMap && d.res.samples?.length > 8 && (d.res.seamEdges?.length || d.res.slitSeam))) return null;
+  // at least one goes all the way round (a band, or a wrap seamed open); the others may be patches on the same tube
+  const ok = d => d.res && !d.res.error && !d.mirror && !d.mergedMap && d.res.samples?.length > 8, round = d => !!(d.res.seamEdges?.length || d.res.slitSeam);
+  if (!all.every(ok) || !all.some(round)) return null;
   if (all.some(d => holesOf(d).length)) return null;
-  const sm = A.res.samples, mid = [0, 1, 2].map(k => sm.reduce((a, q) => a + q.point[k], 0) / sm.length), piece = M.topo.piece[sm[0].face];
+  const W0 = all.find(round), sm = W0.res.samples, mid = [0, 1, 2].map(k => sm.reduce((a, q) => a + q.point[k], 0) / sm.length), piece = M.topo.piece[sm[0].face];
   const hC = Core.closestPoint(M.mesh, M.grid, mid, 300, f => M.topo.piece[f] === piece); if (!hC) return null;
   const F = tubeFrameAt(hC.point, hC.face); if (!F) return null;
   // each outline in the chart, its angle unwound along the loop; it has to go once round and lie on this tube
   const chart = d => { const out = []; let prev = null, acc = 0;
     for (const q of d.res.samples) { if (M.topo.piece[q.face] !== piece) return null; const [t, a, r] = F.co(q.point); if (!(r > F.R * 0.3 && r < F.R * 3)) return null;
       if (prev != null) { let da = a - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; acc += da; } else acc = a; prev = a; out.push([acc * F.R, t]); }
-    const xs = out.map(p => p[0]), span = (Math.max(...xs) - Math.min(...xs)) / F.R; if (span < 1.6 * Math.PI || span > 2.05 * Math.PI) return null; out.push(out[0].slice()); return out; };
-  const cA = chart(A); if (!cA) return null; const cBs = Bs.map(chart); if (cBs.some(c => !c)) return null;
-  const xa = cA.map(p => p[0]), x0 = Math.min(...xa), x1 = Math.max(...xa), ys = [cA, ...cBs].flat().map(p => p[1]), y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 10;
+    const xs = out.map(p => p[0]), span = (Math.max(...xs) - Math.min(...xs)) / F.R; if (span > 2.05 * Math.PI || (round(d) && span < 1.6 * Math.PI)) return null; out.push(out[0].slice()); return out; };
+  const charts = all.map(chart); if (charts.some(c => !c)) return null;
+  // the window: once round the tube, where the first all-round shape is cut open; everything else is laid into it
+  const cW = charts[all.indexOf(W0)], xa = cW.map(p => p[0]), x0 = Math.min(...xa), x1 = Math.max(...xa), ys = charts.flat().map(p => p[1]), y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 10;
   const win = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]], P = 2 * Math.PI * F.R;
   // another band: cut open where the first one's seam is (copies one turn either way cover the whole window)
   const inWin = c => { let mp = []; for (const k of [-2, -1, 0, 1, 2]) { const sh = [c.map(([x, y]) => [x + k * P, y])]; const part = polygonClipping.intersection(sh, win); if (part.length) mp = mp.length ? polygonClipping.union(mp, part) : part; } return mp; };
   // the seams often lie exactly on each other (bands made the same way): the clipper can trip over edges on top of each
   // other, so the others are nudged by a hair (far below anything a cutter can see) until it goes through
   let res = null;
-  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { res = polygonClipping[op]([cA], ...cBs.map(c => inWin(e ? c.map(([x, y], i) => [x + e * Math.cos(i * 2.399), y + e * Math.sin(i * 2.399)]) : c))); break; } catch (err) { res = null; } }
+  const cA = charts[0], cBs = charts.slice(1), lay = (c, e) => inWin(e ? c.map(([x, y], i) => [x + e * Math.cos(i * 2.399), y + e * Math.sin(i * 2.399)]) : c);
+  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { const gA = A === W0 ? [[cA]] : lay(cA, 0); if (!gA.length) break; res = polygonClipping[op](gA, ...cBs.map(c => lay(c, e))); break; } catch (err) { res = null; } }
   if (!res) return null;
+  // a piece that lies across where the all-round shape opens but doesn't go round itself (an Intersect; a patch apart from
+  // it) comes out cut in two there: the halves are joined again. The two sides of that opening were traced apart and miss
+  // each other by a hair, so the points along the cut are let overlap by 0.3 mm; the rest of the outline stays as it is
+  { const Wd = x1 - x0, near = (pg, x) => pg[0].some(p => Math.abs(p[0] - x) < 2), span = r => { const xs = r.map(p => p[0]); return Math.max(...xs) - Math.min(...xs); };
+    for (let again = true; again;) { again = false;
+      for (let i = 0; i < res.length && !again; i++) { if (!near(res[i], x1)) continue;
+        for (let j = 0; j < res.length && !again; j++) { if (i === j || !near(res[j], x0)) continue;
+          const moved = res[j].map(r => r.map(([x, y]) => [x + Wd - (x - x0 < 1 ? 0.3 : 0), y])); let m = null; try { m = polygonClipping.union(res[i], moved); } catch (e) {}
+          if (m?.length === 1 && span(m[0][0]) < Wd * 0.97) { res = res.filter((_, k) => k !== i && k !== j).concat(m); again = true; } } } } }
   const tiny = Math.max(1, (M.L || 1) ** 2 * 0.2); res = res.map(pg => [pg[0], ...pg.slice(1).filter(h => ringArea(h) > tiny)]).filter(pg => ringArea(pg[0]) > tiny);
   if (!res.length) return { error: op === 'intersection' ? 'These shapes do not overlap.' : 'Nothing would be left.', empty: true };
   // back onto the wall: straight out from the middle line, points about every 6 mm
@@ -22325,6 +22413,33 @@ function seamChoices(d) {
     { k: 'far', label: 'Far side, away from you', dir: [f.x, 0, f.z] }, { k: 'near', label: 'Near side, facing you', dir: [-f.x, 0, -f.z] }];
 }
 const SEAM_TEXT = "goes all the way round the tube. Film can't lie flat as a closed ring, so the piece gets one seam, a cut where its two edges meet on the frame. Pick a side where it won't show; the dashed line marks it.";
+// a wrap the Area tool found on a tube opens along a seam it chose then (Seam in the bar): here it can be moved afterwards,
+// to the same places. The wrap is planned again round its tube with that seam; its holes stay where they are on the part
+const isTubeWrap = d => !!(d?._tube && d.closed && !d.holeOf && d.res && !d.res.error && d.res.slitSeam);
+const TUBE_SEAMS = [['centre', 'Centre line'], ['inside', 'Inside'], ['down', 'Underneath'], ['up', 'On top'], ['rear', 'Back'], ['front', 'Front']];
+function askTubeSeam(d) {
+  if (!S.decals.includes(d) || document.querySelector('dialog[open]')) return;
+  const dlg = $('#seamDlg'), box = $('#seamList'); $('#seamName').textContent = d.name;
+  $('#seamTitle').textContent = tr('Where should it open?'); $('#seamText').textContent = tr('This wrap goes round the tube and opens along one seam (the dashed line). Pick where it goes; the holes stay where they are.');
+  box.className = 'seamlist'; $('#seamOk').hidden = true; $('#seamKeep').textContent = tr('Keep it there'); dlg.onclose = null;
+  box.innerHTML = TUBE_SEAMS.map(([k, l]) => `<button type="button" class="btn" data-k="${k}">${esc(tr(l))}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { dlg.close(); moveTubeSeam(d, b.dataset.k); });
+  $('#seamKeep').onclick = () => { dlg.close(); };
+  dlg.showModal();
+}
+function moveTubeSeam(d, k) {
+  const keep = areaOpt.seam; let p2 = null; areaOpt.seam = k; try { p2 = tubePlan(d._tube); } catch (e) { console.error(e); } finally { areaOpt.seam = keep; }
+  if (!p2?.ctrl?.length) { flash(tr('The seam could not go there on this tube.')); return; }
+  pushHistory('Moved the seam'); const before = { ctrl: d.ctrl, flip: d.flip };
+  d.ctrl = p2.ctrl.map(c => ({ ...c, p: c.p.slice() })); setBusy(tr('Unwrapping…'));
+  setTimeout(() => { solveNow(d);
+    // the wrap is the tube itself: if the outline came out as everything else instead, the other side of it
+    const A = S.model.topo.area, ar = r => { let t = 0; for (const f of r?.insideSet || []) t += A[f]; return t; };
+    if (p2.area && (!d.res || d.res.error || ar(d.res) > 1.8 * p2.area || ar(d.res) < 0.5 * p2.area)) { d.flip = !d.flip; solveNow(d); }
+    if (!d.res || d.res.error) { d.ctrl = before.ctrl; d.flip = before.flip; solveNow(d); flash(tr('The seam could not go there on this tube.')); }
+    else flash(tr('Seam moved: {0}.').replace('{0}', tr(SEAM_WHY[p2.seamWhy] || TUBE_SEAMS.find(x => x[0] === k)?.[1] || '')));
+    setBusy(false); renderHandles(); renderSheet(); renderList(); updateUI(); }, 20);
+}
 function askSeam(d) {
   if (!S.decals.includes(d) || !isWrapped(d) || document.querySelector('dialog[open]')) return;
   const dlg = $('#seamDlg'), box = $('#seamList'); $('#seamName').textContent = d.name;
@@ -22519,10 +22634,19 @@ function applyMirror(d) {
   const tc = d.twin?.ctrl || twinCtrl(d);
   const id = S.nextId++;
   const nd = { id, name: `${d.name} mirror`, color: d.color, ctrl: tc.map(c => ({ ...c, p: c.p.slice(), hin: c.hin && c.hin.slice(), hout: c.hout && c.hout.slice(), plane: false })), closed: d.closed, flip: d.flip, mirror: false, side: -(d.side || 0), res: null, twin: null, obj: [] };
-  S.decals.splice(S.decals.indexOf(d) + 1, 0, nd);
+  if (d._tube) nd._tube = d._tube; // (its holes are found again round it as on any wrap)
+  // flatten paint and holes go with their side: both sides' holes are copied, the other side's own move across
+  if (d.mask?.length) nd.mask = maskOf(d, true).map(m => m.map(v => Math.round(v * 1000) / 1000));
+  const made = [];
+  for (const h of S.decals.filter(h => h.holeOf === d.id)) {
+    if (h.only === 'twin') { h.holeOf = id; delete h.only; h.mirror = false; continue; }
+    if (h.only === 'main') { delete h.only; continue; }
+    if (h.mirror) { const hc = h.twin?.ctrl || twinCtrl(h); h.mirror = false; h.twin = null;
+      made.push({ ...h, id: S.nextId++, name: `${nd.name} ${tr('hole')} ${made.length + 1}`, ctrl: hc.map(c => ({ ...c, p: c.p.slice(), hin: c.hin && c.hin.slice(), hout: c.hout && c.hout.slice(), plane: false })), holeOf: id, mirror: false, res: null, twin: null, obj: [] }); } }
+  S.decals.splice(S.decals.indexOf(d) + 1, 0, nd, ...made);
   d.mirror = false; d.twin = null;
-  if (d.closed) { solveNow(d); solveNow(nd); } else { updateDecalVisual(d, true); updateDecalVisual(nd, true); }
-  updateUI(); flash(`The mirrored copy is now its own decal, ${nd.name}.`);
+  if (d.closed) { solveNow(d); solveNow(nd); for (const h of S.decals.filter(h => h.holeOf === d.id || h.holeOf === id)) solveNow(h); } else { updateDecalVisual(d, true); updateDecalVisual(nd, true); }
+  renderList?.(); updateUI(); flash(tr('The other side is now its own decal, {0}.').replace('{0}', nd.name));
 }
 for (const [id, op] of [['#bUnion', 'union'], ['#bSub', 'difference'], ['#bInt', 'intersection']]) $(id).addEventListener('click', () => startBoolean(op));
 $('#bCancel').addEventListener('click', () => { S.boolOp = null; updateUI(); });
@@ -23452,7 +23576,8 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
-$('#bumpModeClick').addEventListener('click', () => setBumpPaint(false)); $('#bumpModePaint').addEventListener('click', () => setBumpPaint(true));
+$('#bumpModeClick').addEventListener('click', () => setBumpPaint(false)); $('#bumpModePaint').addEventListener('click', () => setBumpPaint(true)); $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
+$('#brushF').value = Math.round(S.brushF * 100); $('#brushF').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v >= 0 && v <= 100)) { e.target.value = Math.round(S.brushF * 100); return; } S.brushF = v / 100; try { localStorage.setItem('fitflat-brush-feather', String(S.brushF)); } catch (x) {} showBrush(null); });
 $('#brushR').value = S.brushR; $('#brushR').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v >= 1 && v <= 100)) { e.target.value = S.brushR; return; } S.brushR = v; try { localStorage.setItem('decal-studio-brush', String(v)); } catch (er) {} });
 $('#brushErase').addEventListener('click', e => { S.brushErase = !S.brushErase; e.currentTarget.setAttribute('aria-pressed', String(S.brushErase)); });
 $('#brushClear').addEventListener('click', paintClear);
@@ -23752,7 +23877,11 @@ const GLASS_ICONS = {
   redo: GI('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>', 18),
   gpHide: GI('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>', 18),
   settingsBtn: GI('<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>', 18),
-  introBtn: GI('<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>', 18)
+  introBtn: GI('<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>', 18),
+  // Union, Subtract, Intersect: Lucide squares-unite, -subtract, -intersect, with what the result keeps filled in lightly
+  cbUnion: GI('<path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3a1 1 0 0 0 1 1h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-3a1 1 0 0 0-1-1z" fill="currentColor" fill-opacity=".22"/>', 24),
+  cbSub: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M16 22h-2"/><path d="M16 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3a1 1 0 0 0 1-1v-5a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z" fill="currentColor" fill-opacity=".22"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/>', 24),
+  cbInt: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M14 2a2 2 0 0 1 2 2"/><path d="M16 22h-2"/><path d="M2 10V8"/><path d="M2 4a2 2 0 0 1 2-2"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/><path d="M4 16a2 2 0 0 1-2-2"/><path d="M8 10a2 2 0 0 1 2-2h5a1 1 0 0 1 1 1v5a2 2 0 0 1-2 2H9a1 1 0 0 1-1-1z" fill="currentColor" fill-opacity=".22"/><path d="M8 2h2"/>', 24)
 };
 const GLASS_SMALL = {
   EYE_SVG: GI('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>', 15),
@@ -24061,7 +24190,7 @@ $('#resetPanels').addEventListener('click', () => { layoutPresets = {}; layoutCu
 // The interface is written in English; in German every visible text, tooltip and message is swapped through these tables.
 const DE = {
   "Stopping after this decal…": "Halte nach diesem Dekor an…",
-  "Stopping…": "Wird angehalten…", "Unwrapped in {0} s.": "In {0} s abgewickelt.", "({0} s)": "({0} s)", "Axes": "Achsen", "Show the axes in the top right corner of the view (X red, Y green, Z blue); click one to look along it": "Die Achsen oben rechts in der Ansicht zeigen (X rot, Y grün, Z blau); klicke eine an, um entlang ihr zu schauen", "Axes: click one to look along it": "Achsen: klicke eine an, um entlang ihr zu schauen", "Look along {0}": "Entlang {0} schauen", "Show the axes in the view": "Die Achsen in der Ansicht zeigen", "Smooth over": "Überglätten", "Cut a hole round it": "Ein Loch darum herum schneiden", "The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings": "Die Folie läuft darüber, als wäre es nicht da (Glättfarbe auf dem Decal, wie das Buckel-Werkzeug auf dem Modell). Nicht für Öffnungen", "Cut {0}, smooth {1}": "{0} schneiden, {1} glätten", "Smooth over 1": "1 überglätten", "Smooth over {0}": "{0} überglätten", "Smoothed over 1 detail.": "1 Detail überglättet.", "Smoothed over {0} details.": "{0} Details überglättet.", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
+  "Stopping…": "Wird angehalten…", "Split into two decals": "In zwei Dekore teilen", "This wrap goes round the tube and opens along one seam (the dashed line). Pick where it goes; the holes stay where they are.": "Diese Umwicklung geht um das Rohr und öffnet sich an einer Naht (die gestrichelte Linie). Wähle, wo sie liegt; die Löcher bleiben, wo sie sind.", "Keep it there": "Dort lassen", "The seam could not go there on this tube.": "Die Naht kann auf diesem Rohr nicht dorthin.", "Seam moved: {0}.": "Naht verschoben: {0}.", "Moved the seam": "Naht verschoben", "The other side is now its own decal, {0}.": "Die andere Seite ist jetzt ein eigenes Dekor, {0}.", "Unwrapped in {0} s.": "In {0} s abgewickelt.", "Tick the holes to add (or click their numbers on the model); click a hole’s name to set it on its own.": "Hake die Löcher an, die dazukommen (oder klicke ihre Nummern am Modell); klicke den Namen eines Lochs, um es einzeln einzustellen.", "Hole {0}: click to leave it out": "Loch {0}: klicken, um es wegzulassen", "Hole {0}: click to add it": "Loch {0}: klicken, um es hinzuzufügen", "Add hole {0}": "Loch {0} hinzufügen", "Set hole {0} on its own": "Loch {0} einzeln einstellen", "On the seam or too close to the edge: cut round it by hand": "Auf der Naht oder zu nah am Rand: von Hand ausschneiden", "({0} s)": "({0} s)", "Axes": "Achsen", "Show the axes in the top right corner of the view (X red, Y green, Z blue); click one to look along it": "Die Achsen oben rechts in der Ansicht zeigen (X rot, Y grün, Z blau); klicke eine an, um entlang ihr zu schauen", "Axes: click one to look along it": "Achsen: klicke eine an, um entlang ihr zu schauen", "Look along {0}": "Entlang {0} schauen", "Show the axes in the view": "Die Achsen in der Ansicht zeigen", "Smooth over": "Überglätten", "Cut a hole round it": "Ein Loch darum herum schneiden", "The film runs over it as if it weren't there (smooth paint on the decal, as the Bump tool does on the model). Not for openings": "Die Folie läuft darüber, als wäre es nicht da (Glättfarbe auf dem Decal, wie das Buckel-Werkzeug auf dem Modell). Nicht für Öffnungen", "Cut {0}, smooth {1}": "{0} schneiden, {1} glätten", "Smooth over 1": "1 überglätten", "Smooth over {0}": "{0} überglätten", "Smoothed over 1 detail.": "1 Detail überglättet.", "Smoothed over {0} details.": "{0} Details überglättet.", "The seam turns a little to miss a detail.": "Die Naht weicht ein wenig aus, um ein Detail zu umgehen.", "On the seam or the edge: cut a notch round it by hand, or move the seam (Seam in the bar) and make the area again": "Auf der Naht oder am Rand: Schneide von Hand eine Kerbe darum herum, oder verlege die Naht (Naht in der Leiste) und erstelle die Fläche neu", "1 is on the seam or too close to the edge (red): cut round it by hand.": "1 liegt auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are on the seam or too close to the edge (red): cut round them by hand.": "{0} liegen auf der Naht oder zu nah am Rand (rot): Schneide von Hand darum herum.", "All holes": "Alle Löcher", "Back to setting all holes (Esc)": "Zurück zu allen Löchern (Esc)", "Leave out": "Weglassen", "Cut round it": "Darum herum schneiden", "Hole {0}": "Loch {0}", "{0} × {1} mm detail.": "Detail {0} × {1} mm.", "On one side only.": "Nur auf einer Seite.", "Left out.": "Weggelassen.", "Click a number to set that hole on its own.": "Klicke auf eine Nummer, um dieses Loch einzeln einzustellen.", "Set this hole on its own": "Dieses Loch einzeln einstellen", "Back to all holes": "Zurück zu allen Löchern", "Orient": "Ausrichten", "Each hole follows its detail's own long side": "Jedes Loch folgt der eigenen Längsseite seines Details", "Sides along the X axis (front to back)": "Seiten entlang der X-Achse (vorn–hinten)", "Sides along the Y axis (side to side)": "Seiten entlang der Y-Achse (seitlich)", "Sides along the Z axis (vertical)": "Seiten entlang der Z-Achse (senkrecht)", "Goes past 1 detail: holes round it come after Apply.": "Geht über 1 Detail hinweg: Löcher darum kommen nach Übernehmen.", "Goes past {0} details: holes round them come after Apply.": "Geht über {0} Details hinweg: Löcher darum kommen nach Übernehmen.", "Looking for details…": "Details werden gesucht…", "1 detail found.": "1 Detail gefunden.", "{0} details found.": "{0} Details gefunden.", "Click a number to leave it out or put it back.": "Klicke auf eine Nummer, um es wegzulassen oder wieder aufzunehmen.", "1 is on one side only: its hole is cut there only.": "1 ist nur auf einer Seite: Sein Loch wird nur dort geschnitten.", "{0} are on one side only: their holes are cut there only.": "{0} sind nur auf einer Seite: Ihre Löcher werden nur dort geschnitten.", "1 is too close to the edge (red): cut round it by hand.": "1 liegt zu nah am Rand (rot): Schneide von Hand darum herum.", "{0} are too close to the edge (red): cut round them by hand.": "{0} liegen zu nah am Rand (rot): Schneide von Hand darum herum.", "Add 1 hole": "1 Loch hinzufügen", "Add {0} holes": "{0} Löcher hinzufügen", "Added 1 hole.": "1 Loch hinzugefügt.", "Added {0} holes.": "{0} Löcher hinzugefügt.", "Too close to the edge for a hole: cut round it by hand": "Zu nah am Rand für ein Loch: Schneide von Hand darum herum", "Click to leave this one out": "Klicken, um dieses wegzulassen", "Click to cut round this one": "Klicken, um darum herum zu schneiden", "Add holes": "Löcher hinzufügen", "Steeper than": "Steiler als", "Auto": "Auto", "Fits each detail: a block gets a rectangle, a round one a circle, a long one a pill": "Passt sich jedem Detail an: ein Block bekommt ein Rechteck, ein rundes einen Kreis, ein langes eine Pille", "Rectangle (corners rounded a little)": "Rechteck (Ecken leicht gerundet)", "Pill": "Pille", "Circle": "Kreis", "Rectangle": "Rechteck", "How far the hole's edge stays out from the detail": "Wie weit der Rand des Lochs vom Detail entfernt bleibt", "A detail is where the surface turns more sharply than this. Lower finds gentler bumps": "Ein Detail ist, wo die Oberfläche schärfer abknickt als dies. Niedriger findet sanftere Buckel", "No holes (Esc)": "Keine Löcher (Esc)", "Cut the holes shown (Enter)": "Die gezeigten Löcher schneiden (Enter)", "Holes round details": "Löcher um Details", "Shape": "Form", "Added holes": "Löcher hinzugefügt", "Unwrapping stopped: {0} decal(s) still waiting. Unwrap does them.": "Abwickeln angehalten: {0} Dekor(e) warten noch. Abwickeln erledigt sie.",
   "Union: join both shapes into one": "Vereinigen: beide Formen zu einer verbinden",
   "Subtract: cut the blue shape out of the first one": "Abziehen: die blaue Form aus der ersten ausschneiden",
   "Intersect: keep only where they overlap": "Schnittmenge: nur behalten, wo sie sich überlappen",
@@ -24100,6 +24229,7 @@ const DE = {
   "Paint on a decal: the smooth paint belongs to the decal under the brush.": "Auf ein Dekor malen: Die Glättungsfarbe gehört zum Dekor unter dem Pinsel.",
   "{0} is locked.": "{0} ist gesperrt.",
   "Select a painted decal first.": "Wähle zuerst ein bemaltes Dekor aus.",
+  "Flatten: paint over a bump on a decal and its unwrap follows the surface round it there, as if the bump weren’t there; the feathered rim blends back. Alt or Erase takes it away.": "Glätten: Über einen Buckel auf einem Dekor malen, und seine Abwicklung folgt dort der Fläche drumherum, als gäbe es den Buckel nicht; der weiche Rand geht in die echte Fläche über. Alt oder Radieren nimmt es weg.", "Flatten": "Glätten", "Feather": "Weiche Kante", "How soft the brush's rim is: 0 is a hard edge; at 100 the flattening fades from the middle out to the rim": "Wie weich der Rand des Pinsels ist: 0 ist eine harte Kante; bei 100 läuft das Glätten von der Mitte bis zum Rand aus", "Flatten with a brush: paint over a bump on a decal and its unwrap ignores the surface under the paint, following the curve round it; the feathered rim blends back to the real surface": "Mit dem Pinsel glätten: Über einen Buckel auf einem Dekor malen, und seine Abwicklung übergeht die Fläche darunter und folgt der Rundung drumherum; der weiche Rand geht in die echte Fläche über",
   "Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.": "Über einen Buckel auf einem Dekor malen: Seine Abwicklung folgt dort der Fläche drumherum, als gäbe es den Buckel nicht. Alt oder Radieren nimmt Farbe weg.",
   "Bumps: click one to fill it and cut the film over it.": "Buckel: Klick einen an, um ihn zu füllen und die Folie darüber einzuschneiden.",
   "Smooth paint": "Glättungsfarbe",
