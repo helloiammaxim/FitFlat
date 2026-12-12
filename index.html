@@ -1214,8 +1214,9 @@ body.nohints .gpbar kbd{ display:none; } body.nohints .gpbar button:hover kbd{ d
               <button class="btn" id="areaCancel" title="Take the previewed decal away (Esc)" hidden>Cancel</button><button class="btn primary" id="areaApply" title="Keep the previewed decal (Enter)" hidden>Apply</button>
             </div>
             <div class="bumpbar" id="bumpBar" hidden>
-              <div class="seg" role="group" aria-label="How"><button type="button" id="bumpModeClick" aria-pressed="true" title="Click a bump to fill it and cut the film over it">Bumps</button><button type="button" id="bumpModePaint" aria-pressed="false" title="Paint over a bump on a decal: that decal's unwrap ignores the surface under the paint and follows the curve round it">Paint</button></div>
-              <label class="clip paintonly" title="The brush's radius">Brush <input type="number" id="brushR" style="width:4.4em" min="1" max="100" step="1"> mm</label>
+              <div class="seg" role="group" aria-label="How"><button type="button" id="bumpModeClick" aria-pressed="true" title="Click a bump to fill it and cut the film over it">Bumps</button><button type="button" id="bumpModePaint" aria-pressed="false" title="Flatten with a brush: paint over a bump on a decal and its unwrap ignores the surface under the paint, following the curve round it; the feathered rim blends back to the real surface">Flatten</button></div>
+              <label class="clip paintonly" title="The brush's radius">Size <input type="number" id="brushR" style="width:4.4em" min="1" max="100" step="1"> mm</label>
+              <label class="clip paintonly" title="How soft the brush's rim is: 0 is a hard edge; at 100 the flattening fades from the middle out to the rim">Feather <input type="number" id="brushF" style="width:4.4em" min="0" max="100" step="5"> %</label>
               <button class="btn tog paintonly" id="brushErase" aria-pressed="false" title="Take paint away (or hold Alt while painting)">Erase</button>
               <button class="btn paintonly" id="brushClear" title="Take all smooth paint off the selected decal">Clear</button>
               <label class="clip bumponly" title="How the film is cut over the bump. With no bump selected: what new bumps get">Cuts <select class="btn" id="bumpCut"><option value="star">Star</option><option value="cross">Cross</option><option value="slit">Slit</option><option value="hole">Hole</option><option value="none">No cut</option></select></label>
@@ -3862,7 +3863,11 @@ ${opts.labels ? `<g id="labels">\n${lab}</g>\n` : ''}</svg>`;
     for (let it = 0; it < 300; it++) for (const i of list) { let x = 0, y = 0, z = 0; const a = N.deg[i], b = N.deg[i + 1]; for (let j = a; j < b; j++) { const v = N.nb[j]; x += LP[3*v]; y += LP[3*v+1]; z += LP[3*v+2]; } const k = b - a || 1; LP[3*i] = x / k; LP[3*i+1] = y / k; LP[3*i+2] = z / k; }
     biLaplace(LP, N, list, ring, free);
     { const seen = new Uint8Array(gid.length); for (const i of list) { if (seen[i]) continue; const g = grow(N, i, v => free[v] && !seen[v]); for (const v of g) seen[v] = 1; quadricFill(LP, N, g, free); } }
-    const out = Float64Array.from(P); for (const i of list) { const v = gid[i]; out[3*v] = LP[3*i]; out[3*v+1] = LP[3*i+1]; out[3*v+2] = LP[3*i+2]; }
+    // a feathered brush (a dab's 5th number: the soft share of its radius) blends from the fill in its middle back to the
+    // real surface at its rim; a hard one (or none given) uses the fill right out to it
+    const soft = mask.some(m => m?.[4] > 0), wOf = p => { let w = 0; for (const m of mask) { if (!Array.isArray(m) || m.length < 4) continue; const r = m[3], f = m[4] > 0 ? Math.min(1, m[4]) : 0, d = Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]);
+      const t = f > 0 ? (r - d) / (r * f) : (d <= r ? 1 : 0); const x = Math.max(0, Math.min(1, t)), s = x * x * (3 - 2 * x); if (s > w) w = s; if (w >= 1) break; } return w; };
+    const out = Float64Array.from(P); for (const i of list) { const v = gid[i], w = soft ? wOf([P[3*v], P[3*v+1], P[3*v+2]]) : 1; for (let k = 0; k < 3; k++) out[3*v+k] = P[3*v+k] + w * (LP[3*i+k] - P[3*v+k]); }
     return { pos: out, masked: [...mf] };
   }
   function fillBumps(mesh, bumps) {
@@ -4278,8 +4283,9 @@ function bumpPress(e, x0, y0) {
 // (Core.maskFill). The model is not changed and nothing is drawn twice: the paint belongs to the decal (d.mask: brush
 // dabs [x, y, z, r] in mm; on a mirrored decal the other side gets them mirrored)
 S.brushR = 8; try { const v = +localStorage.getItem('decal-studio-brush'); if (v > 0) S.brushR = v; } catch (e) {}
-S.bumpPaint = false; S.brushErase = false;
-const maskOf = (d, tw) => !d.mask?.length ? null : tw && mirrorPlane() ? d.mask.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : d.mask;
+S.brushF = 0.5; try { const v = localStorage.getItem('fitflat-brush-feather'); if (v != null && +v >= 0 && +v <= 1) S.brushF = +v; } catch (e) {} // the feathered share of the radius
+S.bumpPaint = (() => { try { return localStorage.getItem('fitflat-bump-mode') === 'flatten'; } catch (e) { return false; } })(); S.brushErase = false; // the Bumps tool opens as it was left
+const maskOf = (d, tw) => !d.mask?.length ? null : tw && mirrorPlane() ? d.mask.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], ...m.slice(3)]; }) : d.mask;
 function decalAt(face) { for (const d of S.decals) { if (d.hidden || !d.closed || d.holeOf) continue; if (d.res?.insideSet?.has(face)) return { d, tw: false }; if (d.twin?.res?.insideSet?.has(face)) return { d, tw: true }; } return null; }
 let maskObj = null, brushRingObj = null;
 function maskVis(d, tw) { // the painted faces inside the decal, kept until the paint or the unwrap changes
@@ -4301,10 +4307,12 @@ function renderMasks(extra) {
   scene.add(grp); maskObj = grp; wake?.();
 }
 function showBrush(h) {
-  if (brushRingObj) { scene.remove(brushRingObj); disposeObj(brushRingObj); brushRingObj = null; }
+  if (brushRingObj) { scene.remove(brushRingObj); [...brushRingObj.children].forEach(disposeObj); brushRingObj = null; }
   if (h && S.model) { const n = fnorm(h.face), a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], c1 = [n[1]*a[2] - n[2]*a[1], n[2]*a[0] - n[0]*a[2], n[0]*a[1] - n[1]*a[0]], l1 = Math.hypot(...c1) || 1, e1 = c1.map(v => v / l1), e2 = [n[1]*e1[2] - n[2]*e1[1], n[2]*e1[0] - n[0]*e1[2], n[0]*e1[1] - n[1]*e1[0]], r = S.brushR, k = hOff() * 2, pts = [];
     for (let i = 0; i < 48; i++) { const t = i / 48 * 2 * Math.PI; pts.push([0, 1, 2].map(j => h.p[j] + r * (Math.cos(t) * e1[j] + Math.sin(t) * e2[j]) + n[j] * k)); }
-    brushRingObj = fatLine(pts, true, lineMat(S.brushErase ? '#8E8E93' : '#FF453A', 2, 1, false)); brushRingObj.renderOrder = 13; scene.add(brushRingObj); }
+    brushRingObj = new THREE.Group(); const col = S.brushErase ? '#8E8E93' : '#FF453A', ring = fatLine(pts, true, lineMat(col, 2, 1, false)); brushRingObj.add(ring);
+    if (!S.brushErase && S.brushF > 0.02) { const rc = r * (1 - S.brushF), c0 = pts.map(p => [0, 1, 2].map(j => h.p[j] + (p[j] - h.p[j] - n[j] * k) * rc / r + n[j] * k)); brushRingObj.add(fatLine(c0, true, lineMat(col, 1.2, 0.6, false))); } // inside it: flattened fully
+    brushRingObj.traverse(o => o.renderOrder = 13); scene.add(brushRingObj); }
   wake?.();
 }
 function paintPress(e, x0, y0) {
@@ -4312,14 +4320,14 @@ function paintPress(e, x0, y0) {
   if (!hit) { flash(tr('Paint on a decal: the smooth paint belongs to the decal under the brush.')); return; }
   const { d, tw } = hit, erase = S.brushErase || e.altKey, r = S.brushR, dabs = [], vis = new Set(), M = S.model, inside = (tw ? d.twin.res : d.res)?.insideSet;
   if (d.locked) { flash(tr('{0} is locked.').replace('{0}', d.name)); return; }
-  const dab = h => { const L = dabs[dabs.length - 1]; if (L && Math.hypot(h.p[0] - L[0], h.p[1] - L[1], h.p[2] - L[2]) < r / 3) return false; dabs.push([h.p[0], h.p[1], h.p[2], r]);
+  const dab = h => { const L = dabs[dabs.length - 1]; if (L && Math.hypot(h.p[0] - L[0], h.p[1] - L[1], h.p[2] - L[2]) < r / 3) return false; dabs.push(S.brushF > 0 ? [h.p[0], h.p[1], h.p[2], r, S.brushF] : [h.p[0], h.p[1], h.p[2], r]);
     for (const f of Core.maskFaces(M.mesh, M.topo, M.grid, [[h.p[0], h.p[1], h.p[2], r]])) if (!inside || inside.has(f)) vis.add(f); return true; };
   dab(h0); renderMasks({ faces: vis, erase }); showBrush(h0); let lx = x0, ly = y0;
   const mv = ev => { const { x, y } = rel(ev), n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / 5)); let any = false;
     for (let i = 1; i <= n; i++) { const h = pickAt(lx + (x - lx) * i / n, ly + (y - ly) * i / n); if (h && dab(h)) any = true; } lx = x; ly = y;
     const h = pickAt(x, y); if (h) showBrush(h); if (any) renderMasks({ faces: vis, erase }); };
   const up = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
-    const own = tw && mirrorPlane() ? dabs.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], m[3]]; }) : dabs, rd = v => Math.round(v * 1000) / 1000;
+    const own = tw && mirrorPlane() ? dabs.map(m => { const q = reflect(m.slice(0, 3)); return [q[0], q[1], q[2], ...m.slice(3)]; }) : dabs, rd = v => Math.round(v * 1000) / 1000;
     if (erase) { const before = d.mask?.length || 0, keep = (d.mask || []).filter(m => !own.some(q => Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2]) < q[3] + m[3] * 0.5));
       if (keep.length === before) { renderMasks(); return; } pushHistory('Erase smooth paint'); if (keep.length) d.mask = keep; else delete d.mask; }
     else { pushHistory('Smooth paint'); d.mask = [...(d.mask || []), ...own.map(m => m.map(rd))]; }
@@ -4327,8 +4335,8 @@ function paintPress(e, x0, y0) {
   addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
 }
 function paintClear() { const d = S.active; if (!d?.mask?.length) { flash(tr('Select a painted decal first.')); return; } pushHistory('Clear smooth paint'); delete d.mask; d._maskVis = null; renderMasks(); solve(d); updateUI(); }
-function setBumpPaint(on) { S.bumpPaint = !!on; $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
-  if (!S.bumpPaint) showBrush(null); updateUI(); flash(tr(S.bumpPaint ? 'Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.' : 'Bumps: click one to fill it and cut the film over it.')); }
+function setBumpPaint(on) { S.bumpPaint = !!on; try { localStorage.setItem('fitflat-bump-mode', S.bumpPaint ? 'flatten' : 'bumps'); } catch (e) {} $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
+  if (!S.bumpPaint) showBrush(null); updateUI(); flash(tr(S.bumpPaint ? 'Flatten: paint over a bump on a decal and its unwrap follows the surface round it there, as if the bump weren’t there; the feathered rim blends back. Alt or Erase takes it away.' : 'Bumps: click one to fill it and cut the film over it.')); }
 const BUMP_CUTS = { star: 'Star', cross: 'Cross', slit: 'Slit', hole: 'Hole', none: 'No cut' };
 function buildModel(keepView) {
   const src = S.source; $('#smoothSel').value = String(src.raw.smooth || 0);
@@ -5969,7 +5977,7 @@ function restoreDecals(list, msg, fname) {
       const id = S.nextId++; if (dd.id != null) idMap.set(dd.id, id);
       const ctrl = dd.ctrl.map(c => { const h = c.p && Core.closestPoint(mesh, grid, c.p, 120), keep = sameMesh && Number.isInteger(c.f) && c.f >= 0 && c.f * 3 < mesh.tri.length && h && Math.hypot(h.point[0] - c.p[0], h.point[1] - c.p[1], h.point[2] - c.p[2]) < 0.01; return h && { p: keep ? c.p.slice() : h.point, face: keep ? c.f : h.face, /* a point on an edge keeps the face it had, so its kept unwrap fits */ type: c.type, hin: c.hin || undefined, hout: c.hout || undefined, plane: !!c.plane, seam: typeof c.seam === 'boolean' ? c.seam : undefined }; }).filter(Boolean);
       if (!ctrl.length) continue;
-      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], only: dd.only === 'main' || dd.only === 'twin' ? dd.only : undefined, _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
+      const d = { id, name: safeName(dd.name) || `Decal ${id}`, color: safeColor(dd.color) || PALETTE[(id - 1) % PALETTE.length], ctrl, closed: !!dd.closed, flip: !!dd.flip, mirror: !!dd.mirror, side: dd.side || 0, locked: !!dd.locked, hidden: !!dd.hidden || undefined, seamOpen: !!dd.seamOpen, seamFlip: !!dd.seamFlip, res: null, twin: null, obj: [], only: dd.only === 'main' || dd.only === 'twin' ? dd.only : undefined, _hole: dd.holeOf, _part: dd.partOf, _live: dd.liveOf, seamDir: Array.isArray(dd.seamDir) && dd.seamDir.length === 3 && dd.seamDir.every(Number.isFinite) ? dd.seamDir : undefined, mask: Array.isArray(dd.mask) ? dd.mask.filter(m => Array.isArray(m) && (m.length === 4 || (m.length === 5 && m[4] >= 0 && m[4] <= 1)) && m.every(Number.isFinite) && m[3] > 0 && m[3] <= 200).slice(0, 5000) : undefined,
         sheetRot: Number.isFinite(dd.sheetRot) ? Math.max(-180, Math.min(180, dd.sheetRot)) : undefined,
         notches: Array.isArray(dd.notches) ? dd.notches.filter(n => n && [n.m, n.t].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) && [n.w, n.L, n.r].every(Number.isFinite)).slice(0, 64).map(n => ({ m: n.m, t: n.t, w: Math.max(0.1, Math.min(80, n.w)), L: Math.max(0.5, Math.min(150, n.L)), r: Math.max(0, Math.min(20, n.r)), ...(Number.isFinite(n.x) && n.x > 0 ? { x: Math.min(100, n.x) } : {}), ...(Number.isFinite(n.a) && n.a ? { a: Math.max(-80, Math.min(80, n.a)) } : {}), ...(n.hole === true ? { hole: true } : n.relief === true ? { relief: true } : {}) })) : undefined,
         darts: Array.isArray(dd.darts) ? dd.darts.filter(p => Array.isArray(p) && p.length >= 2 && p.length <= 64 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite))).slice(0, 24) : undefined,
@@ -13342,7 +13350,8 @@ function offsetDecal(d, dist) {
   if (d.res?.error) flash(d.res.error); else flash(tr(dist > 0 ? 'Grew {0} by {1} mm.' : 'Shrank {0} by {1} mm.').replace('{0}', d.name).replace('{1}', Math.abs(dist)));
 }
 $('#dpGrow').addEventListener('click', () => { const d = dpTarget(), v = Math.abs(+$('#dpOff').value || 0); if (d && v) offsetDecal(d, v); });
-$('#bumpModeClick').addEventListener('click', () => setBumpPaint(false)); $('#bumpModePaint').addEventListener('click', () => setBumpPaint(true));
+$('#bumpModeClick').addEventListener('click', () => setBumpPaint(false)); $('#bumpModePaint').addEventListener('click', () => setBumpPaint(true)); $('#bumpModeClick').setAttribute('aria-pressed', String(!S.bumpPaint)); $('#bumpModePaint').setAttribute('aria-pressed', String(S.bumpPaint)); $('#bumpBar').classList.toggle('paint', S.bumpPaint);
+$('#brushF').value = Math.round(S.brushF * 100); $('#brushF').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v >= 0 && v <= 100)) { e.target.value = Math.round(S.brushF * 100); return; } S.brushF = v / 100; try { localStorage.setItem('fitflat-brush-feather', String(S.brushF)); } catch (x) {} showBrush(null); });
 $('#brushR').value = S.brushR; $('#brushR').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!(v >= 1 && v <= 100)) { e.target.value = S.brushR; return; } S.brushR = v; try { localStorage.setItem('decal-studio-brush', String(v)); } catch (er) {} });
 $('#brushErase').addEventListener('click', e => { S.brushErase = !S.brushErase; e.currentTarget.setAttribute('aria-pressed', String(S.brushErase)); });
 $('#brushClear').addEventListener('click', paintClear);
@@ -13994,6 +14003,7 @@ const DE = {
   "Paint on a decal: the smooth paint belongs to the decal under the brush.": "Auf ein Dekor malen: Die Glättungsfarbe gehört zum Dekor unter dem Pinsel.",
   "{0} is locked.": "{0} ist gesperrt.",
   "Select a painted decal first.": "Wähle zuerst ein bemaltes Dekor aus.",
+  "Flatten: paint over a bump on a decal and its unwrap follows the surface round it there, as if the bump weren’t there; the feathered rim blends back. Alt or Erase takes it away.": "Glätten: Über einen Buckel auf einem Dekor malen, und seine Abwicklung folgt dort der Fläche drumherum, als gäbe es den Buckel nicht; der weiche Rand geht in die echte Fläche über. Alt oder Radieren nimmt es weg.", "Flatten": "Glätten", "Feather": "Weiche Kante", "How soft the brush's rim is: 0 is a hard edge; at 100 the flattening fades from the middle out to the rim": "Wie weich der Rand des Pinsels ist: 0 ist eine harte Kante; bei 100 läuft das Glätten von der Mitte bis zum Rand aus", "Flatten with a brush: paint over a bump on a decal and its unwrap ignores the surface under the paint, following the curve round it; the feathered rim blends back to the real surface": "Mit dem Pinsel glätten: Über einen Buckel auf einem Dekor malen, und seine Abwicklung übergeht die Fläche darunter und folgt der Rundung drumherum; der weiche Rand geht in die echte Fläche über",
   "Paint over a bump on a decal: its unwrap follows the surface round it there, as if the bump weren’t there. Alt or Erase takes paint away.": "Über einen Buckel auf einem Dekor malen: Seine Abwicklung folgt dort der Fläche drumherum, als gäbe es den Buckel nicht. Alt oder Radieren nimmt Farbe weg.",
   "Bumps: click one to fill it and cut the film over it.": "Buckel: Klick einen an, um ihn zu füllen und die Folie darüber einzuschneiden.",
   "Smooth paint": "Glättungsfarbe",
