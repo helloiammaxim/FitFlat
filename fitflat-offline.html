@@ -22280,10 +22280,12 @@ function booleanCoreN(op, A, Bs, noTwins) {
     return C.map((c, i) => { const nx = C[(i + 1) % n], pv = C[(i - 1 + n) % n], h = H.get(i) || Core.handlesFor(C, i, true);
       return { p: c.p.slice(), face: c.face, plane: !!c.plane, type: 'bezier', broken: true, hin: c.plane && pv.plane ? third(c.p, pv.p) : h[0].slice(), hout: c.plane && nx.plane ? third(c.p, nx.p) : h[1].slice() }; });
   };
-  const flipSide = C => C.map(c => { const q = Core.closestPoint(mesh, S.model.grid, reflect(c.p), 80); return { ...c, p: q.point, face: q.face, hin: reflect(c.hin), hout: reflect(c.hout) }; });
+  const flipSide = C => C.map(c => { const q = Core.closestPoint(mesh, S.model.grid, reflect(c.p), 80); return { ...c, p: q.point, face: q.face, hin: c.hin && reflect(c.hin), hout: c.hout && reflect(c.hout) }; });
   const halfOf = d => {
     if (!half) return { ctrl: d.mergedMap || d.ctrl, res: d.res };
-    if (!d.mirror) return { ctrl: d.ctrl, res: d.res };
+    // a one-sided shape wholly on the other side of a mirrored decal: the decal stays the same on both sides, so the shape
+    // acts on both, mirrored onto the drawn half (it used to miss that half and change nothing)
+    if (!d.mirror) { const pl = mirrorPlane(); if (d.ctrl.every(c => (c.p[pl.k] - pl.c) * side < 0.15)) { const c = flipSide(d.ctrl); return { ctrl: c, res: solveOne(c, d.flip) }; } return { ctrl: d.ctrl, res: d.res }; }
     const own = (d.side || side) === side;
     if (d.mergedMap) { const c = own ? closeHalf(d) : flipSide(closeHalf(d)); return { ctrl: c, res: solveOne(c, d.flip) }; }
     if (own || !d.twin?.res || d.twin.res.error) return { ctrl: d.ctrl, res: d.res };
@@ -22316,8 +22318,10 @@ function booleanCoreN(op, A, Bs, noTwins) {
   const tiny = Math.max(1, (S.model.L || 1) ** 2 * 0.2);
   res = res.map(pg => [pg[0], ...pg.slice(1).filter(h => ringArea(h) > tiny)]).filter(pg => ringArea(pg[0]) > tiny);
   if (!res.length) return { error: op === 'intersection' ? 'These shapes do not overlap.' : 'Nothing would be left.', empty: true };
-  const locate = makeLocator(fl), pl = mirrorPlane(), ptol = Math.max(0.25, (S.model.L || 1) * 0.3);
-  // points that came out on the centre line are put exactly on it, so the half joins its mirror there
+  const locate = makeLocator(fl), pl = mirrorPlane(), ptol = 0.15;
+  // points that came out on the centre line are put exactly on it, so the half joins its mirror there. Only those: they come
+  // out within hundredths of a mm. (It was 0.3 × the model's scale, near 2 mm on a frame, and pulled a cut edge running
+  // 1.5 mm from the centre line onto it: the strip between was lost and the piece fell apart in two)
   const onPlane = ctrl => { if (!half) return ctrl; for (const c of ctrl) if (Math.abs(c.p[pl.k] - pl.c) < ptol) { const sn = snapToPlane(c.p, c.face); if (sn) { const dl = [0, 1, 2].map(k => sn.p[k] - c.p[k]); c.p = sn.p; c.face = sn.face; if (c.hin) c.hin = c.hin.map((v, k) => v + dl[k]); if (c.hout) c.hout = c.hout.map((v, k) => v + dl[k]); } c.plane = true; } else c.plane = false; return ctrl; };
   const made = [];
   res.forEach((pg, pi) => {
