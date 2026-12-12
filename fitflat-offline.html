@@ -22317,7 +22317,17 @@ function booleanCoreN(op, A, Bs, noTwins) {
       return { p: c.p.slice(), face: c.face, plane: !!c.plane, type: 'bezier', broken: true, hin: c.plane && pv.plane ? third(c.p, pv.p) : h[0].slice(), hout: c.plane && nx.plane ? third(c.p, nx.p) : h[1].slice() }; });
   };
   const flipSide = C => C.map(c => { const q = Core.closestPoint(mesh, S.model.grid, reflect(c.p), 80); return { ...c, p: q.point, face: q.face, hin: c.hin && reflect(c.hin), hout: c.hout && reflect(c.hout) }; });
+  // without the mirrored copies (both copies together can't be laid flat: they lie on opposite sides of a tube) a mirrored
+  // shape works with whichever copy touches A: a piece on the far side met only the drawn copy and "did not overlap". In a
+  // Union the other copy stays as a piece of its own
+  const left = [];
+  const touch = (r, F) => { let n = 0; for (const f of r.insideFaces) if (F.has(f)) n++; return n; };
   const halfOf = d => {
+    if (!half && noTwins && d !== A && d.mirror && !d.mergedMap && d.twin?.res && !d.twin.res.error && A.res && !A.res.error) {
+      const F = new Set(A.res.insideFaces), useTwin = touch(d.twin.res, F) > touch(d.res, F);
+      left.push({ name: d.name, ctrl: (useTwin ? d.ctrl : d.twin.ctrl).map(cloneC), flip: !!d.flip });
+      return useTwin ? { ctrl: d.twin.ctrl, res: d.twin.res } : { ctrl: d.ctrl, res: d.res };
+    }
     if (!half) return { ctrl: d.mergedMap || d.ctrl, res: d.res };
     // a one-sided shape wholly on the other side of a mirrored decal: the decal stays the same on both sides, so the shape
     // acts on both, mirrored onto the drawn half (it used to miss that half and change nothing)
@@ -22384,6 +22394,7 @@ function booleanCoreN(op, A, Bs, noTwins) {
       made.push({ id: S.nextId++, name: `${od.name} hole`, color: A.color, ctrl: onPlane(hc), closed: true, flip: false, mirror: half, side, holeOf: id, res: null, twin: null, obj: [], _want: { area: ringArea(hr), ring: hr, locate, half, onPlane } });
     }
   });
+  if (op === 'union') for (const x of left) made.push({ id: S.nextId++, name: `${A.name} ${made.filter(d => !d.holeOf).length + 1}`, color: A.color, ctrl: x.ctrl, closed: true, flip: x.flip, mirror: false, side: 0, res: null, twin: null, obj: [] });
   if (!made.length) return { error: 'That combination left no shape that can be cut.' };
   return { made };
 }

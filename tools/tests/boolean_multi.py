@@ -102,8 +102,11 @@ async def f(pg):
             # A with detail 1, then each piece of that with (a copy of) detail 2
             for k in (1, 2): await mkcopy(pg, 'Detail 2', f'D2 copy {k}')
             n00 = await ev(pg, "S.nextId"); m, n1, _ = await op(pg, 'intersection', 'Main', ['Detail 1'])
-            for k, p in enumerate(n1[:2]): await op(pg, 'intersection', p, [f'D2 copy {k+1}'])
-            I12 = (await area_of(pg, f"d=>d.id>={n00}"))['a']; await undo_to(pg, nh); await drop_copies(pg); nh = await ev(pg, "HIST.undo.length")
+            # only what the second step made counts: a piece the other detail doesn't reach shares nothing (the app says so and
+            # leaves it alone)
+            I12 = [0, 0]
+            for k, p in enumerate(n1[:2]): mm, _, _ = await op(pg, 'intersection', p, [f'D2 copy {k+1}']); I12 = [x + y for x, y in zip(I12, mm['a'])]
+            await undo_to(pg, nh); await drop_copies(pg); nh = await ev(pg, "HIST.undo.length")
         else: B12 = [0, 0]; I12 = [0, 0]
         add = lambda *vs: [sum(x) for x in zip(*vs)]; neg = lambda v: [-x for x in v]
         sumB = add(*Bact) if nb > 1 else Bact[0]; sumI = add(*I) if nb > 1 else I[0]
