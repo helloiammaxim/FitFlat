@@ -971,7 +971,7 @@ select optgroup{ font-weight:600; color:#6E6E73; }
 :root[data-style="glass"] .dhead .boolseg{ display:none; }
 :root[data-style="glass"] .topbool .combo{ display:flex; align-items:center; gap:8px; }
 :root[data-style="glass"] .topbool .combo[hidden]{ display:none; }
-:root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; min-width:44px; height:36px; display:inline-grid; place-items:center; padding:0 8px; }
+:root[data-style="glass"] .topbool .seg{ border-radius:12px; } :root[data-style="glass"] .topbool .seg button{ border-radius:10px; min-width:38px; height:32px; display:inline-grid; place-items:center; padding:0 7px; }
 :root[data-style="glass"] .row .acts .combine{ display:none !important; }
 /* Glass: the logo mark alone, no wordmark and no hover block */
 :root[data-style="glass"] .brand .bname{ display:none; }
@@ -16269,6 +16269,10 @@ const facing = (p, f) => { const n = fnorm(f), v = viewDirAt(p); return -(v.x*n[
 function screenOf(p) { const v = new THREE.Vector3(...p).project(camera); return { x: (v.x+1)/2*canvas.clientWidth, y: (1-v.y)/2*canvas.clientHeight, z: v.z }; }
 const ptype = c => c.type || 'auto';
 const hOff = () => S.model.diag * 0.0006;
+// the outline, its points and their handles all sit this far off the surface: at different heights they drifted apart on the
+// screen when the view came in close and at a slant (the point off its corner, the handles off both)
+const ptOff = () => S.model.diag * 0.0003;
+const liftBy = (q, f, k) => { const n = fnorm(f); return [q[0] + n[0]*k, q[1] + n[1]*k, q[2] + n[2]*k]; }; // a handle end: up along its point's face
 
 // ---------- selection ----------
 // S.sel = { decal, idx: Set of point indices }
@@ -16305,20 +16309,21 @@ function hitHandle(x, y) {
   let best = null, bd = 14;
   const sh = selHandles();
   if (sh) {
-    const cand = [['in', sh.hin, false], ['out', sh.hout, false]];
-    if (sh.ghost) cand.push(['in', sh.ghost.hin, true], ['out', sh.ghost.hout, true]);
+    const k = ptOff(), gf = sh.ghost ? ghostsOf(sh.d).find(q => q.o === sh.i)?.face : null, up = (q, f) => f != null ? liftBy(q, f, k) : q;
+    const cand = [['in', up(sh.hin, sh.c.face), false], ['out', up(sh.hout, sh.c.face), false]];
+    if (sh.ghost) cand.push(['in', up(sh.ghost.hin, gf), true], ['out', up(sh.ghost.hout, gf), true]);
     for (const [kind, p, ghost] of cand) { const s = screenOf(p), dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = { decal: sh.d, index: sh.i, kind, ghost }; } }
   }
   if (best) return best;
   for (const d of handleTargets()) {
     d.ctrl.forEach((c, i) => {
       if (!facing(c.p, c.face)) return;
-      const s = screenOf(offsetPt(c.p, c.face, hOff())), dd = Math.hypot(s.x - x, s.y - y);
+      const s = screenOf(offsetPt(c.p, c.face, ptOff())), dd = Math.hypot(s.x - x, s.y - y);
       if (dd < bd) { bd = dd; best = { decal: d, index: i, kind: 'p', ghost: false }; }
     });
     for (const g of ghostsOf(d)) {
       if (!facing(g.p, g.face)) continue;
-      const s = screenOf(offsetPt(g.p, g.face, hOff())), dd = Math.hypot(s.x - x, s.y - y);
+      const s = screenOf(offsetPt(g.p, g.face, ptOff())), dd = Math.hypot(s.x - x, s.y - y);
       if (dd < bd - 2) { bd = dd; best = { decal: d, index: g.o, kind: 'p', ghost: true }; }
     }
   }
@@ -17785,7 +17790,7 @@ function addCurve(d, ctrl, res, preview, faint) {
   else if (ctrl.length >= 2) samples = Core.sampleOutline(mesh, topo, grid, ctrl, d.closed, fineStep());
   else samples = [];
   if (samples.length >= 2) {
-    const k = S.model.diag * 0.0003;
+    const k = ptOff();
     const pts = samples.map(s => offsetPt(s.point, s.face, k));
     const bad = !preview && res?.error, act = S.active === d || isPicked(d), ghost = (d.partOf && S.active !== d) || (d.liveOf != null && partFocus() === d.liveOf);
     const mat = lineMat(bad ? '#D2413A' : isPicked(d) ? '#2F8FFF' : d.color, ghost ? 1.5 : faint ? 2 : act ? 3.5 : 2.5, ghost ? 0.75 : faint ? 0.7 : 1);
@@ -17917,7 +17922,7 @@ function renderHandles() {
   if (bezObj) { scene.remove(bezObj); bezObj.children.forEach(disposeObj); bezObj = null; }
   renderPlane();
   if (!S.model) return;
-  const pos = [], col = [], gpos = [], gcol = [], k = hOff();
+  const pos = [], col = [], gpos = [], gcol = [], k = ptOff();
   for (const d of handleTargets()) {
     d.ctrl.forEach((c, i) => {
       pos.push(...offsetPt(c.p, c.face, k));
@@ -17947,8 +17952,8 @@ function renderHandles() {
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([...hin, ...hout], 3));
       grp.add(new THREE.Points(pg, new THREE.PointsMaterial({ size: 10, sizeAttenuation: false, map: diamond, color: 0xE5007E, alphaTest: 0.4, transparent: true, opacity: op, depthTest: false })));
     };
-    add(sh.hin, sh.c.p, sh.hout, 1);
-    if (sh.ghost) add(sh.ghost.hin, sh.ghost.p, sh.ghost.hout, 0.55);
+    add(liftBy(sh.hin, sh.c.face, k), offsetPt(sh.c.p, sh.c.face, k), liftBy(sh.hout, sh.c.face, k), 1);
+    if (sh.ghost) { const gf = ghostsOf(sh.d).find(q => q.o === sh.i)?.face; if (gf != null) add(liftBy(sh.ghost.hin, gf, k), offsetPt(sh.ghost.p, gf, k), liftBy(sh.ghost.hout, gf, k), 0.55); else add(sh.ghost.hin, sh.ghost.p, sh.ghost.hout, 0.55); }
     grp.children.forEach(o => o.renderOrder = 11);
     scene.add(grp); bezObj = grp;
   }
@@ -23879,9 +23884,9 @@ const GLASS_ICONS = {
   settingsBtn: GI('<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>', 18),
   introBtn: GI('<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>', 18),
   // Union, Subtract, Intersect: Lucide squares-unite, -subtract, -intersect, with what the result keeps filled in lightly
-  cbUnion: GI('<path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3a1 1 0 0 0 1 1h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-3a1 1 0 0 0-1-1z" fill="currentColor" fill-opacity=".22"/>', 24),
-  cbSub: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M16 22h-2"/><path d="M16 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3a1 1 0 0 0 1-1v-5a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z" fill="currentColor" fill-opacity=".22"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/>', 24),
-  cbInt: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M14 2a2 2 0 0 1 2 2"/><path d="M16 22h-2"/><path d="M2 10V8"/><path d="M2 4a2 2 0 0 1 2-2"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/><path d="M4 16a2 2 0 0 1-2-2"/><path d="M8 10a2 2 0 0 1 2-2h5a1 1 0 0 1 1 1v5a2 2 0 0 1-2 2H9a1 1 0 0 1-1-1z" fill="currentColor" fill-opacity=".22"/><path d="M8 2h2"/>', 24)
+  cbUnion: GI('<path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3a1 1 0 0 0 1 1h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-3a1 1 0 0 0-1-1z" fill="currentColor" fill-opacity=".22"/>', 20),
+  cbSub: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M16 22h-2"/><path d="M16 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3a1 1 0 0 0 1-1v-5a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z" fill="currentColor" fill-opacity=".22"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/>', 20),
+  cbInt: GI('<path d="M10 22a2 2 0 0 1-2-2"/><path d="M14 2a2 2 0 0 1 2 2"/><path d="M16 22h-2"/><path d="M2 10V8"/><path d="M2 4a2 2 0 0 1 2-2"/><path d="M20 8a2 2 0 0 1 2 2"/><path d="M22 14v2"/><path d="M22 20a2 2 0 0 1-2 2"/><path d="M4 16a2 2 0 0 1-2-2"/><path d="M8 10a2 2 0 0 1 2-2h5a1 1 0 0 1 1 1v5a2 2 0 0 1-2 2H9a1 1 0 0 1-1-1z" fill="currentColor" fill-opacity=".22"/><path d="M8 2h2"/>', 20)
 };
 const GLASS_SMALL = {
   EYE_SVG: GI('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>', 15),
