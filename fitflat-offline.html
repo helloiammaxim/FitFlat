@@ -22153,8 +22153,14 @@ function ringToCtrlExact(ring, sources, locate) {
       const k = ((Math.round(g) % n) + n) % n;
       if (!isX) { const c = S.ctrl[k]; return { p: c.p.slice(), face: c.face, type: 'bezier', broken: ptype(c) === 'corner' || !!c.broken, plane: c.plane }; }
       const s = ((Math.floor(g) % n) + n) % n, t = g - Math.floor(g), q3 = evalC(cubicOf(S.ctrl, s), t);
-      const h = Core.closestPoint(S0model().mesh, S0model().grid, q3, 80) || locate(uvX[0], uvX[1]);
-      return { p: h.point || h.p, face: h.face, type: 'bezier', broken: true };
+      let h = Core.closestPoint(S0model().mesh, S0model().grid, q3, 80);
+      // the crossing as laid flat lies on both outlines just as they are drawn. The curve at the estimated place can miss it
+      // where the drawn line's points lie far apart (a long straight edge that wraps far round a tube: a cut there landed
+      // 3 mm past the other shape's edge and the pieces came out 6% too big), so then the flat crossing is taken
+      const L = uvX && locate(uvX[0], uvX[1]);
+      if (L && (!h || Math.hypot(h.point[0] - L.p[0], h.point[1] - L.p[1], h.point[2] - L.p[2]) > Math.max(0.25, fineStep()))) h = L;
+      if (!h) return null;
+      return { p: (h.point || h.p).slice(), face: h.face, type: 'bezier', broken: true };
     };
     const startNode = ri === 0 ? mkNode(gA, true, xa) : nodes[nodes.length - 1];
     if (ri === 0) nodes.push(startNode);
@@ -22232,7 +22238,6 @@ function bandBoolean(op, A, Bs) {
   // at least one goes all the way round (a band, or a wrap seamed open); the others may be patches on the same tube
   const ok = d => d.res && !d.res.error && !d.mirror && !d.mergedMap && d.res.samples?.length > 8, round = d => !!(d.res.seamEdges?.length || d.res.slitSeam);
   if (!all.every(ok) || !all.some(round)) return null;
-  if (all.some(d => holesOf(d).length)) return null;
   const W0 = all.find(round), sm = W0.res.samples, mid = [0, 1, 2].map(k => sm.reduce((a, q) => a + q.point[k], 0) / sm.length), piece = M.topo.piece[sm[0].face];
   const hC = Core.closestPoint(M.mesh, M.grid, mid, 300, f => M.topo.piece[f] === piece); if (!hC) return null;
   const F = tubeFrameAt(hC.point, hC.face); if (!F) return null;
@@ -22245,6 +22250,10 @@ function bandBoolean(op, A, Bs) {
   { const keep = all.map((d, i) => !!charts[i] || (d.opt && all.some((e, j) => j !== i && e.opt === d.opt && charts[j]))); // a mirrored copy elsewhere: without it
     if (!keep.every(Boolean)) return null; const use = all.map((d, i) => !!charts[i]);
     for (let i = all.length - 1; i > 0; i--) if (!use[i]) { all.splice(i, 1); charts.splice(i, 1); } Bs = all.slice(1); if (!all.includes(W0) || all.length < 2) return null; }
+  // holes the shapes already have (a wrap a detail was cut out of before) are charted too and cut out of their shape first.
+  // They used to send it to the flat way, which can't lay a ring round the tube flat, so a second cut in a wrap failed
+  const hc = all.map(d => (d.id >= 0 ? holesOf(d) : []).map(h => h.res && !h.res.error ? chart(h) : null));
+  if (hc.some(l => l.some(c => !c))) return null;
   // the window: once round the tube, where the first all-round shape is cut open; everything else is laid into it
   const cW = charts[all.indexOf(W0)], xa = cW.map(p => p[0]), x0 = Math.min(...xa), x1 = Math.max(...xa), ys = charts.flat().map(p => p[1]), y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 10;
   const win = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]], P = 2 * Math.PI * F.R;
@@ -22255,9 +22264,11 @@ function bandBoolean(op, A, Bs) {
   let res = null;
   const cA = charts[0], cBs = charts.slice(1), lay = (c, e) => inWin(e ? c.map(([x, y], i) => [x + e * Math.cos(i * 2.399), y + e * Math.sin(i * 2.399)]) : c);
   // the copies of one mirrored detail are one shape (an Intersect keeps what the wrap shares with either of them)
-  const grp = []; Bs.forEach((b, i) => { const g = b.opt ? grp.find(x => x.k === b.opt) : null; if (g) g.c.push(cBs[i]); else grp.push({ k: b.opt || null, c: [cBs[i]] }); });
-  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { const gA = A === W0 ? [[cA]] : lay(cA, 0); if (!gA.length) break;
-    const geo = grp.map(g => { const ls = g.c.map(c => lay(c, e)).filter(m => m.length); return ls.length > 1 ? polygonClipping.union(...ls) : ls[0] || []; }).filter(m => m.length);
+  const grp = []; Bs.forEach((b, i) => { const g = b.opt ? grp.find(x => x.k === b.opt) : null; if (g) g.c.push(i + 1); else grp.push({ k: b.opt || null, c: [i + 1] }); });
+  const shape = (i, e) => { const g = i === 0 && A === W0 ? [[cA]] : lay(i === 0 ? cA : cBs[i - 1], i === 0 ? 0 : e); const H = hc[i].map(h => lay(h, e)).filter(m => m.length);
+    return H.length && g.length ? polygonClipping.difference(g, ...H) : g; };
+  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { const gA = shape(0, e); if (!gA.length) break;
+    const geo = grp.map(g => { const ls = g.c.map(i => shape(i, e)).filter(m => m.length); return ls.length > 1 ? polygonClipping.union(...ls) : ls[0] || []; }).filter(m => m.length);
     res = geo.length ? polygonClipping[op](gA, ...geo) : (op === 'intersection' ? [] : gA); break; } catch (err) { res = null; } }
   if (!res) return null;
   // a piece that lies across where the all-round shape opens but doesn't go round itself (an Intersect; a patch apart from
@@ -22291,7 +22302,10 @@ function bandBoolean(op, A, Bs) {
 }
 function booleanCoreN(op, A, Bs, noTwins) {
   { const bb = bandBoolean(op, A, Bs); if (bb) return bb; } // bands round the same tube: in tube coordinates
-  const { mesh } = S.model, half = !!A.mirror && !!mirrorPlane(), side = A.side || 1;
+  const { mesh } = S.model, half = !!A.mirror && !!mirrorPlane();
+  // the side a drawn half lies on, from its points (the stored side can be unset or stale on a joined decal)
+  const sideOf = d => { const pl = mirrorPlane(); if (!pl) return d.side || 1; let t = 0; for (const c of d.ctrl) if (!c.plane) t += c.p[pl.k] - pl.c; return Math.sign(t) || d.side || 1; };
+  const side = half ? sideOf(A) : (A.side || 1);
   const twinOf = B => !half && !noTwins && B.mirror && !B.mergedMap && B.twin?.res && !B.twin.res.error ? B.twin : null;
   const third = (a, b) => a.map((v, k) => v + (b[k] - v) / 3);
   // a drawn half as a closed outline: its curves exactly as they run in the joined piece, and the stretch along the centre
@@ -22307,8 +22321,21 @@ function booleanCoreN(op, A, Bs, noTwins) {
     if (!half) return { ctrl: d.mergedMap || d.ctrl, res: d.res };
     // a one-sided shape wholly on the other side of a mirrored decal: the decal stays the same on both sides, so the shape
     // acts on both, mirrored onto the drawn half (it used to miss that half and change nothing)
-    if (!d.mirror) { const pl = mirrorPlane(); if (d.ctrl.every(c => (c.p[pl.k] - pl.c) * side < 0.15)) { const c = flipSide(d.ctrl); return { ctrl: c, res: solveOne(c, d.flip) }; } return { ctrl: d.ctrl, res: d.res }; }
-    const own = (d.side || side) === side;
+    if (!d.mirror) { const pl = mirrorPlane(); if (d.ctrl.every(c => (c.p[pl.k] - pl.c) * side < 0.15)) { const c = flipSide(d.ctrl); return { ctrl: c, res: solveOne(c, d.flip) }; }
+      // one that crosses the centre line: its part on this side, and its part on the other side mirrored over. Taken whole it
+      // reached past the centre of the half, so a joined decal overlapped its own mirror image and the union lost area
+      if (d.ctrl.some(c => (c.p[pl.k] - pl.c) * side < -0.15)) {
+        const cut = sd => { const t = { ctrl: d.ctrl.map(cloneC), closed: true, mirror: false }; if (!halveSymmetric(t, { side: sd, ctrl: d.ctrl })) return null;
+          // the new points keep the handles of the curve they cut, which point round the tube: straight along the centre line
+          // between them instead (it bulged 6 mm over to the other side)
+          const C = t.ctrl, n = C.length; C.forEach((c, i) => { const nx = C[(i + 1) % n]; if (c.plane && nx.plane) { c.type = nx.type = 'bezier'; c.broken = nx.broken = true; c.hout = third(c.p, nx.p); nx.hin = third(nx.p, c.p); if (!c.hin) c.hin = Core.handlesFor(C, i, true)[0]; if (!nx.hout) nx.hout = Core.handlesFor(C, (i + 1) % n, true)[1]; } });
+          return C; };
+        const own = cut(side), oth = cut(-side), o2 = oth && flipSide(oth);
+        const r1 = own && solveOne(own, d.flip), r2 = o2 && solveOne(o2, d.flip);
+        if (r1 && !r1.error && r2 && !r2.error) return { ctrl: own, res: r1, extra: [{ ctrl: o2, res: r2 }] };
+      }
+      return { ctrl: d.ctrl, res: d.res }; }
+    const own = sideOf(d) === side;
     if (d.mergedMap) { const c = own ? closeHalf(d) : flipSide(closeHalf(d)); return { ctrl: c, res: solveOne(c, d.flip) }; }
     if (own || !d.twin?.res || d.twin.res.error) return { ctrl: d.ctrl, res: d.res };
     return { ctrl: d.twin.ctrl, res: d.twin.res };
@@ -22317,7 +22344,7 @@ function booleanCoreN(op, A, Bs, noTwins) {
   for (const h of [hA, ...hBs]) if (!h.res || h.res.error) return { error: 'One of the shapes could not be unwrapped on its own side of the centre line.' };
   const holeHalves = d => d.id != null ? holesOf(d).map(halfOf).filter(h => h.res && !h.res.error) : [];
   const faces = new Set(hA.res.insideFaces);
-  for (const [i, B] of Bs.entries()) { for (const f of hBs[i].res.insideFaces) faces.add(f); const t = twinOf(B); if (t) for (const f of t.res.insideFaces) faces.add(f); }
+  for (const [i, B] of Bs.entries()) { for (const h of [hBs[i], ...(hBs[i].extra || [])]) for (const f of h.res.insideFaces) faces.add(f); const t = twinOf(B); if (t) for (const f of t.res.insideFaces) faces.add(f); }
   for (const d of [A, ...Bs]) for (const h of holeHalves(d)) for (const f of h.res.insideFaces) faces.add(f);
   // the shapes are laid flat together; the margin around them is kept small enough that it never closes a ring round a tube
   // (a ring would have to be cut open, and outlines crossing that cut can't be combined)
@@ -22332,7 +22359,7 @@ function booleanCoreN(op, A, Bs, noTwins) {
   const ring = (ctrl, smp) => { const src = makeSource(ctrl, smp || [], uvOf); sources.push(src); const r = src.uvs.slice(); r.push(r[0]); return r; };
   const poly = (h, d) => [ring(h.ctrl, h.res.samples), ...holeHalves(d).map(x => ring(x.ctrl, x.res.samples))].filter(r => r.length > 3);
   const pA = poly(hA, A); if (!pA.length) return { error: `${A.name} could not be laid flat with the others.` };
-  const pBs = Bs.map((B, i) => { const mp = [poly(hBs[i], B)], t = twinOf(B); if (t) mp.push([ring(t.ctrl, t.res.samples)]); return mp.filter(p => p.length && p[0].length > 3); }).filter(m => m.length);
+  const pBs = Bs.map((B, i) => { const mp = [poly(hBs[i], B)], t = twinOf(B); if (t) mp.push([ring(t.ctrl, t.res.samples)]); for (const x of hBs[i].extra || []) mp.push([ring(x.ctrl, x.res.samples)]); return mp.filter(p => p.length && p[0].length > 3); }).filter(m => m.length);
   if (!pBs.length) return { error: 'The other shapes could not be laid flat with this one.' };
   let res = clipSafe(op, pA, pBs);
   if (!res) return { error: 'These outlines run too closely along each other to combine. Move one of them a little and try again.' };
