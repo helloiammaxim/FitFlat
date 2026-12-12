@@ -22213,7 +22213,22 @@ function tubeFrameAt(C, fc) {
   return { O, u, e1, e2, R: l, co: p => { const v = v3.sub(p, O), x = v3.dot(v, e1), y = v3.dot(v, e2); return [v3.dot(v, u), Math.atan2(y, x), Math.hypot(x, y)]; } };
 }
 function bandBoolean(op, A, Bs) {
-  const all = [A, ...Bs], M = S.model;
+  const M = S.model, pl = mirrorPlane();
+  // mirrored shapes: on a wrap that isn't mirrored (a tube on the centre line) both copies of a mirrored detail cut it. On a
+  // mirrored wrap (a stay, a fork leg) its drawn side is worked on, with whichever copy of each detail lies on that side (a
+  // one-sided one on the other side mirrored across), and the other side follows as its mirror
+  const half = !!(A.mirror && pl && !A.mergedMap), sideAt = r => Math.sign(r.samples.reduce((t, q) => t + q.point[pl.k] - pl.c, 0)) || 1;
+  const copy = (B, res, opt) => ({ id: -1, name: B.name, res, mirror: false, mergedMap: null, opt }); // opt: a mirrored copy, left out when it lies on another tube
+  const Bx = [];
+  for (const B of Bs) {
+    if (!B.res || B.res.error || B.mergedMap) return null;
+    const tw = B.mirror && B.twin?.res && !B.twin.res.error ? B.twin.res : null;
+    if (!half) { if (!tw) { Bx.push(B.mirror ? copy(B, B.res) : B); continue; } const g = Bx.length; Bx.push(copy(B, B.res, g + 1), copy(B, tw, g + 1)); continue; }
+    const sA = sideAt(A.res);
+    if (sideAt(B.res) === sA) Bx.push(B.mirror ? copy(B, B.res) : B);
+    else if (tw && sideAt(tw) === sA) Bx.push(copy(B, tw));
+    else { const fc = B.ctrl.map(c => { const q = Core.closestPoint(M.mesh, M.grid, reflect(c.p), 80); return { ...c, p: q.point, face: q.face, hin: c.hin && reflect(c.hin), hout: c.hout && reflect(c.hout) }; }); const r = solveOne(fc, B.flip); if (!r || r.error) return null; Bx.push(copy(B, r)); } }
+  const AA = half ? { ...A, mirror: false } : A, all = [AA, ...Bx]; Bs = Bx; A = AA;
   // at least one goes all the way round (a band, or a wrap seamed open); the others may be patches on the same tube
   const ok = d => d.res && !d.res.error && !d.mirror && !d.mergedMap && d.res.samples?.length > 8, round = d => !!(d.res.seamEdges?.length || d.res.slitSeam);
   if (!all.every(ok) || !all.some(round)) return null;
@@ -22226,7 +22241,10 @@ function bandBoolean(op, A, Bs) {
     for (const q of d.res.samples) { if (M.topo.piece[q.face] !== piece) return null; const [t, a, r] = F.co(q.point); if (!(r > F.R * 0.3 && r < F.R * 3)) return null;
       if (prev != null) { let da = a - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; acc += da; } else acc = a; prev = a; out.push([acc * F.R, t]); }
     const xs = out.map(p => p[0]), span = (Math.max(...xs) - Math.min(...xs)) / F.R; if (span > 2.05 * Math.PI || (round(d) && span < 1.6 * Math.PI)) return null; out.push(out[0].slice()); return out; };
-  const charts = all.map(chart); if (charts.some(c => !c)) return null;
+  let charts = all.map(chart);
+  { const keep = all.map((d, i) => !!charts[i] || (d.opt && all.some((e, j) => j !== i && e.opt === d.opt && charts[j]))); // a mirrored copy elsewhere: without it
+    if (!keep.every(Boolean)) return null; const use = all.map((d, i) => !!charts[i]);
+    for (let i = all.length - 1; i > 0; i--) if (!use[i]) { all.splice(i, 1); charts.splice(i, 1); } Bs = all.slice(1); if (!all.includes(W0) || all.length < 2) return null; }
   // the window: once round the tube, where the first all-round shape is cut open; everything else is laid into it
   const cW = charts[all.indexOf(W0)], xa = cW.map(p => p[0]), x0 = Math.min(...xa), x1 = Math.max(...xa), ys = charts.flat().map(p => p[1]), y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 10;
   const win = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]], P = 2 * Math.PI * F.R;
@@ -22236,7 +22254,11 @@ function bandBoolean(op, A, Bs) {
   // other, so the others are nudged by a hair (far below anything a cutter can see) until it goes through
   let res = null;
   const cA = charts[0], cBs = charts.slice(1), lay = (c, e) => inWin(e ? c.map(([x, y], i) => [x + e * Math.cos(i * 2.399), y + e * Math.sin(i * 2.399)]) : c);
-  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { const gA = A === W0 ? [[cA]] : lay(cA, 0); if (!gA.length) break; res = polygonClipping[op](gA, ...cBs.map(c => lay(c, e))); break; } catch (err) { res = null; } }
+  // the copies of one mirrored detail are one shape (an Intersect keeps what the wrap shares with either of them)
+  const grp = []; Bs.forEach((b, i) => { const g = b.opt ? grp.find(x => x.k === b.opt) : null; if (g) g.c.push(cBs[i]); else grp.push({ k: b.opt || null, c: [cBs[i]] }); });
+  for (const e of [0, 1e-3, 4e-3, 1.2e-2]) { try { const gA = A === W0 ? [[cA]] : lay(cA, 0); if (!gA.length) break;
+    const geo = grp.map(g => { const ls = g.c.map(c => lay(c, e)).filter(m => m.length); return ls.length > 1 ? polygonClipping.union(...ls) : ls[0] || []; }).filter(m => m.length);
+    res = geo.length ? polygonClipping[op](gA, ...geo) : (op === 'intersection' ? [] : gA); break; } catch (err) { res = null; } }
   if (!res) return null;
   // a piece that lies across where the all-round shape opens but doesn't go round itself (an Intersect; a patch apart from
   // it) comes out cut in two there: the halves are joined again. The two sides of that opening were traced apart and miss
@@ -22263,8 +22285,8 @@ function bandBoolean(op, A, Bs) {
       for (let j = 0; j < n; j++) { const c = onWall(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); if (!c) return null; out.push(c); } } return out.length >= 3 ? out : null; };
   const made = [];
   res.forEach((pg, pi) => { const ctrl = toCtrl(pg[0]); if (!ctrl) return; const id = S.nextId++;
-    made.push({ id, name: res.length > 1 ? `${A.name} ${pi + 1}` : A.name, color: A.color, ctrl, closed: true, flip: false, mirror: false, side: A.side || 0, res: null, twin: null, obj: [] });
-    for (const hr of pg.slice(1)) { const hc = toCtrl(hr); if (hc) made.push({ id: S.nextId++, name: `${A.name} hole`, color: A.color, ctrl: hc, closed: true, flip: false, mirror: false, side: A.side || 0, holeOf: id, res: null, twin: null, obj: [] }); } });
+    made.push({ id, name: res.length > 1 ? `${A.name} ${pi + 1}` : A.name, color: A.color, ctrl, closed: true, flip: false, mirror: half, side: A.side || 0, res: null, twin: null, obj: [] });
+    for (const hr of pg.slice(1)) { const hc = toCtrl(hr); if (hc) made.push({ id: S.nextId++, name: `${A.name} hole`, color: A.color, ctrl: hc, closed: true, flip: false, mirror: half, side: A.side || 0, holeOf: id, res: null, twin: null, obj: [] }); } });
   return made.length ? { made } : null;
 }
 function booleanCoreN(op, A, Bs, noTwins) {
