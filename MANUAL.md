@@ -361,7 +361,7 @@ After each combination FitFlat asks:
 - **Keep editable**: the originals stay inside the result. Select the combined piece and its parts appear under it in the list (and as thin lines on the model); change one and the result follows. **Apply** on the row fixes it, **Separate** gives you the originals back. Editing the combined piece's own points also fixes it.
 - **Apply**: the result becomes one ordinary outline straight away.
 
-Tick **Don't ask again** to keep your choice. To be asked again, or to change the stored choice, use **Settings › After a boolean** (Ask every time, Keep editable or Apply). New points are added only where the outlines cross. Shapes with holes (like a donut) are kept as a decal with a hole. In mirror mode the drawn halves are combined and the result stays mirrored, so both sides match.
+Tick **Don't ask again** to keep your choice. To be asked again, or to change the stored choice, use **Settings › After a boolean** (Ask every time, Keep editable or Apply). New points are added only where the outlines cross. Shapes with holes (like a donut) are kept as a decal with a hole. In mirror mode the drawn halves are combined and the result stays mirrored, so both sides match. A one-sided shape used on a mirrored decal acts on both sides; if it runs across the centre line, its part on the far side is mirrored onto your side. Several shapes at once work too: Union joins them all, Subtract cuts all of them out, Intersect keeps only what all of them share.
 
 ---
 

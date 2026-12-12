@@ -361,7 +361,7 @@ Nach jeder Kombination fragt FitFlat:
 - **Bearbeitbar lassen**: Die Originale bleiben im Ergebnis. Wähl das kombinierte Teil, dann erscheinen seine Teile darunter in der Liste (und als dünne Linien am Modell); ändere eins, und das Ergebnis zieht mit. **Anwenden** in der Zeile legt es fest, **Trennen** holt die Originale zurück. Wer die Punkte des kombinierten Teils selbst bearbeitet, legt es damit ebenfalls fest.
 - **Anwenden**: Das Ergebnis wird sofort eine normale Kontur.
 
-Mit **Nicht mehr fragen** bleibt deine Wahl. Um wieder gefragt zu werden oder die gespeicherte Wahl zu ändern: **Einstellungen › Nach einer Boolean-Operation** (Jedes Mal fragen, Bearbeitbar lassen oder Anwenden). Neue Punkte entstehen nur dort, wo sich Konturen kreuzen. Formen mit Löchern (wie ein Donut) bleiben ein Decal mit Loch. Im Spiegelmodus werden die gezeichneten Hälften kombiniert, und das Ergebnis bleibt gespiegelt, damit beide Seiten passen.
+Mit **Nicht mehr fragen** bleibt deine Wahl. Um wieder gefragt zu werden oder die gespeicherte Wahl zu ändern: **Einstellungen › Nach einer Boolean-Operation** (Jedes Mal fragen, Bearbeitbar lassen oder Anwenden). Neue Punkte entstehen nur dort, wo sich Konturen kreuzen. Formen mit Löchern (wie ein Donut) bleiben ein Decal mit Loch. Im Spiegelmodus werden die gezeichneten Hälften kombiniert, und das Ergebnis bleibt gespiegelt, damit beide Seiten passen. Eine einseitige Form wirkt auf einem gespiegelten Decal auf beiden Seiten; läuft sie über die Mittellinie, wird ihr Teil auf der anderen Seite auf deine Seite gespiegelt. Mehrere Formen auf einmal gehen auch: Vereinigen verbindet alle, Abziehen schneidet alle heraus, Schnittmenge behält nur, was alle gemeinsam haben.
 
 ---
 
