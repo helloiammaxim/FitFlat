@@ -2824,15 +2824,16 @@ const Core = (() => {
     if (samples.length < 6) return { error: 'The outline is too small.' };
     const reg = computeRegion(mesh, topo, grid, samples, flip), T0 = mesh.tri, P0 = mesh.pos, N0 = topo.normal;
     if (reg.error) return { error: reg.error, samples };
-    // holes (cut round a bump or a port, or a panel's openings): there is no film inside them, so their insides are left out of
-    // the unwrap. They used to be flattened with the rest, so the stretch measured the bump the hole was cut round (99% on a
-    // fork leg with a hose port under a hole), and the film round it was laid out as if it went over that bump
-    if (ctrl.holes?.length) { let regA = 0; for (const f of reg.faces) regA += topo.area[f]; const cut = new Set();
+    // holes (cut round a bump or a port, or a panel's openings): there is no film inside them, so the stretch leaves their
+    // insides out. It used to measure the bump the hole was cut round (99% on a fork leg with a hose port under a hole). The
+    // unwrap still lays the surface under a hole out with the rest (left out, a band with two holes in it no longer opened)
+    const holeIn = new Set();
+    if (ctrl.holes?.length) { let regA = 0; for (const f of reg.faces) regA += topo.area[f]; const cut = holeIn;
       for (const H of ctrl.holes) { if (!(H?.length >= 3)) continue; const hs = sampleOutline(mesh, topo, grid, H, true, step); if (hs.length < 6) continue;
         const hr = computeRegion(mesh, topo, grid, hs, false); if (hr.error || !hr.insideFaces?.length) continue;
         let a = 0; for (const f of hr.insideFaces) a += topo.area[f]; if (a > 0.5 * regA) continue; // took the outside of the hole: leave it
         for (const f of hr.insideFaces) cut.add(f); }
-      if (cut.size) { reg.faces = reg.faces.filter(f => !cut.has(f)); reg.insideFaces = reg.insideFaces.filter(f => !cut.has(f)); } }
+    }
     // a panel with openings (ctrl.holes, ctrl.fold: from the Area tool): the surface round an opening often folds away from
     // the panel (a door skin into the channel round its window, a bonnet into its vents). Only the panel is film: the
     // faces split at folds (sharp, or rounded but turning past the angle within a few mm) and the largest part is kept
@@ -2991,7 +2992,7 @@ const Core = (() => {
       for (let i = 0; i < n; i++) { const a = O[i], b = O[(i + 1) % n], r0 = Math.max(0, Math.min(G - 1, Math.floor((Math.min(a[1], b[1]) - mny) / ch))), r1 = Math.max(0, Math.min(G - 1, Math.floor((Math.max(a[1], b[1]) - mny) / ch))); for (let r = r0; r <= r1; r++) rows[r].push(i); }
       return (x, y) => { if (x < mnx || x > mxx || y < mny || y > mxy) return false; const r = rows[Math.max(0, Math.min(G - 1, Math.floor((y - mny) / ch)))]; let c = false;
         for (const i of r) { const a = O[i], b = O[(i + 1) % n]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) c = !c; } return c; }; })();
-    const film = f => { if (core.has(f)) return true; const l = fl.localFace.get(f); if (l === undefined) return false; const t = fl.lf[l]; return t.some(i => inOut(fl.u[i], fl.v[i])); };
+    const film = f => { if (holeIn.has(f)) return false; if (core.has(f)) return true; const l = fl.localFace.get(f); if (l === undefined) return false; const t = fl.lf[l]; return t.some(i => inOut(fl.u[i], fl.v[i])); };
     for (const f of set) { if (!film(f)) continue; const st = fl.stretch[fl.localFace.get(f)]; mx = Math.max(mx, st); wsum += st*topo.area[f]; asum += topo.area[f]; }
     const faceStretch = new Map(), faceSig = new Map(); for (const f of set) { const l = fl.localFace.get(f); faceStretch.set(f, fl.stretch[l]); faceSig.set(f, [fl.sv[2*l], fl.sv[2*l+1]]); }
     let area = 0; for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i+1)%outline.length]; area += a[0]*b[1]-b[0]*a[1]; }
@@ -7323,7 +7324,8 @@ function solveNow(d) {
       : kids.filter(h => !h.only || (tw ? h.only === 'twin' : h.only === 'main')).map(h => tw && h.only !== 'twin' ? twinCtrl(h) : h.ctrl),
       // (a panel's opening folds away from it, and only the panel is film. A tube wrap has no such fold: round an aero fork
       // leg's tight nose the surface turns past the angle within a few mm, and splitting there cut the wrap in half)
-      fold: d._tube ? 0 : Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+      // (nor does a decal joined across the centre: it never went through this before, and it keeps working as it did)
+      fold: d._tube || (mc && c === mc) ? 0 : Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
   { const wh = withHoles; withHoles = (c, tw) => { const c1 = wh(c, tw), mk = maskOf(d, tw); return mk ? Object.assign(c1 === c ? Object.assign(c.slice(), c) : c1, { mask: mk }) : c1; }; } // the smooth paint goes with it
   d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
