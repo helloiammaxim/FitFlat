@@ -2824,6 +2824,15 @@ const Core = (() => {
     if (samples.length < 6) return { error: 'The outline is too small.' };
     const reg = computeRegion(mesh, topo, grid, samples, flip), T0 = mesh.tri, P0 = mesh.pos, N0 = topo.normal;
     if (reg.error) return { error: reg.error, samples };
+    // holes (cut round a bump or a port, or a panel's openings): there is no film inside them, so their insides are left out of
+    // the unwrap. They used to be flattened with the rest, so the stretch measured the bump the hole was cut round (99% on a
+    // fork leg with a hose port under a hole), and the film round it was laid out as if it went over that bump
+    if (ctrl.holes?.length) { let regA = 0; for (const f of reg.faces) regA += topo.area[f]; const cut = new Set();
+      for (const H of ctrl.holes) { if (!(H?.length >= 3)) continue; const hs = sampleOutline(mesh, topo, grid, H, true, step); if (hs.length < 6) continue;
+        const hr = computeRegion(mesh, topo, grid, hs, false); if (hr.error || !hr.insideFaces?.length) continue;
+        let a = 0; for (const f of hr.insideFaces) a += topo.area[f]; if (a > 0.5 * regA) continue; // took the outside of the hole: leave it
+        for (const f of hr.insideFaces) cut.add(f); }
+      if (cut.size) { reg.faces = reg.faces.filter(f => !cut.has(f)); reg.insideFaces = reg.insideFaces.filter(f => !cut.has(f)); } }
     // a panel with openings (ctrl.holes, ctrl.fold: from the Area tool): the surface round an opening often folds away from
     // the panel (a door skin into the channel round its window, a bonnet into its vents). Only the panel is film: the
     // faces split at folds (sharp, or rounded but turning past the angle within a few mm) and the largest part is kept
@@ -7307,7 +7316,14 @@ function solveNow(d) {
   if (d.darts?.length && !S.model?.noAuto) autoDartV(d);
   let nd = notchDarts(d, !!mc), dts = d.darts?.length || nd.length ? [...(d.darts?.length ? dartList(d) : []), ...nd] : null;
   // the openings drawn inside it (a window in a door, vents in a bonnet) are left out of the unwrap: the film has holes there
-  let kids = !mc && !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: kids.filter(h => !h.only || (tw ? h.only === 'twin' : h.only === 'main')).map(h => tw && h.only !== 'twin' ? twinCtrl(h) : h.ctrl), fold: Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
+  // (a decal joined across the centre covers both sides: it leaves out both copies of a mirrored hole, next to the holes it
+  // has from being a ring. It used to leave out none, so its stretch was read as if the film were there)
+  let kids = !d.holeOf ? S.decals.filter(h => h.holeOf === d.id && h.ctrl?.length >= 3) : [], withHoles = (c, tw) => kids.length ? Object.assign(c.slice(), c, { holes: mc && c === mc
+      ? [...(mc.holes || []), ...kids.flatMap(h => h.mirror && !h.mergedMap ? [h.ctrl, twinCtrl(h)] : [h.mergedMap || h.ctrl])]
+      : kids.filter(h => !h.only || (tw ? h.only === 'twin' : h.only === 'main')).map(h => tw && h.only !== 'twin' ? twinCtrl(h) : h.ctrl),
+      // (a panel's opening folds away from it, and only the panel is film. A tube wrap has no such fold: round an aero fork
+      // leg's tight nose the surface turns past the angle within a few mm, and splitting there cut the wrap in half)
+      fold: d._tube ? 0 : Math.cos(areaOpt.ang * Math.PI / 180) }) : c;
   { const wh = withHoles; withHoles = (c, tw) => { const c1 = wh(c, tw), mk = maskOf(d, tw); return mk ? Object.assign(c1 === c ? Object.assign(c.slice(), c) : c1, { mask: mk }) : c1; }; } // the smooth paint goes with it
   d.res = solveOne(withHoles(mc || d.ctrl), d.flip, dir, dts); d.merged = !!mc; d.notchNoHelp = false;
   if (nd.length) { // the film may just as well stay closed at a notch: when the slits make the unwrap worse, keep it without them
@@ -8614,6 +8630,46 @@ function foldRegion(C, L, f0) {
       const cg = cen(g); par.set(g, f); dist.set(g, dist.get(f) + Math.hypot(cg[0]-cf[0], cg[1]-cf[1], cg[2]-cf[2])); q.push(g); } }
   fr.L = L; fr.F = q; fr.set = new Set(q); return q;
 }
+// a tube walk mirrored over to the other side: the same rings, length and ends as this side's, laid onto the other side's
+// surface. The other side's own walk can stop early at a detail only it has (the brake mount on one fork leg ended that
+// wrap at the screw), while this way both wraps match, and a detail only the other side has is noted like any detail the
+// walk passes. When the other side isn't this one's mirror image (much of it lies off the reflected rings) there is none
+function mirrorTube(tb) {
+  const M = S.model, pl = mirrorPlane(); if (!pl || !tb?.slices?.length) return null;
+  const NA = tb.NA, rv = v => { const q = v.slice(); q[pl.k] = -q[pl.k]; return q; }, cells = [];
+  // the two sides are rarely exact mirror images (a model off its centre by a little, a scan): the rings go onto the other
+  // side's surface wherever they land near it, and only a spot that stands well off that (a boss) is a detail
+  const hit = tb.slices.map(sl => Array.from({ length: NA }, (_, i) => { const q = sl.ring[(NA - i) % NA], rp = reflect(q.p), h = Core.closestPoint(M.mesh, M.grid, rp, Math.max(5, 2 * q.r));
+    return { q, rp, h, d: h ? Math.hypot(h.point[0] - rp[0], h.point[1] - rp[1], h.point[2] - rp[2]) : Infinity }; }));
+  const ds = hit.flat().map(x => x.d).sort((a, b) => a - b), med = ds[Math.floor(ds.length / 2)];
+  if (!(med < Math.max(1, 0.1 * (tb.R || 10)))) return null; // not the same tube mirrored
+  const tol = Math.max(1.5, 4 * med);
+  const slices = tb.slices.map((sl, j) => { const ring = hit[j].map(({ q, rp, h, d }, i) => { const off = d > tol || !h; if (off) cells.push([sl.s, i]);
+      return { p: off ? rp : h.point, face: h ? h.face : q.face, r: q.r, det: !!q.det || off }; });
+    return { s: sl.s, c: reflect(sl.c), w: rv(sl.w), e1: rv(sl.e1), ring, m: sl.m }; });
+  if (cells.length > 0.25 * NA * slices.length) return null;
+  // the details: this side's, mirrored, and the spots where the other side stands off this side's mirror image, in clusters
+  const dets = (tb.dets || []).map(r => r.map(([sv, i]) => [sv, (NA - i) % NA])), diffs = [];
+  const st = tb.slices.length > 1 ? Math.abs(tb.slices[1].s - tb.slices[0].s) : 1, used = new Set();
+  for (let a = 0; a < cells.length; a++) { if (used.has(a)) continue; const run = [], todo = [a]; used.add(a);
+    while (todo.length) { const k = todo.pop(), [sk, ik] = cells[k]; run.push(cells[k]);
+      for (let b = 0; b < cells.length; b++) { if (used.has(b)) continue; const [sb, ib] = cells[b], di = Math.min((ib - ik + NA) % NA, (ik - ib + NA) % NA);
+        if (Math.abs(sb - sk) <= 2.5 * st && di <= 1) { used.add(b); todo.push(b); } } }
+    dets.push(run); diffs.push(run); }
+  return { slices, NA, R: tb.R, name: null, dets, diffs };
+}
+// the other side's wrap: this one's mirrored over when the other side is its mirror image, otherwise found there on its own
+function otherSidePlan(plan, hit) {
+  if (plan?.kind === 'tube') { const tb2 = mirrorTube(plan.tb); let p = tb2 && tubePlan(tb2);
+    // the seam keeps clear of the hole round each detail, not just the detail (the hole round a boss on one fork leg reached
+    // the seam, and the wrap came apart when it was cut): the details widened by the hole's margin, for the seam only
+    if (p && tb2.dets.length) { const NA = tb2.NA, mAt = sv => { let b = tb2.slices[0]; for (const sl of tb2.slices) if (Math.abs(sl.s - sv) < Math.abs(b.s - sv)) b = sl; return b.m; };
+      const extra = tb2.dets.map(r => r.flatMap(([sv, i]) => { const k = Math.ceil(((holeOpt.off + 8) / Math.max(5, mAt(sv))) / (2 * Math.PI / NA)), out = [];
+        for (let j = -k; j <= k; j++) out.push([sv, (((i + j) % NA) + NA) % NA]); return out; }));
+      const p2 = tubePlan({ ...tb2, dets: [...tb2.dets, ...extra] }); if (p2) { p = p2; p.tb = tb2; } }
+    if (p) return p; }
+  const mh = mirrorOnto(hit.p, hit.face); return mh && areaPlan({ face: mh.face, p: mh.point });
+}
 function areaPlan(hit) {
   const M = S.model, C = creaseLabels(), L = C.lab[hit.face], pa = C.pieceA.get(M.topo.piece[hit.face]) || 1;
   // a surface: part of its piece, or a whole piece that faces mostly one way (a body panel made as its own mesh: door,
@@ -8704,8 +8760,10 @@ function areaMake(hit) {
               for (let j = -k; j <= k; j++) cells.push([l.s, (((i0 + j) % NA) + NA) % NA]); }
             if (!cells.length) break; extra.push(cells);
             const p2 = tubePlan({ ...plan.tb, dets: [...(plan.tb.dets || []), ...extra] }); if (!p2?.seamMoved) break; cur = p2; }
-          if (cur !== plan) { Object.assign(plan, cur); d.ctrl = cur.ctrl.map(c => ({ ...c, p: c.p.slice() })); } } }
-      else { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+          // (the walk keeps its own details: the cells added here only steer the seam. Kept as details they were counted as
+          // details passed, and the other side's wrap, mirrored from this walk, found its seam blocked all round but on the boss)
+          if (cur !== plan) { const tb0 = plan.tb; Object.assign(plan, cur); plan.tb = tb0; d.ctrl = cur.ctrl.map(c => ({ ...c, p: c.p.slice() })); } } }
+      else { const p2 = otherSidePlan(plan, hit);
         // the mirror image landed back on this tube (a tube on the centre line of a model whose box isn't centred on it):
         // it is the same tube, wrapped whole, nothing for the other side
         const mid = L => L.reduce((a, c) => [a[0] + c.p[0] / L.length, a[1] + c.p[1] / L.length, a[2] + c.p[2] / L.length], [0, 0, 0]), m1 = mid(d.ctrl), m2 = p2?.kind === 'tube' ? mid(p2.ctrl) : null;
@@ -8737,7 +8795,7 @@ function areaMake(hit) {
     // fork leg, and the copy fails or comes out far more stretched): that side gets its own wrap instead, found and seamed
     // there, as when the outlines differ
     const tw = d.twin?.res, bad = tw && (tw.error || (d.res && !d.res.error && tw.stretchMax > Math.max(0.1, 3 * d.res.stretchMax)));
-    if (d.mirror && bad && plan.kind === 'tube' && !other && mirrorPlane()) { const mh = mirrorOnto(hit.p, hit.face), p2 = mh && areaPlan({ face: mh.face, p: mh.point });
+    if (d.mirror && bad && plan.kind === 'tube' && !other && mirrorPlane()) { const p2 = otherSidePlan(plan, hit);
       if (p2?.kind === 'tube') { d.mirror = false; d.twin = null; for (const h of holes) h.mirror = false;
         other = { id: S.nextId++, name: `${nm} ${id} ${tr('other side')}`, color: d.color, ctrl: p2.ctrl.map(c => ({ ...c, p: c.p.slice() })), closed: true, flip: false, mirror: false, side: 0, res: null, twin: null, obj: [], _tube: p2.tb };
         S.decals.push(other); solveNow(d); for (const h of holes) solveNow(h); solveNow(other); tubeSide(other, p2); } }
@@ -8921,6 +8979,7 @@ function holeSuggest(ids) {
     const own = S.decals.filter(h => h.holeOf === d.id), sides = [['main', d.res]];
     if (d.mirror && d.twin?.res && !d.twin.res.error && d.twin.res.uvOf) sides.push(['twin', d.twin.res]);
     const found = sides.map(([w, res]) => { const F = tubeFrame(d._tube, w === 'twin'); return findDetails(res, holeOpt.ang).map(x => ({ ...x, w, res, F })); });
+    found[0].push(...mirrorDiffDetails(d, found[0]).map(x => ({ ...x, w: 'main', res: d.res, F: tubeFrame(d._tube, false) })));
     // a hole the area already has (round a bump it stopped at) is a detail too: its shape can be swapped
     const exist = own.map(h => { const pts = h.ctrl.map(c => uvAt(d.res, c.p, c.face)).filter(Boolean); if (pts.length < 3) return null;
       const c = [0, 1, 2].map(k => h.ctrl.reduce((s, q) => s + q.p[k], 0) / h.ctrl.length); return { hole: h, w: 'main', res: d.res, foot: pts, cen: c, ext: 0, open: false, edge: false }; }).filter(Boolean);
@@ -8932,18 +8991,39 @@ function holeSuggest(ids) {
     for (const y of twin) if (!y.used) y.side = 'twin';
     for (const x of [...main, ...twin.filter(y => !y.used), ...exist.map(h => ({ ...h, side: d.mirror ? 'both' : 'main' }))]) {
       if (x.open && x.edge) continue; // an open mesh edge that runs into the outline: the part's own border (a panel's edge), not a hole in it
-    if (!x.hole) { // a crease line along the tube, a shaped tube's edge: long and thin (in 3D), part of the shape, not a detail on it
+    if (!x.hole && !x.diff) { // a crease line along the tube, a shaped tube's edge: long and thin (in 3D), part of the shape, not a detail on it
       const l = 2 * x.half, w = 2 * x.wid; if (l > 60 || (l > 25 && l > 4 * w)) continue; }
     // the footprint: round a tube in its own coordinates (along it, and round it as mm at its radius), else on the unwrap
     let foot, T = null; const F = x.F || (x.hole ? tubeFrame(d._tube, false) : null);
     if (F) { const c = tubeLocal(F, x.cen); T = tubeArc(F, c); const pts = x.faces ? x.faces.flatMap(f => [0, 1, 2].map(k => { const v = S.model.mesh.tri[3*f+k], P = S.model.mesh.pos; return [P[3*v], P[3*v+1], P[3*v+2]]; })) : x.hole.ctrl.map(q => q.p);
       foot = pts.map(p => { const l = tubeLocal(F, p); let da = l.a - c.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI)); return [T.u(da), l.s]; }); }
     else foot = x.foot || detailFoot(x.res, x.faces);
-    if (T && !x.hole && !x.open && alongSame(T, foot)) continue; // the tube's own shape (an aero leg's tight nose), not a detail on it
-    if (!x.hole && !x.open) { const ft = fitHole(foot, 'rect', 0, false); if (ft && ft.size[0] > 15 && ft.size[0] > 3 * ft.size[1]) continue; } // a groove or crease along the part, seen in its own coordinates: a line, not a detail
+    if (T && !x.hole && !x.open && !x.diff && alongSame(T, foot)) continue; // the tube's own shape (an aero leg's tight nose), not a detail on it
+    if (!x.hole && !x.open && !x.diff) { const ft = fitHole(foot, 'rect', 0, false); if (ft && ft.size[0] > 15 && ft.size[0] > 3 * ft.size[1]) continue; } // a groove or crease along the part, seen in its own coordinates: a line, not a detail
     out.push({ d, w: x.w, res: x.res, side: x.side, hole: x.hole || null, foot, T, cen: x.cen, open: x.open, edge: x.edge, h: x.h, fitE: x.fitE, devMax: x.devMax, devTop: x.devTop, nSharp: x.nSharp, flat: x.flat, on: !x.edge && !x.hole }); } // a hole the area already has stays exact unless it is picked
   }
   out.forEach((x, i) => x.no = i + 1);
+  return out;
+}
+// where a wrap mirrored from the other side (mirrorTube) stands off that side's mirror image: details of this side. The
+// detail finder can miss one: a port on an aero fork leg's tight nose joins the nose's own crease into one long line, which
+// is the tube's shape and dropped, and the film then covered the port. Each spot not found already becomes a detail here
+function mirrorDiffDetails(d, have) {
+  const tb = d._tube, res = d.res; if (!tb?.diffs?.length || !res?.insideFaces?.length) return [];
+  const M = S.model, T = M.mesh.tri, P = M.mesh.pos, A = M.topo.area, fnb = M.topo.fnb, NA = tb.NA, Fr = tubeFrame(tb, false);
+  const st = tb.slices.length > 1 ? Math.abs(tb.slices[1].s - tb.slices[0].s) : 1;
+  const keep = have.filter(x => !(x.open && x.edge) && 2 * (x.half || 0) <= 60);
+  const loc = res.insideFaces.map(f => { const c = [0, 1, 2].map(k => (P[3*T[3*f]+k] + P[3*T[3*f+1]+k] + P[3*T[3*f+2]+k]) / 3), l = tubeLocal(Fr, c);
+    return { f, c, s: l.s, i: (((l.a / (2 * Math.PI)) * NA) % NA + NA) % NA, m: l.m }; });
+  const out = [];
+  for (const run of tb.diffs) { if (run.length < 2) continue;
+    const ss = run.map(q => q[0]), s0 = Math.min(...ss) - 2 * st, s1 = Math.max(...ss) + 2 * st, idx = [...new Set(run.map(q => q[1]))];
+    const near = i => idx.some(j => { const di = Math.abs(i - j); return Math.min(di, NA - di) <= 1; });
+    const fs = loc.filter(q => q.s >= s0 && q.s <= s1 && near(q.i)); if (fs.length < 3) continue;
+    let a = 0; const cen = [0, 0, 0]; for (const q of fs) { const w = A[q.f]; a += w; for (let k = 0; k < 3; k++) cen[k] += q.c[k] * w; } if (!(a > 0)) continue; for (let k = 0; k < 3; k++) cen[k] /= a;
+    if (keep.some(x => dist3(x.cen, cen) < 6 + (x.ext || 0) / 2)) continue; // found already
+    const open = fs.some(q => fnb[3*q.f] < 0 || fnb[3*q.f+1] < 0 || fnb[3*q.f+2] < 0), m = fs.reduce((t, q) => t + q.m, 0) / fs.length, wid = (idx.length + 1) * 2 * Math.PI * m / NA;
+    out.push({ faces: fs.map(q => q.f), cen, area: a, open, edge: false, ext: Math.max(s1 - s0, wid), h: open ? null : 1, fitE: 0, half: (s1 - s0) / 2, wid: wid / 2, devMax: 1, devTop: 1, nSharp: 0, flat: false, diff: true }); }
   return out;
 }
 // round a tube at a detail, in mm along its surface (not angle × the mean radius: round an aero fork leg the radius runs
