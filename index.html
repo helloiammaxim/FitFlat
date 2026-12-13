@@ -7629,7 +7629,8 @@ function addCurve(d, ctrl, res, preview, faint) {
     // holes (from Subtract, or loops cut out with the knife) stay empty: their outlines, laid into this decal's flat layout, are taken out of the fill
     const holeBox = [];
     if (outl) { const rings = [];
-      for (const h of cutsOf(d)) { const hs = faint ? h.twinSamples : (h.samples || h.res?.samples); if (!hs || hs.length < 3) continue;
+      // (a decal joined across the centre covers both sides: both copies of a mirrored hole are cut out of it)
+      for (const h of cutsOf(d)) for (const hs of faint ? [h.twinSamples] : [h.samples || h.res?.samples, ...(d.mergedMap && h.mirror && !h.mergedMap ? [h.twin?.res?.samples || h.twinSamples] : [])]) { if (!hs || hs.length < 3) continue;
         const ring = []; for (const q of hs) { const p = q.point || q.p, u = p && q.face != null ? res.uvOf(q.face, affineBary(p, q.face)) : null; if (!u) { ring.length = 0; break; } ring.push([u[0], u[1]]); }
         if (ring.length >= 3) { rings.push([ring]); const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]); holeBox.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]); } }
       if (rings.length) { try { outl = polygonClipping.difference(outl, ...rings); } catch (e) {} } }
@@ -9416,7 +9417,7 @@ function solvedPieces() {
     const straightOf = x => { const C = x.mergedMap || x.ctrl, m = C.length; return sg => ptype(C[sg % m]) === 'corner' && ptype(C[(sg + 1) % m]) === 'corner'; };
     const cornerOf = x => { const C = x.mergedMap || x.ctrl, m = C.length; return sg => ptype(C[sg % m]) === 'corner' || C[sg % m].broken; };
     const fit = (pts, smp, owner) => pts && smp ? Core.fitCurves(pts, smp, tol, straightOf(owner), 3, cornerOf(owner)) : null;
-    if (d.res && !d.res.error) { const poly = d.res.outline.map(([x, y]) => [x, -y]), hr = kids.map(k => ({ r: holeRings(d.res, k, false), s: k.res?.samples || k.samples, k })).filter(h => h.r);
+    if (d.res && !d.res.error) { const poly = d.res.outline.map(([x, y]) => [x, -y]), hr = pieceHoleRings(d, d.res, false);
       out.push(withBumps(withNotches(d, false, { id: 'd' + d.id, decal: d, name: d.name, rot: Number.isFinite(d.sheetRot) ? d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] }), d.res)); }
     if (d.mirror && d.twin?.res && !d.twin.res.error) { const poly = d.twin.res.outline.map(([x, y]) => [x, -y]), hr = kids.map(k => ({ r: holeRings(d.twin.res, k, true), s: k.twin?.res?.samples, k })).filter(h => h.r);
       out.push(withBumps(withNotches(d, true, { id: 'm' + d.id, decal: d, name: d.name + ' mirror', rot: Number.isFinite(d.sheetRot) ? -d.sheetRot : undefined, poly, holes: hr.map(h => h.r), curves: [fit(poly, d.twin.res.samples, d), ...hr.map(h => fit(h.r, h.s, h.k))] }), d.twin.res)); }
@@ -10140,7 +10141,7 @@ function notchAtSheet(q) {
 }
 function notchAtUV(d, twin, uv) {
   const res = twin ? d.twin?.res : d.res; if (!res?.outline) return null;
-  const kids = cutsOf(d), holes = kids.map(k => holeRings(res, k, twin)).filter(Boolean).map(r => r.map(([x, y]) => [x, -y]));
+  const holes = pieceHoleRings(d, res, twin).map(h => h.r.map(([x, y]) => [x, -y]));
   const E = nearestEdge(res.outline, uv, holes); if (!E) return null;
   const tri = flatTris(res), inw = [-E.out[0], -E.out[1]];
   const M = flatTo3(tri, [E.P[0] + inw[0] * 0.4, E.P[1] + inw[1] * 0.4]); let T = null;
@@ -10303,7 +10304,7 @@ $('#notchDel').addEventListener('click', removeSelNotch);
 // slide the selected notch along its edge (arrow keys: 1 mm, Shift: 5 mm)
 function nudgeSelNotch(step) {
   const sel = selNotch(); if (!sel) return false; const q = notchUV(sel.d, sel.n, false, false), O = sel.d.res?.outline; if (!q || !O) return false;
-  const holes = cutsOf(sel.d).map(k => holeRings(sel.d.res, k, false)).filter(Boolean).map(r => r.map(([x, y]) => [x, -y]));
+  const holes = pieceHoleRings(sel.d, sel.d.res, false).map(h => h.r.map(([x, y]) => [x, -y]));
   const E = nearestEdge(O, q.M, holes); if (!E) return false;
   const c = notchAtUV(sel.d, false, [E.P[0] - E.out[1] * step, E.P[1] + E.out[0] * step]); if (!c) return false;
   pushHistory('Moved notch'); { const a = sel.n.a || 0; sel.n.m = c.m; sel.n.t = c.t; delete sel.n.a; if (a) notchSetTurn(sel.d, sel.n, a); } if (c.hole) { sel.n.hole = true; delete sel.n.relief; } else delete sel.n.hole; if (sel.n.relief) notchEdited(sel.d); else { renderSheet(); renderNotchBar(); } return true;
@@ -11798,6 +11799,14 @@ function holeRings(parentRes, child, twin) { // a hole outline in its parent's f
   if (!parentRes?.uvOf || !smp?.length) return null;
   const out = [];
   for (const s of smp) { if (!s.bary) return null; const uv = parentRes.uvOf(s.face, s.bary); if (!uv) return null; out.push([uv[0], -uv[1]]); }
+  return out;
+}
+// every hole outline in a piece's flat layout. A decal joined across the centre is one piece over both sides, so both copies of
+// a mirrored hole lie in it: only the drawn copy used to be cut, and the mirrored hole stayed filled on the model and in the cut file
+function pieceHoleRings(d, res, twin) {
+  const out = [];
+  for (const k of cutsOf(d)) { const r = holeRings(res, k, twin); if (r) out.push({ r, s: twin ? k.twin?.res?.samples : (k.res?.samples || k.samples), k });
+    if (!twin && d.mergedMap && k.mirror && !k.mergedMap) { const m = holeRings(res, k, true); if (m) out.push({ r: m, s: k.twin?.res?.samples, k }); } }
   return out;
 }
 function makeLocator(fl) {
